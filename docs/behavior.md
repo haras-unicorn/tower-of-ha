@@ -188,8 +188,10 @@ Tests: `contracts-git-forgejo`, `services-forgejo`.
 - **Shows:** an app makes a repository by pushing to it over HTTPS with its
   password, and clones it back. In `services-forgejo` the app also adds an SSH
   key through the API and clones the repository over SSH through the proxy, and
-  a workflow in the repository runs on one of the runners and succeeds.
-- **Holes:** a login through Authelia.
+  a workflow in the repository runs on one of the runners and succeeds. A person
+  added to LLDAP logs in through Authelia with a password and a TOTP and gets a
+  Forgejo account.
+- **Holes:** none that a container can show.
 - **Failover:** none.
 
 ## Garage

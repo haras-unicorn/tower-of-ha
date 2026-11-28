@@ -255,6 +255,21 @@ Service work that fits no step so far.
   for now. Ways out: log in once per app and run, get tokens through the admin
   API instead of logging in, or raise the limit for the addresses of the
   cluster.
+- `src/nix/modules/forgejo/auth.nu`: SSH keys of users could come from LLDAP,
+  through a custom claim of Authelia (an `sshpubkey` claim behind a scope of its
+  own) and `--attribute-ssh-public-key` of the OAuth source of Forgejo. The
+  source asked for a `forgejo` scope for this with no Authelia side, which
+  Authelia refuses, so both were dropped on 2026-11-28. It ties in with which
+  people are static (see the open questions of the design).
+- `src/nix/modules/forgejo/config.nix`: Forgejo (15.0.11) sends no PKCE
+  challenge when a user logs in through Authelia, though Forgejo has sent one
+  for OpenID Connect sources since 8.0 and the Forgejo guide of Authelia uses
+  `require_pkce`. So PKCE is off for its client since 2026-11-28. Find out why
+  (a setting of the source, a bug, a change in Forgejo), then turn it back on.
+- `src/nix/modules/forgejo/runner.nix`: the runners fetch the actions of `uses:`
+  steps from `https://data.forgejo.org`, the default of Forgejo, which is on the
+  internet. Point `DEFAULT_ACTIONS_URL` at the Forgejo of the cluster and keep
+  the actions there.
 - `src/nix/modules/synapse/default.nix`: outgoing federation goes from the
   machine straight to the other server and not through the proxy, unlike the
   plan where only proxies talk across machines.

@@ -893,7 +893,14 @@ holds an etcd lease and the workers run on every machine (see the
      workflow. Two bugs were in the way: Forgejo never told Valkey its database,
      so since the ACL keeps apps to theirs, its cache, sessions and queue were
      refused and a push started no workflow; and the runner had no shell on the
-     path of its jobs, which now get `hostPackages`.
+     path of its jobs, which now get `hostPackages`. A person of LLDAP logs in
+     to Forgejo through Authelia with a password and a TOTP and gets an account
+     on the way. Three things changed for it: Forgejo makes an account for
+     anyone who logs in that way, and nobody can sign up otherwise; its OAuth
+     source no longer asks for a scope that Authelia does not know; and PKCE is
+     off for its client, because Forgejo sends no challenge, which the to-do
+     list looks into. The design now says what goes into ToH and what comes out,
+     and asks which people are static and which are dynamic.
 
 4. **More faults (L).** Moved from chunk 1 on 2026-11-27, with the same goal and
    the same rules for what holds after every fault:

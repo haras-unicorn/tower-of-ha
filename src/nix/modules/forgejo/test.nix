@@ -41,7 +41,10 @@
 
   # NOTE: a git app pushes a repository with a workflow over HTTPS, adds an
   # SSH key through the API and clones the repository back over SSH; the
-  # workflow runs on the runners
+  # workflow runs on the runners. A person of LLDAP logs in through Authelia
+  # with a password and a TOTP and gets an account; the TOTP is made with the
+  # storage CLI of Authelia, since a person added at runtime has no mailbox
+  # for the code of the self-service registration
   self.nixosTests.services-forgejo = selfLib.test.makeNixosTest (
     { machineList, ... }:
     let
@@ -129,11 +132,86 @@
                       "${api}/repos/${repository}/actions/tasks" \
                       | jq --raw-output '.workflow_runs[0].status'
                     ;;
+                  user)
+                    curl --silent --fail --user "${user.name}:$(cat ${user.password})" \
+                      "${api}/users/$2" | jq --raw-output '.login'
+                    ;;
                 esac
+              '';
+            };
+
+            authelia = config.systemd.services."authelia-authelia";
+            autheliaCommand = builtins.head (lib.toList authelia.serviceConfig.ExecStart);
+
+            # NOTE: the command line and the environment of the unit, so the
+            # CLI reads the same config and secrets as the service
+            autheliaAdmin = pkgs.writeShellApplication {
+              name = "authelia-admin";
+              text = ''
+                ${builtins.concatStringsSep "\n" (
+                  lib.mapAttrsToList (name: value: "export ${name}=${lib.escapeShellArg value}") authelia.environment
+                )}
+                exec ${pkgs.util-linux}/bin/setpriv --reuid=authelia --regid=authelia --init-groups \
+                  ${autheliaCommand} "$@"
+              '';
+            };
+
+            login = pkgs.writeShellApplication {
+              name = "forgejo-login";
+              runtimeInputs = [
+                pkgs.curl
+                pkgs.jq
+                pkgs.oath-toolkit
+              ];
+              # NOTE: jq programs use $ for their own variables in single quotes
+              excludeShellChecks = [ "SC2016" ];
+              text = ''
+                forgejo=${git.url}
+                auth=${config.toh.meta.oidc.baseUrl}
+                auth="''${auth%/}"
+                jar="$(mktemp)"
+
+                fetch() {
+                  curl --silent --show-error --cookie "$jar" --cookie-jar "$jar" "$@"
+                }
+
+                follow() {
+                  fetch --output /dev/null --write-out '%{http_code} %{redirect_url}' "$1"
+                }
+
+                read -r code authorize <<<"$(follow "$forgejo/user/oauth2/forgejo")"
+                echo "start: $code $authorize" >&2
+
+                jq --null-input --arg user "$1" --arg password "$2" \
+                  '{ username: $user, password: $password, keepMeLoggedIn: false }' \
+                  | fetch --fail --json @- "$auth/api/firstfactor" >&2
+                jq --null-input --arg token "$(oathtool --totp --base32 "$3")" \
+                  '{ token: $token }' \
+                  | fetch --fail --json @- "$auth/api/secondfactor/totp" >&2
+
+                read -r code decision <<<"$(follow "$authorize")"
+                echo "authorize: $code $decision" >&2
+
+                callback="$decision"
+                flow="$(sed -n 's/.*[?&]flow_id=\([^&]*\).*/\1/p' <<<"$decision")"
+                if [ -n "$flow" ]; then
+                  consent="$(jq --null-input --arg flow "$flow" \
+                    '{ flow_id: $flow, client_id: "forgejo", consent: true, pre_configured: false }' \
+                    | fetch --fail --json @- "$auth/api/oidc/consent")"
+                  echo "consent: $consent" >&2
+                  read -r code callback <<<"$(follow "$(jq --raw-output .data.redirect_uri <<<"$consent")")"
+                  echo "decided: $code $callback" >&2
+                fi
+
+                read -r code landing <<<"$(follow "$callback")"
+                echo "callback: $code $landing" >&2
+
+                follow "$forgejo/user/settings"
               '';
             };
           in
           {
+            toh.programs.cli.enable = true;
             toh.services.etcd.enable = true;
             toh.services.coredns.enable = true;
             toh.services.envoy.enable = true;
@@ -154,7 +232,11 @@
               group = "tester";
             };
 
-            environment.systemPackages = [ check ];
+            environment.systemPackages = [
+              check
+              autheliaAdmin
+              login
+            ];
           };
       };
 
@@ -172,6 +254,19 @@
           "forgejo-check run | grep -x -E 'success|failure'", timeout=300
         )
         assert status.strip() == "success", status
+
+        ${first}.succeed(
+          "toh ldap user add person personpass123 person@email.service.toh --display-name person"
+        )
+        secret = ${first}.wait_until_succeeds(
+          "authelia-admin storage user totp generate person"
+          " | grep -o 'secret=[A-Z2-7]*' | cut -d= -f2 | grep .",
+          timeout=60,
+        ).strip()
+        status, output = ${first}.execute(f"forgejo-login person personpass123 {secret} 2>&1")
+        assert status == 0 and output.splitlines()[-1].startswith("200"), output
+        output = ${first}.succeed("forgejo-check user person")
+        assert output.strip() == "person", output
       '';
     }
   );

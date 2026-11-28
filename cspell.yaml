@@ -43,6 +43,14 @@ ignoreWords:
   - sssctl
   - alertstate
   - removeprefix
+  - TOTP
+  - PKCE
+  - pkce
+  - sshpubkey
+  - firstfactor
+  - secondfactor
+  - oathtool
+  - personpass
   - openrouter
   - deepseek
   - direnv

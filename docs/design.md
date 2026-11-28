@@ -19,6 +19,16 @@ observability. It is free software from top to bottom.
 The target hardware is a handful of Raspberry Pis. That is the yardstick for
 memory, CPU and disk.
 
+**Decided** on 2026-11-28. In the end, ToH takes three inputs and gives one
+output:
+
+- **People**: the users of the cluster, from the admins to everyone else.
+- **Hardware**: the machines and what they offer.
+- **The external**: what lives outside the cluster, like the DNS records that
+  ddns-updater keeps, unless the cluster is an intranet.
+
+The output is the NixOS configuration that the modules make from them.
+
 ## Scope
 
 **Decided.** ToH protects data from leaking **through the network**. The two
@@ -636,3 +646,11 @@ None of these block step 1.
 
 1. **Which observability stack?** Answered on 2026-11-21, see
    [the decision](#decisions).
+2. **Which people are static and which are dynamic?** Asked on 2026-11-28. Some
+   people are part of the infrastructure, like the admins, and belong in the
+   configuration of a deployment. Others come and go, like interns, and belong
+   in LLDAP only, added at runtime. Something has to say which is which, and
+   what each kind gets. For now Forgejo makes an account for anyone who logs in
+   through Authelia, and Maddy has mailboxes only for the apps, so a person
+   added at runtime gets no mail; that includes the code Authelia mails before
+   one registers a second factor.

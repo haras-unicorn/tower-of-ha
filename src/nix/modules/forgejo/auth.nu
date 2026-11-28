@@ -37,8 +37,7 @@ def "main" [
             --provider=openidConnect
             --key=forgejo
             $"--secret=(open --raw $client_secret)"
-            --scopes='openid email profile groups forgejo'
-            --attribute-ssh-public-key=sshpubkey
+            --scopes='openid email profile groups'
       ) | complete
 
       if $output.exit_code == 0 {

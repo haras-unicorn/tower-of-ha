@@ -110,8 +110,17 @@
               BUILTIN_SSH_SERVER_USER = owner;
             };
 
+            # NOTE: anyone who logs in through Authelia gets an account, and
+            # nobody can sign up otherwise; see the open question of the
+            # design on static and dynamic people
             service = {
-              DISABLE_REGISTRATION = true;
+              DISABLE_REGISTRATION = false;
+              ALLOW_ONLY_EXTERNAL_REGISTRATION = true;
+            };
+
+            oauth2_client = {
+              ENABLE_AUTO_REGISTRATION = true;
+              USERNAME = "preferred_username";
             };
 
             security = {
@@ -439,10 +448,13 @@
           group = group;
         };
 
+        # NOTE: Forgejo sends no PKCE challenge to Authelia, which then refuses
+        # every login; it is a confidential client with a secret, and the
+        # to-do list has the question of why
         toh.meta.oidc.apps.forgejo = {
           user = owner;
           group = group;
-          pkce = true;
+          pkce = false;
           redirectUris = [
             (makeHttpProxyUrl { path = "user/oauth2/forgejo/callback"; })
           ];
