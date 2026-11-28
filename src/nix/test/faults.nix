@@ -5,11 +5,19 @@
 { lib, selfLib, ... }:
 
 {
-  # NOTE: the faults fault_each makes, in the order it makes them
+  # NOTE: the faults fault_each makes, in the order it makes them; a
+  # failure during recovery, a kill as soon as the cluster is redundant
+  # again, has no kind of its own, because every round of kill already
+  # waits for redundant and then kills the next server, which has to keep
+  # what was written while the last one was down
   self.lib.test.faultKinds = [
     "kill"
     "split"
     "freeze"
+    "majority"
+    "restart-oldest-first"
+    "restart-oldest-last"
+    "rolling"
   ];
 
   # NOTE: test modules that run fault_each, by test name; every one becomes
@@ -92,6 +100,8 @@
 
       failoverTime = builtins.toString (cfg.failoverTimeout + cfg.failoverDelay);
 
+      refuseTimeout = builtins.toString cfg.refuseTimeout;
+
       reportUnits = lib.concatMapStrings (unit: " --unit '${unit}'") cfg.reportUnits;
 
       # NOTE: tests that build their own network, like the VPN tests, give
@@ -106,6 +116,8 @@
       # the same modules, and the linter refuses that twice
       imports = ''
         import json as fault_json
+        import shlex as fault_shlex
+        import subprocess as fault_subprocess
         import time as fault_time
       '';
 
@@ -113,6 +125,10 @@
         def fault_kill(machine):
           with machine.nested("fault: the machine goes away at once"):
             machine.crash()
+
+        def fault_stop(machine):
+          with machine.nested("fault: the machine shuts down cleanly"):
+            machine.shutdown()
       '';
 
       # NOTE: containers have no crash() in the test driver, so the init of
@@ -157,6 +173,22 @@
         def fault_parent(pid):
           fields = fault_stat(pid)
           return fields[1] if len(fields) > 1 else ""
+
+        # NOTE: the shutdown() of the driver waits for the container with no
+        # end, so this one asks systemd to power off and fails after
+        # stopTimeout, naming the processes that are left
+        def fault_stop(machine):
+          with machine.nested("fault: the machine shuts down cleanly"):
+            namespace = fault_namespace(machine)
+            machine.execute("systemctl --no-block poweroff")
+            deadline = fault_time.monotonic() + ${builtins.toString cfg.stopTimeout}
+            while machine.process.poll() is None:
+              if fault_time.monotonic() > deadline:
+                left = "; ".join(fault_left(namespace))
+                raise Exception(f"{machine.name} did not shut down, left: {left}")
+              fault_time.sleep(1)
+            machine.wait_for_shutdown()
+            machine.__dict__.pop("get_systemd_process", None)
       '';
 
       freezes.vm = ''
@@ -359,6 +391,34 @@
           '';
         };
 
+        stopTimeout = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = 180;
+          description = ''
+            Seconds a container has to shut down cleanly, in the restarts;
+            after that the test fails and names the processes that are left
+          '';
+        };
+
+        refuseTimeout = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = 20;
+          description = ''
+            Seconds a write may take without a majority before it counts as
+            refused, since a refused write may hang rather than fail
+          '';
+        };
+
+        aloneTime = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = 30;
+          description = ''
+            Seconds the first machine of a restart runs alone before the next
+            one boots, so it has the time to take over with its old data if
+            it would
+          '';
+        };
+
         reviveTimeout = lib.mkOption {
           type = lib.types.ints.positive;
           default = 300;
@@ -433,72 +493,207 @@
               rules.append(f"iptables {action} OUTPUT -d {address} -j DROP")
             return rules
 
-          # NOTE: every server gets every fault once, so the one that takes
-          # the writes does too, whichever it is; redundant succeeds on a
-          # server once the service can lose any one server, and write and
-          # holds give the commands that write a value and that succeed only
-          # while the value is still there, which the client runs, or the
-          # reader where a client could answer from what it holds itself; a
-          # client that may only read has no write, and holds then checks
-          # what was there before the faults, with the value None; a test
-          # without a client of its own passes None, and then one server
-          # that stays writes and another that stays checks; every value is
-          # checked again at the end, once the cluster is whole, so a write
-          # that a split off or frozen server took and lost later shows up;
-          # every write may fail a few times, because a server that was split
-          # off or frozen may still take its old role for a moment when it
-          # comes back, and only what was confirmed counts; when something
-          # fails, the journals of the servers go into the log
+          # NOTE: redundant succeeds on a server once the service can lose
+          # any one server, and write and holds give the commands that write
+          # a value and that succeed only while the value is still there,
+          # which the client runs, or the reader where a client could answer
+          # from what it holds itself; a client that may only read has no
+          # write, and holds then checks what was there before the faults,
+          # with the value None; a test without a client of its own passes
+          # None, and then a server that is up writes and another checks;
+          # every value is checked again at the end, once the cluster is
+          # whole, so a write that a split off or frozen server took and lost
+          # later shows up; when something fails, the journals of the servers
+          # go into the log
           def fault_each(client, servers, target, redundant, write, holds, reader=None):
+            cluster = FaultCluster(client, servers, target, redundant, write, holds, reader)
             try:
-              fault_rounds(client, servers, target, redundant, write, holds, reader)
+              for name in fault_kinds:
+                fault_rounds[name](cluster)
+              cluster.wait_redundant()
+              cluster.holds(servers)
             except Exception:
               fault_report(servers)
               raise
 
-          def fault_rounds(client, servers, target, redundant, write, holds, reader):
-            faults = {
-              "kill": (lambda server, others: fault_kill(server), lambda server, others: fault_revive(server)),
-              "split": (fault_split, fault_join),
-              "freeze": (lambda server, others: fault_freeze(server), lambda server, others: fault_thaw(server)),
-            }
-            written = [] if write else [None]
-            for name in fault_kinds:
-              fault, heal = faults[name]
-              for server in servers:
-                staying = [other for other in servers if other is not server]
-                writer = client or staying[0]
-                checker = reader or client or staying[-1]
-                fault_wait_redundant(servers, redundant)
-                if write:
-                  writer.wait_until_succeeds(write(f"before-{name}-{server.name}"), timeout=${failoverTime})
-                  written.append(f"before-{name}-{server.name}")
+          # NOTE: every write may fail a few times, because a server that was
+          # split off or frozen may still take its old role for a moment when
+          # it comes back, and only what was confirmed counts
+          class FaultCluster:
+            def __init__(self, client, servers, target, redundant, write, holds, reader):
+              self.client = client
+              self.servers = servers
+              self.target = target
+              self.redundant = redundant
+              self.write_command = write
+              self.holds_command = holds
+              self.reader = reader
+              self.written = [] if write else [None]
+
+            def write(self, value, up):
+              if not self.write_command:
+                return
+              writer = self.client or up[0]
+              writer.wait_until_succeeds(self.write_command(value), timeout=${failoverTime})
+              self.written.append(value)
+
+            # NOTE: the cluster may take a write or two before it notices
+            # that it lost the majority, like Valkey within its replica lag,
+            # so it has the failover time to refuse two writes in a row; what
+            # it took anyway was confirmed, and has to hold later
+            def refuses(self, label, up):
+              if not self.write_command:
+                return
+              deadline = fault_time.monotonic() + ${failoverTime}
+              attempt = 0
+              refused = 0
+              while refused < 2:
+                if fault_time.monotonic() > deadline:
+                  raise Exception(f"{label}: the cluster still takes writes")
+                if self.attempt(f"{label}-{attempt}", up):
+                  refused = 0
+                else:
+                  refused += 1
+                attempt += 1
+
+            # NOTE: one write that may be refused; a write that hangs counts
+            # as refused, also one that hangs in the kernel, like on a mount
+            # without a quorum, where even the kill of timeout does not end
+            # it and the driver gives up on the command
+            def attempt(self, value, up):
+              writer = self.client or up[0]
+              command = fault_shlex.quote(self.write_command(value))
+              try:
+                status, _ = writer.execute(
+                  f"timeout --kill-after=5 ${refuseTimeout} bash -o pipefail -c {command}",
+                  timeout=${refuseTimeout} + 30,
+                )
+              except fault_subprocess.TimeoutExpired:
+                return False
+              if status != 0:
+                return False
+              self.written.append(value)
+              return True
+
+            def holds(self, up):
+              checker = self.reader or self.client or up[-1]
+              for value in self.written:
+                checker.wait_until_succeeds(self.holds_command(value), timeout=${failoverTime})
+
+            def wait_up(self, server):
+              server.wait_until_succeeds(
+                f"systemctl is-active {self.target}", timeout=${builtins.toString cfg.reviveTimeout}
+              )
+
+            def wait_redundant(self):
+              for server in self.servers:
+                server.wait_until_succeeds(self.redundant, timeout=${builtins.toString cfg.reviveTimeout})
+
+          # NOTE: every server gets the fault once, so the one that takes the
+          # writes does too, whichever it is; the next round waits until the
+          # cluster is redundant again, like a deploy has to before it
+          # restarts the next machine; least is how long the fault lasts at
+          # least
+          def fault_on_each_server(name, fault, heal, least=0):
+            def rounds(cluster):
+              for server in cluster.servers:
+                staying = [other for other in cluster.servers if other is not server]
+                cluster.wait_redundant()
+                cluster.write(f"before-{name}-{server.name}", staying)
                 started = fault_time.monotonic()
                 fault(server, staying)
-                if write:
-                  writer.wait_until_succeeds(write(f"during-{name}-{server.name}"), timeout=${failoverTime})
-                  written.append(f"during-{name}-{server.name}")
-                fault_holds(checker, holds, written)
-                if name == "freeze":
-                  fault_time.sleep(max(0, started + ${builtins.toString cfg.freezeTime} - fault_time.monotonic()))
+                cluster.write(f"during-{name}-{server.name}", staying)
+                cluster.holds(staying)
+                fault_time.sleep(max(0, started + least - fault_time.monotonic()))
                 heal(server, staying)
-                server.wait_until_succeeds(
-                  f"systemctl is-active {target}", timeout=${builtins.toString cfg.reviveTimeout}
-                )
-                if write:
-                  writer.wait_until_succeeds(write(f"after-{name}-{server.name}"), timeout=${failoverTime})
-                  written.append(f"after-{name}-{server.name}")
-                fault_holds(checker, holds, written)
-            fault_wait_redundant(servers, redundant)
-            fault_holds(reader or client or servers[-1], holds, written)
+                cluster.wait_up(server)
+                cluster.write(f"after-{name}-{server.name}", staying)
+                cluster.holds(staying)
+            return rounds
 
-          def fault_wait_redundant(servers, redundant):
-            for server in servers:
-              server.wait_until_succeeds(redundant, timeout=${builtins.toString cfg.reviveTimeout})
+          # NOTE: more than half of the servers go away at once, and the
+          # rest refuse writes rather than serve alone; once enough are back
+          # for a majority, writes work again
+          def fault_majority(cluster):
+            servers = cluster.servers
+            majority = len(servers) // 2 + 1
+            lost = servers[:majority]
+            staying = servers[majority:]
+            back = lost[:majority - len(staying)]
+            cluster.wait_redundant()
+            cluster.write("before-majority", servers)
+            for server in lost:
+              fault_kill(server)
+            cluster.refuses("during-majority", staying)
+            for server in back:
+              fault_revive(server)
+            for server in back:
+              cluster.wait_up(server)
+            cluster.write("after-majority", staying + back)
+            cluster.holds(staying + back)
+            for server in lost[len(back):]:
+              fault_revive(server)
+              cluster.wait_up(server)
 
-          def fault_holds(checker, holds, written):
-            for value in written:
-              checker.wait_until_succeeds(holds(value), timeout=${failoverTime})
+          # NOTE: the servers shut down one after the other, and the first
+          # misses what is written after it; then they boot one after the
+          # other, with that one first or last, and each runs a while before
+          # the next boots; without a majority they refuse writes; with one
+          # but not all, the service may still wait for the server that has
+          # the newest data, as Patroni waits for its last leader, and a
+          # write may be refused, but one that is confirmed shows that
+          # nothing old took over, because everything written holds; once
+          # all are back, writes work; a test without a client does not ask
+          # a minority, because a server that runs alone may never finish its
+          # boot, and the driver waits for that before any command
+          def fault_restart(cluster, oldest_first):
+            servers = cluster.servers
+            majority = len(servers) // 2 + 1
+            cluster.wait_redundant()
+            for index, server in enumerate(servers):
+              if len(servers) - index >= majority:
+                cluster.write(f"before-stop-{server.name}", servers[index:])
+              fault_stop(server)
+            booted = []
+            for server in servers if oldest_first else list(reversed(servers)):
+              fault_revive(server)
+              booted.append(server)
+              if len(booted) == len(servers):
+                for up in booted:
+                  cluster.wait_up(up)
+                cluster.write("after-restart", booted)
+                cluster.holds(booted)
+              elif len(booted) < majority:
+                fault_time.sleep(${builtins.toString cfg.aloneTime})
+                if cluster.client:
+                  cluster.refuses(f"alone-{server.name}", booted)
+              else:
+                fault_time.sleep(${builtins.toString cfg.aloneTime})
+                if cluster.write_command and cluster.attempt(f"partly-{server.name}", booted):
+                  cluster.holds(booted)
+
+          fault_rounds = {
+            "kill": fault_on_each_server(
+              "kill",
+              lambda server, others: fault_kill(server),
+              lambda server, others: fault_revive(server),
+            ),
+            "split": fault_on_each_server("split", fault_split, fault_join),
+            "freeze": fault_on_each_server(
+              "freeze",
+              lambda server, others: fault_freeze(server),
+              lambda server, others: fault_thaw(server),
+              least=${builtins.toString cfg.freezeTime},
+            ),
+            "majority": fault_majority,
+            "restart-oldest-first": lambda cluster: fault_restart(cluster, oldest_first=True),
+            "restart-oldest-last": lambda cluster: fault_restart(cluster, oldest_first=False),
+            "rolling": fault_on_each_server(
+              "rolling",
+              lambda server, others: fault_stop(server),
+              lambda server, others: fault_revive(server),
+            ),
+          }
 
           # NOTE: the console of a container reaches the log only when it
           # stops, so the journal of a server that still runs is read here; a
@@ -508,6 +703,10 @@
           # the journal too
           def fault_report(servers):
             for server in servers:
+              # NOTE: a command on a machine that is down boots it
+              if not server.is_up():
+                print(f"{server.name} is down")
+                continue
               try:
                 stuck = "\n".join(fault_stuck(server)) or "(none)"
               except Exception as error:

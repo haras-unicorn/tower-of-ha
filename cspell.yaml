@@ -51,6 +51,9 @@ ignoreWords:
   - secondfactor
   - oathtool
   - personpass
+  - everysec
+  - shlex
+  - poweroff
   - openrouter
   - deepseek
   - direnv

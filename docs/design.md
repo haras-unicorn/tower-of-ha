@@ -326,6 +326,32 @@ Made on 2026-11-26, during the faults of step 8.
   while it does not. A client that connects while its own relay is down can
   still end up on another one.
 
+Made on 2026-11-28, during the faults of step 8.
+
+- **A deploy restarts one machine at a time and waits for redundancy.** Before
+  it restarts the next machine, the cluster has to be able to lose any one
+  machine again, which is what the `redundant` checks of the tests say. Waiting
+  only until writes work is not enough: CephFS, for example, takes writes again
+  well before its placement groups are clean. The deploy of step 9 waits the
+  same way.
+- **Without a majority, the machines that are left refuse writes.** They may
+  take a write or two before they notice, like Valkey within its replica lag.
+  What they confirmed then still has to survive.
+- **After the whole cluster stopped, a service may wait for its newest data.**
+  When the machines boot again one at a time, a majority is not always enough.
+  Patroni lets only its last leader, or the standby it named, take over, so the
+  database waits until that machine is back. That is the price of never letting
+  old data take over. Once every machine is back, writes work again.
+- **A failure during recovery needs no fault of its own.** Every round of the
+  kill fault already waits until the cluster is redundant, then kills the next
+  machine. That machine has to keep what was written while the last one was
+  down.
+- **Valkey keeps an append-only file.** Without a majority the others cannot
+  elect a new primary, so a primary that restarts stays the primary, and its
+  replicas copy what it has. With only the snapshots of Valkey that was nothing,
+  and they dropped every key. The file is synced every second, which stays
+  within the seconds that Valkey may lose anyway.
+
 ## Architecture today
 
 This is how the code on `main` works, as read on 2026-11-16.

@@ -128,6 +128,12 @@
                 port = 0;
                 bind = config.toh.meta.network.ip;
                 databases = maxDatabases;
+                # NOTE: a primary that restarts while the others cannot elect
+                # a new one stays the primary, and its replicas copy what it
+                # has; without the append-only file that was nothing, and
+                # the replicas dropped every key
+                appendOnly = true;
+                appendFsync = "everysec";
                 masterAuthFile = master.password;
                 masterUser = selfLib.valkey.users.master;
                 settings = {

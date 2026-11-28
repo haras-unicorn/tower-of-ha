@@ -29,6 +29,14 @@ implements the contract.
   and that what was written is still there. Where a service below says that its
   test kills every server once, the split and the freeze do the same with their
   fault. DNS, time, Prometheus and Alertmanager are left out on purpose.
+- Since step 8.4, four more faults hit the cluster as a whole. `-majority` kills
+  more than half of the servers at once; the rest must refuse writes, and once
+  enough are back, writes work again. `-restart-oldest-first` and
+  `-restart-oldest-last` shut every server down cleanly, one after the other,
+  then boot them again one at a time, with the server that has the oldest data
+  first or last; nothing old may take over. `-rolling` restarts one server after
+  the other, like a deploy, and waits until the cluster is redundant again
+  before the next one. Every confirmed write must still be there after each.
 - The weakest tests only show that units start: geoclue, NetworkManager, the
   Forgejo runner, and OpenBao beyond its contract. Backup has no test at all.
 - `services-patroni-init` runs the same script as `services-patroni`, so it

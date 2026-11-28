@@ -915,6 +915,23 @@ holds an etcd lease and the workers run on every machine (see the
    - Fail during recovery: kill a machine, bring it back, and kill another as
      soon as the tests call the cluster redundant again. This checks that
      `redundant` waits until the machine has caught up.
+   - Done on 2026-11-28, as four new kinds of fault, each its own test per
+     service like the first three: `majority`, `restart-oldest-first`,
+     `restart-oldest-last` and `rolling`. A failure during recovery got none,
+     because every round of the kill fault already waits until the cluster is
+     redundant and then kills the next machine. The rolling restart waits for
+     redundancy before the next machine, and the design now says the deploy of
+     step 9 has to as well. The restarts showed that a majority is not always
+     enough once the whole cluster stopped: Patroni waits for its last leader,
+     which is right, so the test asks for writes only once every machine is
+     back, and before that checks that a write it got did not come from old
+     data. Losing the majority showed a bug: a Valkey primary that came back
+     while the others could not elect a new one stayed the primary with no data,
+     and its replica dropped every key. Valkey keeps an append-only file now.
+     Run by the agent before the commit: etcd majority and restart with the
+     oldest first; Patroni majority and both restarts; Valkey majority and kill;
+     CephFS majority, rolling and restart with the oldest first. The rest waits
+     for a sweep.
 
 ## Step 9: CLI
 
