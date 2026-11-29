@@ -933,6 +933,29 @@ holds an etcd lease and the workers run on every machine (see the
      CephFS majority, rolling and restart with the oldest first. The rest waits
      for a sweep.
 
+5. **Faster tests (M).** Added on 2026-11-29. A sweep spends most of its time
+   evaluating, not running: every test evaluates several full NixOS machines in
+   a `nix` process of its own, and since 8.4 there are about 150 tests. Measure
+   first, with `NIX_SHOW_STATS` on a few tests, then take what helps. Ideas:
+   - One evaluation for the faults of a service. Its fault tests differ only in
+     the kind of fault, which only the test script reads, yet each of the eight
+     evaluates every machine again. A driver that takes the kind when it runs,
+     with a cheap test per kind around it, would evaluate once per service.
+   - No building during evaluation. The rendered Mustache assets, like those of
+     the CLI, are built while the test evaluates (import from derivation), which
+     stops the evaluation until each is done.
+   - One `pkgs` for every machine of a test, through the read-only `node.pkgs`
+     of the test framework, instead of nixpkgs evaluated per machine. Blocked by
+     the overlays that modules set per machine, see the parked redesign of
+     `toh.overlays`.
+   - Leave out what no test reads, like the documentation of the machines.
+   - The evaluation cache of flakes. It works only on a clean tree, so a sweep
+     right after a commit could skip evaluating what did not change. And
+     `dev test` evaluates each test twice, once only to read its tier.
+
+   Done when a sweep evaluates measurably faster, with the numbers from before
+   and after written here.
+
 ## Step 9: CLI
 
 1. **Structure (M).** One CLI package with commands per area, testable on its

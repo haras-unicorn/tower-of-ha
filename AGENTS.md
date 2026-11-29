@@ -47,8 +47,8 @@ freed when its test ends. `dev test --jobs <n>` runs `n` tests at once and
 `--filter <regex>` picks the tests whose names match, for example
 `--filter 'ceph|samba'`. Before the totals, `dev test` prints the last `--tail`
 lines of the log of every failed test. `dev test --prefetch` builds only what
-the picked tests need (their machines, driver and script) and runs none of
-them, for example to fill the store again after a garbage collection.
+the picked tests need (their machines, driver and script) and runs none of them,
+for example to fill the store again after a garbage collection.
 
 Every test sets its tier in `toh.test.tier`, by hand: tier 1 checks the happy
 path, tier 2 makes the faults (every test that `self.lib.test.faultTests`
