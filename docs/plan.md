@@ -933,6 +933,15 @@ holds an etcd lease and the workers run on every machine (see the
      CephFS majority, rolling and restart with the oldest first. The rest waits
      for a sweep.
 
+   The sweep of 2026-11-28 found six restarts that failed, fixed on 2026-11-29.
+   Valkey: after the whole cluster stopped, the second machine to boot followed
+   the stale first one, so a machine now counts the view its own sentinel saved.
+   Samba, Forgejo and Synapse: the last machine to stop has no quorum, and what
+   waited on CephFS there waited in the kernel for good, so it could not shut
+   down; the mount watch now forces off, when it stops, a mount that does not
+   answer, and kills a ceph-fuse that does not exit after it. A failed stop now
+   also names the units the machine still waits on.
+
 5. **Faster tests (M).** Added on 2026-11-29. A sweep spends most of its time
    evaluating, not running: every test evaluates several full NixOS machines in
    a `nix` process of its own, and since 8.4 there are about 150 tests. Measure

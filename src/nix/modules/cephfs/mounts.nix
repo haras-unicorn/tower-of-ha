@@ -88,10 +88,10 @@
           type = lib.types.ints.positive;
           default = 10;
           description = ''
-            Seconds a ceph-fuse has to exit once its mount is gone. One that
-            still runs then is killed: it waits to close its session with
-            the metadata servers, which a machine without a quorum never
-            can, and that keeps the machine from shutting down.
+            Seconds a ceph-fuse has to exit once the mount watch forced its
+            mount off. One that still runs then is killed: it waits to close
+            its session with the metadata servers, which a machine without a
+            quorum never can, and that keeps the machine from shutting down.
           '';
         };
 
@@ -114,6 +114,19 @@
               Seconds a mount has to answer a check. One that takes longer is
               left alone and checked again, because a mount also takes long
               while the metadata servers fail over.
+            '';
+          };
+
+          stopTimeout = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 30;
+            description = ''
+              Seconds a mount has to answer when the mount watch stops, like
+              when the machine shuts down. One that takes longer is forced
+              off, because what waits on it could not stop otherwise, like on
+              the last machine of a cluster, which has no quorum left. It is
+              longer than a failover of the metadata servers takes, since a
+              forced mount drops what was not written yet.
             '';
           };
         };
@@ -147,6 +160,7 @@
                 pkgs.coreutils
                 pkgs.util-linux
                 pkgs.systemd
+                pkgs.procps
               ]
             );
             textFile = ./mount-watch.nu;
@@ -154,6 +168,9 @@
               TOH_CEPHFS_MOUNT_WATCH_MOUNTS = builtins.toJSON watchedMounts;
               TOH_CEPHFS_MOUNT_WATCH_INTERVAL = builtins.toString cfg.mountWatch.interval;
               TOH_CEPHFS_MOUNT_WATCH_TIMEOUT = builtins.toString cfg.mountWatch.timeout;
+              TOH_CEPHFS_MOUNT_WATCH_STOP_TIMEOUT = builtins.toString cfg.mountWatch.stopTimeout;
+              TOH_CEPHFS_MOUNT_WATCH_FUSE = builtins.toJSON (cfg.mountDriver == "fuse");
+              TOH_CEPHFS_FUSE_EXIT_TIMEOUT = builtins.toString cfg.fuseExitTimeout;
             };
           }
         );
@@ -165,6 +182,13 @@
               wantedBy = [ "multi-user.target" ];
               serviceConfig = {
                 ExecStart = "${pkgs.tohPackages.cephfs-mount-watch}/bin/cephfs-mount-watch";
+                ExecStop = "${pkgs.tohPackages.cephfs-mount-watch}/bin/cephfs-mount-watch stop";
+                # NOTE: the stop waits for the mounts and then for every
+                # ceph-fuse in turn, and gets one interval more for the rest
+                TimeoutStopSec =
+                  cfg.mountWatch.stopTimeout
+                  + cfg.fuseExitTimeout * builtins.length watchedMounts
+                  + cfg.mountWatch.interval;
                 Restart = "always";
               };
             };
@@ -199,19 +223,7 @@
                 wantedBy = afterServices;
                 after = afterServices;
                 requires = afterServices;
-                path = [
-                  cephPackage
-                  pkgs.procps
-                ];
-                # NOTE: the mount stops before this unit, so this is where its
-                # ceph-fuse gets the time to close its session and is killed
-                # after it; it takes the mount point as an argument
-                preStop = lib.optionalString (cfg.mountDriver == "fuse") ''
-                  for pid in $(pgrep --full '^\S*ceph-fuse( .*)? ${path}( .*)?$' || true); do
-                    timeout ${builtins.toString cfg.fuseExitTimeout} tail --pid "$pid" -f /dev/null \
-                      || kill -KILL "$pid" || true
-                  done
-                '';
+                path = [ cephPackage ];
                 # NOTE: cephfs-shell imports distro, which the python env of
                 # nixpkgs' ceph lacks; adding it there rebuilds all of ceph
                 environment.PYTHONPATH = lib.makeSearchPath cephPackage.pythonEnv.sitePackages [
@@ -290,13 +302,6 @@
                 after = [ "${preMount}.service" ];
                 before = [ "${postMount}.service" ];
                 unitConfig.DefaultDependencies = false;
-                # NOTE: a machine that shuts down after the others has no
-                # quorum, and what waits on the mount then, like a probe of
-                # the mount watch, waits for good and keeps it busy; a forced
-                # unmount aborts what still waits, so the machine can stop;
-                # only for FUSE, since the containers cannot show what it does
-                # to the kernel client
-                mountConfig.ForceUnmount = cfg.mountDriver == "fuse";
               }
             )
           ]

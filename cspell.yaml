@@ -56,6 +56,7 @@ ignoreWords:
   - poweroff
   - procps
   - procs
+  - cmdline
   - openrouter
   - deepseek
   - direnv
