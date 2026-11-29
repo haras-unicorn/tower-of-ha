@@ -84,6 +84,17 @@
           '';
         };
 
+        fuseExitTimeout = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = 10;
+          description = ''
+            Seconds a ceph-fuse has to exit once its mount is gone. One that
+            still runs then is killed: it waits to close its session with
+            the metadata servers, which a machine without a quorum never
+            can, and that keeps the machine from shutting down.
+          '';
+        };
+
         mountWatch = {
           interval = lib.mkOption {
             type = lib.types.ints.positive;
@@ -188,7 +199,19 @@
                 wantedBy = afterServices;
                 after = afterServices;
                 requires = afterServices;
-                path = [ cephPackage ];
+                path = [
+                  cephPackage
+                  pkgs.procps
+                ];
+                # NOTE: the mount stops before this unit, so this is where its
+                # ceph-fuse gets the time to close its session and is killed
+                # after it; it takes the mount point as an argument
+                preStop = lib.optionalString (cfg.mountDriver == "fuse") ''
+                  for pid in $(pgrep --full '^\S*ceph-fuse( .*)? ${path}( .*)?$' || true); do
+                    timeout ${builtins.toString cfg.fuseExitTimeout} tail --pid "$pid" -f /dev/null \
+                      || kill -KILL "$pid" || true
+                  done
+                '';
                 # NOTE: cephfs-shell imports distro, which the python env of
                 # nixpkgs' ceph lacks; adding it there rebuilds all of ceph
                 environment.PYTHONPATH = lib.makeSearchPath cephPackage.pythonEnv.sitePackages [
@@ -267,6 +290,13 @@
                 after = [ "${preMount}.service" ];
                 before = [ "${postMount}.service" ];
                 unitConfig.DefaultDependencies = false;
+                # NOTE: a machine that shuts down after the others has no
+                # quorum, and what waits on the mount then, like a probe of
+                # the mount watch, waits for good and keeps it busy; a forced
+                # unmount aborts what still waits, so the machine can stop;
+                # only for FUSE, since the containers cannot show what it does
+                # to the kernel client
+                mountConfig.ForceUnmount = cfg.mountDriver == "fuse";
               }
             )
           ]

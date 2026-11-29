@@ -261,6 +261,12 @@ Service work that fits no step so far.
   source asked for a `forgejo` scope for this with no Authelia side, which
   Authelia refuses, so both were dropped on 2026-11-28. It ties in with which
   people are static (see the open questions of the design).
+- `src/nix/modules/cephfs/mounts.nix`: a machine that shuts down without a
+  quorum, like the last one of the cluster, cannot unmount CephFS cleanly. For
+  FUSE, since 2026-11-29, the unmount is forced and a ceph-fuse that still runs
+  after `fuseExitTimeout` is killed. The kernel client likely hangs the same
+  way, but only a VM test can show it, and what a forced unmount does to its
+  dirty pages needs a look first.
 - `src/nix/modules/forgejo/config.nix`: Forgejo (15.0.11) sends no PKCE
   challenge when a user logs in through Authelia, though Forgejo has sent one
   for OpenID Connect sources since 8.0 and the Forgejo guide of Authelia uses
