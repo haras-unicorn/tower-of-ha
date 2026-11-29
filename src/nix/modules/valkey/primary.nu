@@ -64,9 +64,11 @@ def "main sentinel" [] {
     | save --force $sentinel_conf
 }
 
-# NOTE: the sentinel with the highest config epoch saw the last failover
+# NOTE: the sentinel with the highest config epoch saw the last failover; the
+# one of this machine counts too, from the config it saved, since a machine that
+# was primary before a failover it missed may be the only other one that answers
 def "primary of sentinels" [] {
-  let answers = $sentinels | each { |sentinel|
+  let others = $sentinels | each { |sentinel|
     try {
       let master = ask $sentinel $sentinel_port SENTINEL master $name
         | chunks 2
@@ -76,12 +78,33 @@ def "primary of sentinels" [] {
       null
     }
   } | compact
+  let answers = [ (primary of own sentinel) ] | compact | append $others
 
   if ($answers | is-empty) {
     null
   } else {
     $answers | sort-by epoch | last | reject epoch
   }
+}
+
+# NOTE: the sentinel of this machine starts after its server, so its view is
+# the one it saved in its config; on the very first start it saved nothing yet
+def "primary of own sentinel" [] {
+  if not ($sentinel_conf | path exists) {
+    return null
+  }
+  let saved = open --raw $sentinel_conf | lines
+  let monitor = $saved
+    | parse --regex ('^sentinel monitor ' + $name + ' (?<ip>\S+) (?<port>\S+) ')
+  if ($monitor | is-empty) {
+    return null
+  }
+  let epoch = $saved
+    | parse --regex ('^sentinel config-epoch ' + $name + ' (?<epoch>\d+)')
+    | get --optional 0.epoch
+    | default "0"
+    | into int
+  { ip: $monitor.0.ip, port: $monitor.0.port, epoch: $epoch }
 }
 
 def "primary of server" [] {

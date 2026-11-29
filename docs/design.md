@@ -267,7 +267,11 @@ Made on 2026-11-25, during the faults of step 8.
   config epoch). When no sentinel answers, it keeps the role it had, and only on
   its very first start does it follow the bootstrap primary. There is no static
   primary in the config, because a machine that comes back would otherwise pull
-  the cluster back to a stale one.
+  the cluster back to a stale one. Since 2026-11-29 the view that its own
+  sentinel saved counts too. After the whole cluster stopped, a machine that
+  boots second may find only the stale one that booted first, which never saw
+  the failover; without its own view it followed that one and dropped the newer
+  data.
 - **Valkey can lose its last seconds of writes.** This is the one exception to
   "every confirmed write survives a failover". Valkey answers before it
   replicates and has no synchronous mode; `WAIT` would need the apps to ask for
