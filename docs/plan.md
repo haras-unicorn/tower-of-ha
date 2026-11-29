@@ -956,8 +956,24 @@ holds an etcd lease and the workers run on every machine (see the
    first, with `NIX_SHOW_STATS` on a few tests, then take what helps. Ideas:
    - One evaluation for the faults of a service. Its fault tests differ only in
      the kind of fault, which only the test script reads, yet each of the eight
-     evaluates every machine again. A driver that takes the kind when it runs,
-     with a cheap test per kind around it, would evaluate once per service.
+     evaluates every machine again. Decided on 2026-11-29:
+     - Every service gets one driver, from one evaluation of its machines, which
+       reads the kinds of fault to run when it starts.
+     - The tests per kind and the happy path stay, as cheap wrappers that run
+       that driver with their kinds, each with its own result, log and global
+       timeout, so a failure still shows up alone and one fault cannot break the
+       next.
+     - `dev test` builds the tests of one service in one `nix` process, a track
+       of their own, so they share the evaluation; `--jobs` counts tracks.
+     - The happy path gets the short graces of the faults too, so its machines
+       are the same; it never waits them out. That makes one evaluation per
+       service instead of eight.
+     - The sharing comes from the wrappers using the same driver value, not from
+       a cache: two calls of `makeNixosTest` evaluate their machines twice, even
+       in one process. Measure that it holds.
+     - The fallback, if the sharing does not hold: one test per service with
+       every fault, for sweeps and CI, next to the tests per kind for finding
+       what broke.
    - No building during evaluation. The rendered Mustache assets, like those of
      the CLI, are built while the test evaluates (import from derivation), which
      stops the evaluation until each is done.
