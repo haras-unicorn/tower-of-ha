@@ -950,6 +950,14 @@ holds an etcd lease and the workers run on every machine (see the
    budget in the checks after the faults, since a restart waits for Patroni,
    CephFS and Valkey; its fault tests get 15 minutes.
 
+   Done on 2026-11-29, with a last sweep of every kind of fault for the services
+   on Valkey or CephFS, since those changed on the way. It found one more bug,
+   in the happy path of Forgejo: the login source of Authelia went in after
+   Forgejo started, and a Forgejo that started before it answered the callback
+   with "no provider", so the login passed only when the callback reached a
+   machine that started late; the source goes in first now. Synapse failed now
+   and then only under load, which the to-do list keeps.
+
 5. **Faster tests (M).** Added on 2026-11-29. A sweep spends most of its time
    evaluating, not running: every test evaluates several full NixOS machines in
    a `nix` process of its own, and since 8.4 there are about 150 tests. Measure

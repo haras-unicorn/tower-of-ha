@@ -72,9 +72,17 @@
           })
         ];
 
+        # NOTE: Forgejo reads its login sources only when it starts, so one
+        # that started before the source existed answers its callback with
+        # "no provider"; the source goes in through the database before
+        # Forgejo starts, on every machine, and a Forgejo still starts when
+        # it fails, since git works without the login
+        systemd.services.forgejo = lib.mkIf cfg.enable {
+          wants = [ "forgejo-auth.service" ];
+          after = [ "forgejo-auth.service" ];
+        };
+
         systemd.services.forgejo-auth = {
-          after = [ "forgejo.service" ];
-          requires = [ "forgejo.service" ];
           path = [ pkgs.tohPackages.forgejo-auth ];
           script = "forgejo-auth";
           serviceConfig = {

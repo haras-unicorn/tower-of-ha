@@ -89,6 +89,19 @@ Found while fixing the tests, not `TODO` comments.
   primary, the test cut that primary off, and `pg_rewind` was still waiting on
   it two minutes later. Patroni gives the rewind no timeout. Look at it with the
   faults during recovery of step 8.4.
+- **Synapse fails under load now and then.** On 2026-11-29
+  `contracts-chat-synapse-restart-oldest-first` failed twice in runs of six
+  tests at once and passed alone both times: once server2 did not shut down with
+  no process left, once after 329 seconds of its budget of 900, with the log
+  gone before anyone read it, because the run alone built the same test again.
+  In the same sweep `contracts-chat-synapse-rolling` failed after 46 seconds
+  with no log at all, so before its test ran. Read the log of the next failure
+  before running the test again.
+- **`services-forgejo` ran out of its budget once.** On 2026-11-29, alone, while
+  the login source was still added after Forgejo started, it hit its 300 seconds
+  before the login, with the runners getting 503 from Forgejo for a while. With
+  the source added first it passed in time. If it happens again, see which wait
+  took the time.
 
 ## NixOS 26.11
 

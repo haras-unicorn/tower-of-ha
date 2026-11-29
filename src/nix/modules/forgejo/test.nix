@@ -264,7 +264,15 @@
           timeout=60,
         ).strip()
         status, output = ${first}.execute(f"forgejo-login person personpass123 {secret} 2>&1")
-        assert status == 0 and output.splitlines()[-1].startswith("200"), output
+        # NOTE: an error of the callback shows only in the journals of the
+        # machine that answered it, which may be any of them
+        if not (status == 0 and output.splitlines()[-1].startswith("200")):
+          for machine in machines:
+            _, journal = machine.execute(
+              "journalctl --no-pager --lines 60 --unit forgejo --unit authelia-authelia"
+            )
+            print(f"journal of {machine.name}:\n{journal}")
+          raise AssertionError(output)
         output = ${first}.succeed("forgejo-check user person")
         assert output.strip() == "person", output
       '';
