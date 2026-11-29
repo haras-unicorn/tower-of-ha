@@ -176,19 +176,45 @@
 
         # NOTE: the shutdown() of the driver waits for the container with no
         # end, so this one asks systemd to power off and fails after
-        # stopTimeout, naming the processes that are left
+        # stopTimeout, naming the processes that are left and the units that
+        # still have a cgroup, since a unit that waits for good may have no
+        # process left
         def fault_stop(machine):
           with machine.nested("fault: the machine shuts down cleanly"):
             namespace = fault_namespace(machine)
+            init = machine.get_systemd_process
             machine.execute("systemctl --no-block poweroff")
             deadline = fault_time.monotonic() + ${builtins.toString cfg.stopTimeout}
             while machine.process.poll() is None:
               if fault_time.monotonic() > deadline:
                 left = "; ".join(fault_left(namespace))
-                raise Exception(f"{machine.name} did not shut down, left: {left}")
+                units = ", ".join(fault_units(init))
+                raise Exception(
+                  f"{machine.name} did not shut down, units: {units}, left: {left}"
+                )
               fault_time.sleep(1)
             machine.wait_for_shutdown()
             machine.__dict__.pop("get_systemd_process", None)
+
+        def fault_units(init):
+          try:
+            with open(f"/proc/{init}/cgroup") as cgroup:
+              path = cgroup.read().strip().split("::", 1)[1]
+          except (OSError, IndexError):
+            return ["(no cgroup)"]
+          root = fault_os.path.dirname(f"/sys/fs/cgroup{path}")
+          units = []
+          for directory, _, files in fault_os.walk(root):
+            name = fault_os.path.basename(directory)
+            if "cgroup.procs" not in files or "." not in name:
+              continue
+            try:
+              with open(f"{directory}/cgroup.procs") as procs:
+                count = len(procs.read().split())
+            except OSError:
+              count = "?"
+            units.append(f"{name} ({count})")
+          return units
       '';
 
       freezes.vm = ''

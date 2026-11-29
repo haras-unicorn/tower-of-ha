@@ -55,6 +55,7 @@ ignoreWords:
   - shlex
   - poweroff
   - procps
+  - procs
   - openrouter
   - deepseek
   - direnv
