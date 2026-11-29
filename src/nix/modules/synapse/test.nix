@@ -1,4 +1,4 @@
-{ selfLib, ... }:
+{ lib, selfLib, ... }:
 
 let
   server = {
@@ -22,8 +22,14 @@ in
     # NOTE: the state is in Patroni and the media on CephFS, and the main
     # process and the workers talk through Valkey
     test =
-      { machines, ... }:
+      { config, machines, ... }:
       {
+        # NOTE: a restart waits for Patroni, CephFS and Valkey to come back,
+        # one after the other, which takes a little longer than the budget
+        # of its tier; 2026-11-29 restart-oldest-last ran out of it only in
+        # the checks after the faults
+        globalTimeout = lib.mkIf (config.toh.test.faults.kinds != [ ]) 900;
+
         toh.test.contracts.chat.redundant = builtins.concatStringsSep " && " [
           selfLib.test.redundant.patroni
           selfLib.test.redundant.cephfs

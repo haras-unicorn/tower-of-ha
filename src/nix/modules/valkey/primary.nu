@@ -9,19 +9,22 @@ let password_file = r#'{{{TOH_VALKEY_PRIMARY_PASSWORD}}}'#
 let ca = r#'{{{TOH_VALKEY_PRIMARY_CA}}}'#
 let server_conf = r#'{{{TOH_VALKEY_PRIMARY_SERVER_CONF}}}'#
 let sentinel_conf = r#'{{{TOH_VALKEY_PRIMARY_SENTINEL_CONF}}}'#
+let remembered = r#'{{{TOH_VALKEY_PRIMARY_REMEMBERED}}}'#
 let bootstrapped = r#'{{{TOH_VALKEY_PRIMARY_BOOTSTRAPPED}}}'#
 let timeout = r#'{{{TOH_VALKEY_PRIMARY_TIMEOUT}}}'#
 
 # NOTE: Nushell runs the subcommands of main only when main itself exists
 def main [] {
-  error make { msg: "run it as valkey-primary server or valkey-primary sentinel" }
+  error make {
+    msg: "run it as valkey-primary server, remember or sentinel"
+  }
 }
 
 # Points the server at the primary before it starts: the one the other
 # sentinels agree on last, else what the server kept from before, and only on
 # its very first start the bootstrap primary
 def "main server" [] {
-  let primary = primary of sentinels
+  let primary = primary of sentinels (primary of own sentinel)
   if $primary == null and ($bootstrapped | path exists) {
     print "no sentinel answered, so the server keeps the role it had"
     return
@@ -42,10 +45,17 @@ def "main server" [] {
   touch $bootstrapped
 }
 
+# Keeps the view the sentinel of this machine saved, before the redis module
+# points its monitor back at the bootstrap primary on every start
+def "main remember" [] {
+  primary of own sentinel | to json | save --force $remembered
+}
+
 # Points the sentinel at the primary before it starts: the one the other
 # sentinels agree on last, else the one the server of this machine follows
 def "main sentinel" [] {
-  let agreed = primary of sentinels
+  let own = open --raw $remembered | from json
+  let agreed = primary of sentinels $own
   let primary = if $agreed == null { primary of server } else { $agreed }
   print $"the sentinel monitors ($primary.ip)"
   let monitor = $'^sentinel monitor ($name) \S+ \S+ '
@@ -67,7 +77,7 @@ def "main sentinel" [] {
 # NOTE: the sentinel with the highest config epoch saw the last failover; the
 # one of this machine counts too, from the config it saved, since a machine that
 # was primary before a failover it missed may be the only other one that answers
-def "primary of sentinels" [] {
+def "primary of sentinels" [own: any] {
   let others = $sentinels | each { |sentinel|
     try {
       let master = ask $sentinel $sentinel_port SENTINEL master $name
@@ -78,7 +88,7 @@ def "primary of sentinels" [] {
       null
     }
   } | compact
-  let answers = [ (primary of own sentinel) ] | compact | append $others
+  let answers = [ $own ] | compact | append $others
 
   if ($answers | is-empty) {
     null
@@ -88,7 +98,10 @@ def "primary of sentinels" [] {
 }
 
 # NOTE: the sentinel of this machine starts after its server, so its view is
-# the one it saved in its config; on the very first start it saved nothing yet
+# the one it saved in its config; on the very first start it saved nothing yet;
+# the redis module sets the monitor of that config back to the bootstrap
+# primary before the sentinel starts, and keeps the epoch, so the sentinel reads
+# what main remember kept from before
 def "primary of own sentinel" [] {
   if not ($sentinel_conf | path exists) {
     return null

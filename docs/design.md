@@ -271,7 +271,9 @@ Made on 2026-11-25, during the faults of step 8.
   sentinel saved counts too. After the whole cluster stopped, a machine that
   boots second may find only the stale one that booted first, which never saw
   the failover; without its own view it followed that one and dropped the newer
-  data.
+  data. The redis module of nixpkgs points that saved view back at the bootstrap
+  primary before every start of the sentinel and keeps its epoch, so the view is
+  read before that.
 - **Valkey can lose its last seconds of writes.** This is the one exception to
   "every confirmed write survives a failover". Valkey answers before it
   replicates and has no synchronous mode; `WAIT` would need the apps to ask for

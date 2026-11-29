@@ -942,6 +942,14 @@ holds an etcd lease and the workers run on every machine (see the
    answer, and kills a ceph-fuse that does not exit after it. A failed stop now
    also names the units the machine still waits on.
 
+   The sweep of the restarts after that, on 2026-11-29, found two more. Valkey
+   restart-oldest-last: the fix above read the view of its own sentinel after
+   the redis module had pointed it back at the bootstrap primary, which kept the
+   newest epoch, so the machine that booted first followed the one that stopped
+   first; it is read before that now. Synapse restart-oldest-last ran out of its
+   budget in the checks after the faults, since a restart waits for Patroni,
+   CephFS and Valkey; its fault tests get 15 minutes.
+
 5. **Faster tests (M).** Added on 2026-11-29. A sweep spends most of its time
    evaluating, not running: every test evaluates several full NixOS machines in
    a `nix` process of its own, and since 8.4 there are about 150 tests. Measure
