@@ -4,6 +4,7 @@ def main [
   --tier: int = 1
   --all (-a): string
   --tail (-t): int = 40
+  --prefetch (-p)
 ] {
   if $jobs < 1 {
     error make { msg: "--jobs must be at least 1" }
@@ -23,11 +24,29 @@ def main [
     error make { msg: $"no test matches '($filter)'" }
   }
 
-  let results = $selected | par-each --keep-order --threads $jobs {|name|
-    let test_tier = ^nix eval --json $"($tests).($name).tier" | from json
-    let every_tier = $all != null and $name =~ $all
+  if $prefetch {
+    let included = $selected | par-each --keep-order --threads $jobs {|name|
+      if (included $name (tier of $tests $name) $tier $all) {
+        let derivation = ^nix path-info --derivation $"($tests).($name)" | str trim
+        let inputs = ^nix-store --query --references $derivation
+          | lines
+          | where {|path| $path ends-with ".drv" }
+        { name: $name, inputs: $inputs }
+      } else {
+        null
+      }
+    } | compact
 
-    if $test_tier > $tier and not $every_tier {
+    let inputs = $included | get inputs | flatten | uniq
+    print $"== building ($inputs | length) inputs of ($included | length) tests"
+    ^nix build --no-link --print-build-logs ...($inputs | each {|input| $"($input)^*" })
+
+    return
+  }
+
+  let results = $selected | par-each --keep-order --threads $jobs {|name|
+    let test_tier = tier of $tests $name
+    if not (included $name $test_tier $tier $all) {
       print $"-- ($name): tier ($test_tier), left out"
       { name: $name, status: "left out" }
     } else {
@@ -75,4 +94,14 @@ def main [
     print ($failed | each {|name| $"  ($name)" } | str join "\n")
     exit 1
   }
+}
+
+# Whether a test runs: its tier is at most the one asked for, or its name
+# matches --all
+def included [name: string, test_tier: int, tier: int, all: any]: nothing -> bool {
+  $test_tier <= $tier or ($all != null and $name =~ $all)
+}
+
+def "tier of" [tests: string, name: string]: nothing -> int {
+  ^nix eval --json $"($tests).($name).tier" | from json
 }

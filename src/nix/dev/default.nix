@@ -305,7 +305,7 @@
           };
 
           test = {
-            description = "Run the NixOS tests (--jobs, --filter, --tier, --all, --tail).";
+            description = "Run the NixOS tests (--jobs, --filter, --tier, --all, --tail, --prefetch).";
             packages = [ testRunner ];
             commands = ''dev-test "$@"'';
           };
