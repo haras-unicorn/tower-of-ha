@@ -1063,8 +1063,8 @@ in three passes, ordered by what they cost to test: first what leaves every test
 as it was, then what changes the tests without changing what they do, and the
 move to NixOS 26.11 last, because it changes every derivation and would hide
 whether the passes before it changed anything. An entry leaves the to-do list
-once its pass is done. What is in `src/nix/lib` already stays as it is; the new
-helpers are added next to it.
+once its pass is done. What is in `src/nix/lib` and `src/nix/meta` already stays
+as it is; the new helpers are added next to it.
 
 1. **Review (M).** The human reads all the code and writes down what is weird or
    wrong, under step 9 in the [to-do list](./todo.md); the agent's own read of

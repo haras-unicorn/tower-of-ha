@@ -150,7 +150,6 @@ the tree only with searches.
   cluster one, and drop it if not.
 - `src/nix/modules/patroni/users.nix`: `password` is described as the
   environment file.
-- `src/nix/meta/services.nix`: the `submit` endpoint is described as TCP.
 - `src/nix/modules/valkey/default.nix`: the `min` in `quorum` never changes
   anything.
 
@@ -160,22 +159,24 @@ the tree only with searches.
   never use them, for example `garage/users.nix`, `valkey/apps.nix`,
   `meta/database.nix` and `meta/s3.nix`. `nil` does not report them; `deadnix`
   does, so `dev check` could run it.
-- `src/nix/meta/services.nix` and `meta/cluster.nix`: submodules written as
-  functions of `{ lib, ... }` that shadow the outer `lib`; they can be plain
-  attribute sets.
+- **Flake modules.** About 97 files set `self.nixosModules.<name>.flake` and
+  `self.nixosModules.<name>.value` as two lines, which is hard on the eyes; one
+  `self.nixosModules.<name> = { flake = true; value = ...; }` reads better, as
+  the human did in `src/nix/meta/domains.nix`. The same goes for the overlays
+  and the test modules that are written the same way.
+- **`TODO` comments.** The 16 `TODO` comments in the code all have an entry in
+  this list already, so the comments go and the entries lose their line numbers;
+  the introduction of this page then says that the list, and not the code, holds
+  them.
+- **`NOTE` comments.** About 310 of them. The coding style wants one next to
+  every deviation, so those stay; a `NOTE` that is really something to do moves
+  here, and one that only says what the code does goes.
 - **Mustache in Nushell.** `cli/version.nu`, `garage/init.nu` and
   `patroni/init.nu` put values in quoted strings, not raw strings, and five
   places use double braces, which escape HTML.
-- `src/nix/meta/cluster.nix`: `machineList` is a second option that has to match
-  `machines`. It could be derived. And `machines` uses `types.raw` (the `TODO`
-  there); it should use the real NixOS configuration type.
-- `src/nix/meta/network.nix`: the subnet is given four ways (`prefix`, `ip`,
-  `bits`, `mask`) that can disagree.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
   asset with its values passed in as JSON, it can be read as Python, with `ruff`
   in the dev shell for the editor.
-- `src/nix/meta/proxy.nix`: the generic proxy knows about mail submission and
-  takes its host from the email domain.
 
 ### Layout
 
@@ -188,6 +189,12 @@ From the human's read.
   helpers.
 - `src/nix/test/contracts/vpn.nix` and `vpn/`: nested more than they need to be.
   Fold them into `mesh.nix` and `relay.nix` right in `contracts/`.
+- **Contract implementations.** Each service plugs into its contract from its
+  `test.nix`, next to its own service tests. The part that plugs into the
+  contract gets a file of its own.
+- **`users.nix` and `apps.nix`.** Once the shared helpers for users and apps are
+  good, what is left of these files is small enough to fold into the
+  `default.nix` of each service.
 - `src/nix/dev/docs.nix`: the `docs` package, and `dev docs` and
   `dev check-links` that build it, are not needed now, and the book may not stay
   in that form. They go; the pages in `docs/` stay.
@@ -293,6 +300,10 @@ From the human's read.
 ## Not placed yet
 
 Service work that fits no step so far.
+
+- `src/nix/meta/cluster.nix:17`: `toh.meta.cluster.machines` uses `types.raw`.
+  It should use the real NixOS configuration type. Step 9 leaves `meta` as it
+  is.
 
 - `src/nix/modules/samba/default.nix`: every Samba machine makes its own server
   identity (the SID in `secrets.tdb`), since Samba's databases are local. Files
