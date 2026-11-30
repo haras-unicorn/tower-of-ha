@@ -1,34 +1,12 @@
-{ self, ... }:
-
 {
-  self.lib.test.testModules.source =
-    { lib, ... }:
-    {
-      options.toh.test = {
-        source = {
-          flake = lib.mkOption {
-            type = lib.types.str;
-            description = "Flake of the ToH cluster source code";
-          };
-          hash = lib.mkOption {
-            type = lib.types.str;
-            description = "Hash of the ToH cluster source code";
-          };
-        };
-      };
-
-      config = {
-        toh.test.source = {
-          flake = "path:${self}";
-          hash = "test";
-        };
-
-        defaults = {
-          toh.meta.source = {
-            flake = "path:${self}";
-            hash = "test";
-          };
-        };
-      };
+  # NOTE: no test deploys, so the machines get a source that stands in for
+  # one and does not change with the code; the path of this flake would put
+  # the whole repository into the CLI of every machine, so every commit, even
+  # one that only touches the docs, would make every test new
+  self.lib.test.testModules.source = {
+    defaults.toh.meta.source = {
+      flake = "path:/var/empty";
+      hash = "test";
     };
+  };
 }

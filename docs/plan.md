@@ -1014,6 +1014,14 @@ holds an etcd lease and the workers run on every machine (see the
        the first evaluation (see the next idea). Every process still costs about
        20s before any machine, the time to read a tier alone. In the run of the
        9 tests, the freeze and the split failed.
+     - A commit that only touched the docs gave every test a new derivation, so
+       no test result outlived a commit. The test machines named this flake as
+       their source, `path:${self}`, which the CLI renders, so the whole
+       repository was in every machine with the CLI; also its rendered assets
+       were built again during the first evaluation after every commit. Since
+       2026-11-30 they name a stand-in, and the unused `toh.test.source` is
+       gone; a test built before and after a change to the docs alone has the
+       same derivation.
    - No building during evaluation. The rendered Mustache assets, like those of
      the CLI, are built while the test evaluates (import from derivation), which
      stops the evaluation until each is done.
@@ -1028,6 +1036,13 @@ holds an etcd lease and the workers run on every machine (see the
 
    Done when a sweep evaluates measurably faster, with the numbers from before
    and after written here.
+
+   Done on 2026-11-30, with the shared driver and the tracks, and the tier read
+   in the evaluation of its track. Measured on the track of Valkey, not on a
+   whole sweep. The other ideas are left: the rendered assets now change only
+   with the code, so building them during evaluation costs only after a change
+   or a garbage collection; one `pkgs` is still blocked; and the rest were not
+   needed.
 
 ## Step 9: CLI
 
