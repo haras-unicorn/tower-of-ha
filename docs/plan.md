@@ -754,6 +754,16 @@ holds an etcd lease and the workers run on every machine (see the
      faults moved to chunk 4 (see above). In the last sweep, every fault test
      passed except `contracts-kv-valkey-freeze`, which failed with six tests at
      a time and passed on its own.
+   - On 2026-11-30, the split and the freeze of Valkey failed again, and their
+     logs showed two causes. The freeze: the redundant check asked the primary
+     through the proxy and passed with one replica, so the test froze the
+     primary before the server frozen in the round before had synced, and
+     Sentinel promoted that one, which lost what it missed. The check now wants
+     every other server to stream. The split: a primary that was cut off said
+     yes to a write within its `replicaMaxLag` and lost it, as
+     `docs/behavior.md` allows; the write during a split now waits that out
+     (`toh.test.faults.splitLag`), and the behavior names the loss. The Valkey
+     entry of the to-do list went away with it.
 
 2. **Test tiers (M).** Decided on 2026-11-27. On that day the suite had 91 tests
    and ran for about an hour with six at a time, and most of the work left does

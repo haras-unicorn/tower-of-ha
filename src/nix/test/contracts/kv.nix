@@ -37,7 +37,8 @@
       # NOTE: a plain write, like the apps make; a store that replicates after
       # it answers can lose the writes of its last replicationLag seconds
       # with the primary, so the failover waits longer than that before it
-      # kills a server, see docs/behavior.md
+      # kills a server, and a primary that was split off takes writes that
+      # long, so the write during a split waits it out, see docs/behavior.md
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
         capability = "kv";
@@ -108,6 +109,8 @@
               };
           })
           {
+            toh.test.faults.splitLag = lib.mkIf (cfg.replicationLag > 0) (cfg.replicationLag + 1);
+
             toh.test.commands.suffix = ''
               client.wait_until_succeeds("contract-kv SET ${key} ${value} | grep -qx OK", timeout=300)
               client.wait_until_succeeds("contract-kv GET ${key} | grep -qx ${value}", timeout=30)

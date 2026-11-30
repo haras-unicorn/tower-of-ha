@@ -438,6 +438,18 @@ in
           '';
         };
 
+        splitLag = lib.mkOption {
+          type = lib.types.ints.unsigned;
+          default = 0;
+          description = ''
+            Seconds a server that was split off may still say yes to writes
+            that it loses once the split heals, like a Valkey primary within
+            its `replicaMaxLag`; the write during a split waits this long, so
+            only writes the cluster promises to keep count. 0 for a service
+            that refuses at once.
+          '';
+        };
+
         freezeTime = lib.mkOption {
           type = lib.types.ints.positive;
           default = 60;
@@ -705,8 +717,8 @@ in
           # writes does too, whichever it is; the next round waits until the
           # cluster is redundant again, like a deploy has to before it
           # restarts the next machine; least is how long the fault lasts at
-          # least
-          def fault_on_each_server(name, fault, heal, least=0):
+          # least, and lag how long the write during the fault waits
+          def fault_on_each_server(name, fault, heal, least=0, lag=0):
             def rounds(cluster):
               for server in cluster.servers:
                 staying = [other for other in cluster.servers if other is not server]
@@ -714,6 +726,7 @@ in
                 cluster.write(f"before-{name}-{server.name}", staying)
                 started = fault_time.monotonic()
                 fault(server, staying)
+                fault_time.sleep(lag)
                 cluster.write(f"during-{name}-{server.name}", staying)
                 cluster.holds(staying)
                 fault_time.sleep(max(0, started + least - fault_time.monotonic()))
@@ -790,7 +803,12 @@ in
               lambda server, others: fault_kill(server),
               lambda server, others: fault_revive(server),
             ),
-            "split": fault_on_each_server("split", fault_split, fault_join),
+            "split": fault_on_each_server(
+              "split",
+              fault_split,
+              fault_join,
+              lag=${builtins.toString cfg.splitLag},
+            ),
             "freeze": fault_on_each_server(
               "freeze",
               lambda server, others: fault_freeze(server),

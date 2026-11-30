@@ -49,45 +49,6 @@ Found while fixing the tests, not `TODO` comments.
 
 ## Step 8: Faults
 
-- **Valkey lost a confirmed write once.** In the first run of
-  `contracts-kv-valkey` with splits and freezes (2026-11-26, the tree of
-  98a5a4c), the value `during-split-server2` was gone in a later round, after
-  another failover. Its write had said OK while server2 was cut off. Two runs
-  after it passed. That run had no journals in its log, and the exact round of
-  the failed check is not written down anywhere.
-  - A likely cause, not checked: if server2 was the primary when it was cut off,
-    it still says OK to writes for up to `replicaMaxLag` seconds (2), until
-    `min-replicas-to-write` makes it refuse. The client reaches both sides, and
-    Envoy's role check takes about 6 seconds to notice, so the client can write
-    to the cut-off primary. That write never reaches a replica. Sentinel
-    promotes another server, and when the split heals, server2 becomes a replica
-    and drops the write. The `settle` sleep of the kv contract
-    (`src/nix/test/contracts/kv.nix`) only covers a kill, where the write had
-    the time to replicate before the primary went away.
-  - Seen again on 2026-11-30 (the tree of 3134e71), in
-    `contracts-kv-valkey-split`: server1 was the primary and was cut off, the
-    write `during-split-server1` said OK right after, and the check while the
-    split was still on never found it again. That fits the likely cause above.
-  - The freeze failed the same day for another reason, fixed on 2026-11-30 but
-    not run again yet: server2, the primary, was frozen, and Sentinel promoted
-    server3. `during-freeze-server2` went to server3. Ten seconds after the
-    thaw, Sentinel made server2 a replica, and before it synced, round 3 froze
-    server3. Sentinel promoted server2, which lost that value, and server1 then
-    took a full copy from server2. The redundant check of Valkey had passed,
-    because the CLI asks the primary through the proxy, from every server, and
-    one replica that streams was enough. It now wants every other server to
-    stream.
-  - To reproduce: run `contracts-kv-valkey` (or only its split test, once the
-    faults are tests of their own) until it fails; it now prints the journals.
-    It can only happen in the round where the cut-off server is the primary, so
-    see which server is the primary first
-    (`toh valkey valkey info replication`). By hand: cut off the primary, write
-    at once through the proxy, wait for the failover, heal, and read.
-  - Ways to fix it, if that is the cause: confirm a write with `WAIT 1 <ms>`
-    after the `SET`, so only replicated writes count; or record in
-    `docs/behavior.md` that a split can lose the writes of `replicaMaxLag`
-    seconds, like a kill, and have the test leave out writes to a cut-off
-    primary.
 - **The etcd patch.** `src/nix/modules/etcd/default.nix` patches etcd so that a
   leader that was paused asks the cluster whether it still leads before it
   revokes the leases that ran out (see the plan, step 8.1). The patch is the
