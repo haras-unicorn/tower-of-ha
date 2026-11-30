@@ -1058,13 +1058,33 @@ none of them runs again. A test that does run again shows that the change
 reached it, which is either what the change meant to do or a sign that it
 touched something it should not have.
 
+**Decided** on 2026-11-30: the step changes no behavior. The findings are fixed
+in three passes, ordered by what they cost to test: first what leaves every test
+as it was, then what changes the tests without changing what they do, and the
+move to NixOS 26.11 last, because it changes every derivation and would hide
+whether the passes before it changed anything. An entry leaves the to-do list
+once its pass is done.
+
 1. **Review (M).** The human reads all the code and writes down what is weird or
-   wrong, under step 9 in the [to-do list](./todo.md). Entries already in the
-   list that fit move there too; the ones meant for later steps stay where they
-   are.
-2. **Fixes (L).** One chunk per finding, or per group of findings that belong
-   together. Fixes can start before the review is done. Done when the step 9
-   section of the to-do list is empty.
+   wrong, under step 9 in the [to-do list](./todo.md); the agent's own read of
+   2026-11-30 is there already. Entries already in the list that fit move there
+   too; the ones meant for later steps stay where they are.
+2. **Changes that keep every test (L).** Everything that leaves the derivation
+   of every test as it was: the repeated Nix (apps, users, certificates, unit
+   ordering, `user-group.nix`), magic values as options with the same defaults,
+   a check for port clashes, unused arguments, and the Python of the faults as
+   an asset that renders to the same text. `dev check` runs `deadnix`, and the
+   dev shell gets `ruff` for editing that Python. One chunk per group of
+   findings. Done when a sweep builds no test again.
+3. **Changes that rebuild tests (M).** What changes the derivations of tests but
+   not what they do: a shared Nushell library that the scripts `use`, found
+   through `NU_LIB_DIRS` in the dev shell and `--include-path` in the built
+   apps, the retries and errors of the scripts moved into it, the mustache
+   values in raw strings, and the small bugs whose fix changes a script, like
+   the passwords in `psql -c`. Done when a sweep of tier 2 passes.
+4. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
+   entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
+   a sweep of tier 2 passes.
 
 ## Step 10: CLI
 
