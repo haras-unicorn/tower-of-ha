@@ -989,6 +989,12 @@ holds an etcd lease and the workers run on every machine (see the
      - The fallback, if the sharing does not hold: one test per service with
        every fault, for sweeps and CI, next to the tests per kind for finding
        what broke.
+     - Built on 2026-11-30. The tests per kind are tests without machines that
+       replace their test derivation with a run of the driver of the happy path,
+       with `TOH_FAULT_KINDS` set and a driver configuration of their own for
+       the global timeout. `dev test` reads the tier and the derivation of every
+       test of a track in one evaluation, then builds the derivations, so the
+       tier no longer costs a process of its own. Not measured yet.
    - No building during evaluation. The rendered Mustache assets, like those of
      the CLI, are built while the test evaluates (import from derivation), which
      stops the evaluation until each is done.

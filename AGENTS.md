@@ -41,17 +41,21 @@ The dev shell loads through direnv. It provides one `dev` command:
 `nix flake check` runs the unit tests and the other checks, but not the NixOS
 tests. Evaluating all of them in one process takes tens of GB of RAM, because
 each test evaluates several full NixOS machines. So the tests are not flake
-checks. Every test builds as `lib.<system>.nixosTests.<name>`, and `dev test`
-builds each one with its own `nix` process, so the memory of an evaluation is
-freed when its test ends. `dev test --jobs <n>` runs `n` tests at once and
-`--filter <regex>` picks the tests whose names match, for example
-`--filter 'ceph|samba'`. Before the totals, `dev test` prints the last `--tail`
-lines of the log of every failed test. `dev test --prefetch` builds only what
-the picked tests need (their machines, driver and script) and runs none of them,
-for example to fill the store again after a garbage collection.
-`dev profile <regex>` evaluates the tests whose names match, one per process and
-then all in one, without the evaluation cache, and prints how long each took and
-how much memory it used, to compare a change to the evaluation before and after.
+checks. Every test builds as `lib.<system>.nixosTests.<name>`. The tests per
+fault of a service run the driver of its happy path, so they share one
+evaluation of its machines (`lib.test.track`). `dev test` evaluates the tests
+that share one evaluation in one `nix` process, a track, and every other test in
+a process of its own, so the memory of an evaluation is freed when its track
+ends; then it builds each test from its derivation, which evaluates nothing
+again. `dev test --jobs <n>` runs `n` tracks at once and `--filter <regex>`
+picks the tests whose names match, for example `--filter 'ceph|samba'`. Before
+the totals, `dev test` prints the last `--tail` lines of the log of every failed
+test. `dev test --prefetch` builds only what the picked tests need (their
+machines, driver and script) and runs none of them, for example to fill the
+store again after a garbage collection. `dev profile <regex>` evaluates the
+tests whose names match, one per process and then all in one, without the
+evaluation cache, and prints how long each took and how much memory it used, to
+compare a change to the evaluation before and after.
 
 Every test sets its tier in `toh.test.tier`, by hand: tier 1 checks the happy
 path, tier 2 makes the faults (every test that `self.lib.test.faultTests`

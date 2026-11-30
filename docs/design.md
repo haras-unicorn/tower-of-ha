@@ -289,7 +289,8 @@ Made on 2026-11-25, during the faults of step 8.
   seconds) for the clients it knew. Both are tunables of the CephFS module with
   Ceph's defaults, and the fault tests of CephFS and of what lives on it wait
   for them on top of the shared failover time. Shorter waits come with the speed
-  work.
+  work. Since 8.5 the happy path of these services has the short waits of the
+  fault tests too, because the fault tests run its driver.
 
 Made on 2026-11-26, during the faults of step 8.
 
@@ -609,8 +610,12 @@ self.lib.test.faultTests.contracts-database-patroni = {
 };
 ```
 
-`faultTests` (`src/nix/test/faults.nix`) makes one test per fault from it:
-`contracts-database-patroni-kill`, `-split` and `-freeze`.
+`faultTests` (`src/nix/test/faults.nix`) makes the happy path and one test per
+fault from it: `contracts-database-patroni`, `contracts-database-patroni-kill`,
+`-split` and so on. The tests per fault evaluate no machines of their own: they
+run the driver of the happy path, with their fault in the environment variable
+`TOH_FAULT_KINDS` and their own global timeout, `toh.test.faults.globalTimeout`,
+so a service evaluates its machines once.
 
 `server` is an internal `deferredModule` that the contract imports on each of
 its servers, so the contract keeps the names and number of its machines to

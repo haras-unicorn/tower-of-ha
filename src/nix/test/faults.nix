@@ -2,8 +2,70 @@
 # machines the same way; what a test checks after a fault is in
 # docs/design.md, under the decisions of 2026-11-25
 
-{ lib, selfLib, ... }:
+{
+  lib,
+  selfLib,
+  config,
+  ...
+}:
 
+let
+  # NOTE: the tests per kind of fault name their kinds in this environment
+  # variable, which the helpers read when the test starts; the happy path
+  # sets none, so it runs no faults
+  kindsVariable = "TOH_FAULT_KINDS";
+
+  faultTier = 2;
+
+  faultTestName = name: kind: "${name}-${kind}";
+
+  # NOTE: a test per kind of fault evaluates no machines of its own; it runs
+  # the driver of the happy path of its service, so every test of the service
+  # shares one evaluation, with its kind in the environment and its own
+  # global timeout; the build command is the one of the nixpkgs test run,
+  # and the driver takes the last --config it gets, so this one wins over
+  # the one its wrapper adds
+  faultRun =
+    name: kind:
+    { hostPkgs, ... }:
+    let
+      happyPath = config.self.lib.${hostPkgs.stdenv.hostPlatform.system}.nixosTests.${name}.config;
+
+      driverConfiguration = happyPath.hostPkgs.writers.writeJSON "driverConfiguration.json" (
+        happyPath.driverConfiguration
+        // {
+          global_timeout = happyPath.toh.test.faults.globalTimeout;
+        }
+      );
+
+      run = happyPath.hostPkgs.stdenv.mkDerivation (
+        finalAttrs:
+        let
+          happyPathRun = happyPath.rawTestDerivationArg finalAttrs;
+        in
+        happyPathRun
+        // {
+          name = "${happyPathRun.name}-${kind}";
+          ${kindsVariable} = builtins.toJSON [ kind ];
+          buildCommand = ''
+            mkdir -p $out
+            export LOGFILE=/dev/null
+            ${happyPath.driver}/bin/nixos-test-driver --config ${driverConfiguration} -o $out
+          '';
+          passthru.tier = faultTier;
+        }
+      );
+    in
+    {
+      toh.test.tier = faultTier;
+      test = lib.mkForce (
+        lib.lazyDerivation {
+          derivation = lib.asserts.checkAssertWarn happyPath.assertions happyPath.warnings run;
+          passthru.tier = faultTier;
+        }
+      );
+    };
+in
 {
   # NOTE: the faults fault_each makes, in the order it makes them; a
   # failure during recovery, a kill as soon as the cluster is redundant
@@ -24,8 +86,15 @@
   # a test without faults, the happy path, and a test per fault, like
   # contracts-share-samba-split, so a failure shows up without waiting for
   # the other faults, and one fault cannot leave something behind that
-  # breaks the next
+  # breaks the next; the tests per fault run the driver of the happy path,
+  # so the machines of a service are evaluated once
   self.lib.test.faultTests = { };
+
+  # NOTE: the tests that share one evaluation, from the name of a fault
+  # test, so `dev test` evaluates them in one process; a function, because
+  # the library forces every attribute set in it when it merges, and one
+  # made from the fault tests would need the library to finish first
+  self.lib.test.track = name: [ name ] ++ builtins.map (faultTestName name) selfLib.test.faultKinds;
 
   self.nixosTests = lib.concatMapAttrs (
     name: module:
@@ -33,17 +102,13 @@
       ${name} = selfLib.test.makeNixosTest {
         imports = [ module ];
         toh.test.tier = 1;
-        toh.test.faults.kinds = [ ];
+        toh.test.faults.enable = true;
       };
     }
     // builtins.listToAttrs (
       builtins.map (kind: {
-        name = "${name}-${kind}";
-        value = selfLib.test.makeNixosTest {
-          imports = [ module ];
-          toh.test.tier = 2;
-          toh.test.faults.kinds = [ kind ];
-        };
+        name = faultTestName name kind;
+        value = selfLib.test.makeNixosTest (faultRun name kind);
       }) selfLib.test.faultKinds
     )
   ) selfLib.test.faultTests;
@@ -116,6 +181,7 @@
       # the same modules, and the linter refuses that twice
       imports = ''
         import json as fault_json
+        import os as fault_os
         import shlex as fault_shlex
         import subprocess as fault_subprocess
         import time as fault_time
@@ -281,7 +347,6 @@
 
       # NOTE: what the kills and freezes of containers read from /proc
       processes.container = ''
-        import os as fault_os
         import signal as fault_signal
 
         def fault_namespace(machine):
@@ -326,11 +391,19 @@
     in
     {
       options.toh.test.faults = {
-        kinds = lib.mkOption {
-          type = lib.types.listOf (lib.types.enum selfLib.test.faultKinds);
-          default = selfLib.test.faultKinds;
+        enable = lib.mkEnableOption ''
+          the machines of a service whose faults are tested, with the short
+          graces below; the happy path has them too, since the tests per
+          fault run its driver
+        '';
+
+        globalTimeout = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = config.toh.test.budgets.${builtins.toString faultTier};
+          defaultText = lib.literalExpression ''config.toh.test.budgets."${builtins.toString faultTier}"'';
           description = ''
-            Faults fault_each makes on every server, in this order
+            Seconds each test per fault may run for, its global timeout; the
+            happy path keeps the global timeout of its tier
           '';
         };
 
@@ -479,7 +552,7 @@
       # NOTE: the faults check that the cluster stays correct and not how
       # fast it fails over with the default timings, so a test with faults
       # shortens the graces it waits out on every fault
-      config.defaults = lib.mkIf (cfg.kinds != [ ]) {
+      config.defaults = lib.mkIf cfg.enable {
         toh.services.cephfs.monitorDownGrace = lib.mkDefault cfg.cephfs.monitorDownGrace;
         toh.services.cephfs.reconnectTimeout = lib.mkDefault cfg.cephfs.reconnectTimeout;
       };
@@ -493,7 +566,7 @@
         # same way, so quotes in a report command cannot end it early
         ''
           fault_addresses = fault_json.loads(${builtins.toJSON (builtins.toJSON addresses)})
-          fault_kinds = fault_json.loads(${builtins.toJSON (builtins.toJSON cfg.kinds)})
+          fault_kinds = fault_json.loads(fault_os.environ.get("${kindsVariable}", "[]"))
           fault_report_commands = fault_json.loads(${builtins.toJSON (builtins.toJSON cfg.reportCommands)})
 
           def fault_revive(machine):

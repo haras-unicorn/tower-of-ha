@@ -24,61 +24,67 @@ def main [
     error make { msg: $"no test matches '($filter)'" }
   }
 
+  let tracks = tracks of $flake $selected
+  let always = if $all == null { [] } else {
+    $selected | where {|name| $name =~ $all }
+  }
+
   if $prefetch {
-    let included = $selected | par-each --keep-order --threads $jobs {|name|
-      if (included $name (tier of $tests $name) $tier $all) {
-        let derivation = ^nix path-info --derivation $"($tests).($name)" | str trim
-        let inputs = ^nix-store --query --references $derivation
+    let derivations = $tracks | par-each --threads $jobs {|track|
+      evaluate $tests $track.tests $tier $always
+        | where derivation != null
+        | get derivation
+    } | flatten
+
+    let inputs = $derivations
+      | each {|derivation|
+        ^nix-store --query --references $derivation
           | lines
           | where {|path| $path ends-with ".drv" }
-        { name: $name, inputs: $inputs }
-      } else {
-        null
       }
-    } | compact
-
-    let inputs = $included | get inputs | flatten | uniq
-    print $"== building ($inputs | length) inputs of ($included | length) tests"
+      | flatten
+      | uniq
+    print $"== building ($inputs | length) inputs of ($derivations | length) tests"
     ^nix build --no-link --print-build-logs ...($inputs | each {|input| $"($input)^*" })
 
     return
   }
 
-  let results = $selected | par-each --keep-order --threads $jobs {|name|
-    let test_tier = tier of $tests $name
-    if not (included $name $test_tier $tier $all) {
-      print $"-- ($name): tier ($test_tier), left out"
-      { name: $name, status: "left out" }
-    } else {
-      print $"== ($name)"
-      let started = date now
-      let passed = try {
-        ^nix build --no-link --print-build-logs $"($tests).($name)"
-        true
-      } catch {
-        false
-      }
-      let status = if $passed { "passed" } else { "failed" }
-      let seconds = ((date now) - $started) / 1sec | math round
-      print $"-- ($name): ($status) in ($seconds)s"
-      { name: $name, status: $status, seconds: $seconds }
+  let results = $tracks | par-each --keep-order --threads $jobs {|track|
+    print $"== track ($track.name): evaluating ($track.tests | length) tests"
+    let evaluated = try {
+      evaluate $tests $track.tests $tier $always
+    } catch {
+      null
     }
-  }
+    if $evaluated == null {
+      print $"-- track ($track.name): failed to evaluate, see its error above"
+      $track.tests | each {|name|
+        { name: $name, status: "failed", derivation: null }
+      }
+    } else {
+      $evaluated | each {|test| run $test }
+    }
+  } | flatten
 
   let passed = $results | where status == "passed" | length
   let left_out = $results | where status == "left out" | length
-  let failed = $results | where status == "failed" | get name
+  let failed = $results | where status == "failed"
 
-  for name in $failed {
-    print $"\n== ($name): the last ($tail) lines of its log"
-    try {
-      ^nix log $"($tests).($name)" | lines | last $tail | str join "\n" | print
-    } catch {
-      print "no log found"
+  for test in $failed {
+    print $"\n== ($test.name): the last ($tail) lines of its log"
+    if $test.derivation == null {
+      print "it did not evaluate, see its error above"
+    } else {
+      try {
+        ^nix log $test.derivation | lines | last $tail | str join "\n" | print
+      } catch {
+        print "no log found"
+      }
     }
   }
 
-  let ran = $results | where status != "left out"
+  let ran = $results | where status != "left out" and derivation != null
   if not ($ran | is-empty) {
     print "\n== how long each test took, longest first"
     $ran
@@ -91,17 +97,71 @@ def main [
   print ""
   print $"($passed) passed, ($failed | length) failed, ($left_out) left out"
   if not ($failed | is-empty) {
-    print ($failed | each {|name| $"  ($name)" } | str join "\n")
+    print ($failed | each {|test| $"  ($test.name)" } | str join "\n")
     exit 1
   }
 }
 
-# Whether a test runs: its tier is at most the one asked for, or its name
-# matches --all
-def included [name: string, test_tier: int, tier: int, all: any]: nothing -> bool {
-  $test_tier <= $tier or ($all != null and $name =~ $all)
+# The tests that share one evaluation, a service and its faults, go into one
+# track, and every other test is a track of its own
+def "tracks of" [flake: string, selected: list<string>]: nothing -> list<record> {
+  let apply = "test: builtins.mapAttrs (name: _: test.track name) test.faultTests"
+  let shared = ^nix eval --json $"($flake)#lib.test" --apply $apply
+    | from json
+    | transpose name tests
+    | each {|track|
+      { name: $track.name, tests: ($track.tests | where {|name| $name in $selected }) }
+    }
+    | where {|track| not ($track.tests | is-empty) }
+  let taken = $shared | each {|track| $track.tests } | flatten
+  let alone = $selected
+    | where {|name| $name not-in $taken }
+    | each {|name| { name: $name, tests: [ $name ] } }
+  $shared | append $alone | sort-by name
 }
 
-def "tier of" [tests: string, name: string]: nothing -> int {
-  ^nix eval --json $"($tests).($name).tier" | from json
+# Evaluates the tests of a track in one process, and returns the tier of each
+# and the derivation of each that runs: its tier is at most the one asked for,
+# or its name matches --all; building a derivation evaluates nothing again
+def evaluate [
+  tests: string
+  names: list<string>
+  tier: int
+  always: list<string>
+]: nothing -> list<record> {
+  let apply = [
+    "tests: builtins.map (name: let test = tests.${name}; runs = test.tier <= "
+    ($tier | into string)
+    " || builtins.elem name "
+    (nix list $always)
+    "; in { inherit name; inherit (test) tier; "
+    "derivation = if runs then test.drvPath else null; }) "
+    (nix list $names)
+  ] | str join
+  ^nix eval --json $tests --apply $apply | from json
+}
+
+def run [test: record]: nothing -> record {
+  if $test.derivation == null {
+    print $"-- ($test.name): tier ($test.tier), left out"
+    return { name: $test.name, status: "left out", derivation: null }
+  }
+
+  print $"== ($test.name)"
+  let started = date now
+  let passed = try {
+    ^nix build --no-link --print-build-logs $"($test.derivation)^*"
+    true
+  } catch {
+    false
+  }
+  let status = if $passed { "passed" } else { "failed" }
+  let seconds = ((date now) - $started) / 1sec | math round
+  print $"-- ($test.name): ($status) in ($seconds)s"
+  { name: $test.name, status: $status, seconds: $seconds, derivation: $test.derivation }
+}
+
+# Test names hold no quotes, so they go into Nix as they are
+def "nix list" [names: list<string>]: nothing -> string {
+  "[ " + ($names | each {|name| $'"($name)"' } | str join " ") + " ]"
 }
