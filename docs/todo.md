@@ -177,10 +177,34 @@ the tree only with searches.
 - `src/nix/meta/network.nix`: the subnet is given four ways (`prefix`, `ip`,
   `bits`, `mask`) that can disagree.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
-  asset with its values passed in as JSON, it can be read, linted and formatted
-  as Python.
+  asset with its values passed in as JSON, it can be read as Python, with `ruff`
+  in the dev shell for the editor.
 - `src/nix/meta/proxy.nix`: the generic proxy knows about mail submission and
   takes its host from the email domain.
+
+### Layout
+
+From the human's read.
+
+- `src/nix/test/`: it is hard to tell which files are fake services, which are
+  tests and which are general helpers. The fake services (like `dns.nix`,
+  `ntp.nix`, `s3.nix`, `http.nix`, `matrix.nix` and `ddns.nix`) go into a folder
+  next to `contracts/`, and the top of `src/nix/test/` keeps only the general
+  helpers.
+- `src/nix/test/contracts/vpn.nix` and `vpn/`: nested more than they need to be.
+  Fold them into `mesh.nix` and `relay.nix` right in `contracts/`.
+- `src/nix/overlays/default.nix`: sets the same namespace as
+  `src/nix/namespace.nix`. One of them goes.
+- `src/nix/overlays/flake-root.nix`: haraspkgs has `flake-root`, and the dev
+  shell already uses that one. The CLI uses this one, so dropping it rebuilds
+  every test.
+- `src/nix/overlays/mustache/`: `renderMustacheTemplate` is not used. The
+  `mustacheRenderer` that the Forgejo runner and OpenBao use may be what
+  haraspkgs already has.
+- `src/nix/overlays/nushell.nix`: `writeNushellApplication` duplicates the one
+  of haraspkgs. `makeNushellLib` is not used yet, but it is the start of the
+  shared Nushell library, so it stays here for now; it belongs in haraspkgs
+  later, together with a way for a Nushell application to find its libraries.
 
 ## NixOS 26.11
 
