@@ -49,6 +49,9 @@ freed when its test ends. `dev test --jobs <n>` runs `n` tests at once and
 lines of the log of every failed test. `dev test --prefetch` builds only what
 the picked tests need (their machines, driver and script) and runs none of them,
 for example to fill the store again after a garbage collection.
+`dev profile <regex>` evaluates the tests whose names match, one per process and
+then all in one, without the evaluation cache, and prints how long each took and
+how much memory it used, to compare a change to the evaluation before and after.
 
 Every test sets its tier in `toh.test.tier`, by hand: tier 1 checks the happy
 path, tier 2 makes the faults (every test that `self.lib.test.faultTests`

@@ -961,7 +961,9 @@ holds an etcd lease and the workers run on every machine (see the
 5. **Faster tests (M).** Added on 2026-11-29. A sweep spends most of its time
    evaluating, not running: every test evaluates several full NixOS machines in
    a `nix` process of its own, and since 8.4 there are about 150 tests. Measure
-   first, with `NIX_SHOW_STATS` on a few tests, then take what helps. Ideas:
+   first, with `NIX_SHOW_STATS` on a few tests, then take what helps. Since
+   2026-11-30, `dev profile` measures it: alone and together, wall time, cpu and
+   heap. Ideas:
    - One evaluation for the faults of a service. Its fault tests differ only in
      the kind of fault, which only the test script reads, yet each of the eight
      evaluates every machine again. Decided on 2026-11-29:

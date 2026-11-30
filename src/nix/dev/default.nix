@@ -121,6 +121,12 @@
           text = builtins.readFile ./test.nu;
         };
 
+        profileRunner = pkgs.harasPackages.writeNushellApplication {
+          name = "dev-profile";
+          runtimeInputs = [ pkgs.nix ];
+          text = builtins.readFile ./profile.nu;
+        };
+
         external = [
           pkgs.nil
           pkgs.nix
@@ -308,6 +314,12 @@
             description = "Run the NixOS tests (--jobs, --filter, --tier, --all, --tail, --prefetch).";
             packages = [ testRunner ];
             commands = ''dev-test "$@"'';
+          };
+
+          profile = {
+            description = "Measure how long the NixOS tests take to evaluate (a regex of their names).";
+            packages = [ profileRunner ];
+            commands = ''dev-profile "$@"'';
           };
 
           check-links = {
