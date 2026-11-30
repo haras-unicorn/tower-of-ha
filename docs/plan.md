@@ -911,6 +911,7 @@ holds an etcd lease and the workers run on every machine (see the
      off for its client, because Forgejo sends no challenge, which the to-do
      list looks into. The design now says what goes into ToH and what comes out,
      and asks which people are static and which are dynamic.
+   - Done on 2026-11-28.
 
 4. **More faults (L).** Moved from chunk 1 on 2026-11-27, with the same goal and
    the same rules for what holds after every fault:
