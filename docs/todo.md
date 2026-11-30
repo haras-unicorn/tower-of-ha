@@ -70,17 +70,118 @@ Found while fixing the tests, not `TODO` comments.
   gone before anyone read it, because the run alone built the same test again.
   In the same sweep `contracts-chat-synapse-rolling` failed after 46 seconds
   with no log at all, so before its test ran. Read the log of the next failure
-  before running the test again.
+  before running the test again. It failed again on 2026-11-30, in a sweep of
+  tier 2 with six jobs, after 238 seconds, and passed alone; its log was gone
+  before anyone read it.
 - **`services-forgejo` ran out of its budget once.** On 2026-11-29, alone, while
   the login source was still added after Forgejo started, it hit its 300 seconds
   before the login, with the runners getting 503 from Forgejo for a while. With
   the source added first it passed in time. If it happens again, see which wait
-  took the time.
+  took the time. It happened again on 2026-11-30, after 340 seconds in a sweep
+  of tier 2 with six jobs, and it passed alone in 154; its log was gone before
+  anyone read it.
 
 ## Step 9: Intermission
 
 What the human finds wrong or weird while reading all the code, and the entries
-from the rest of this list that get picked for the intermission.
+from the rest of this list that get picked for the intermission. The first
+entries are from the agent's read of 2026-11-30, which went through the shared
+library, `meta`, Envoy, Valkey, Patroni, the users and apps modules of the
+services, the faults, `dev test` and the init scripts closely, and the rest of
+the tree only with searches.
+
+### Repeated code
+
+- **The apps glue.** The `apps.nix` of Authelia, Forgejo, Garage, LLDAP,
+  Patroni, Samba, Synapse and Valkey each define the same `appAttrsToList`,
+  `clusterApps`, `machineApps`, `mergeByClusterApps` and `mergeByMachineApps`.
+  One helper in `self.lib` that takes the capability and the service.
+- **The users glue.** `patroni/users.nix`, `valkey/users.nix` and
+  `garage/users.nix` repeat where the secrets of a user go (the `certs` path
+  with `~`), the options of a user (`user`, `group`, `installSecrets`,
+  `generateSecrets`, and paths with their `defaultText`), the sops secrets of
+  the CA, certificate, key, URL and password, and the cryl copy, leaf and URL.
+  `valkey/apps.nix` also hands every ACL field through twice, once per flag (the
+  `TODO` there). One shared submodule and a few helpers.
+- **Certificates.** The cryl `tls-leaf` block is written out 13 times, always
+  with `organization = "ToH"`, `localhost` and `127.0.0.1`, and the same names
+  for the config, request and CA. The sops secrets of the CA, the public and the
+  private part repeat the same way. A helper for each.
+- **Unit ordering.** `requires`, `after` and `wantedBy` with the same list of
+  targets, in 14 files. `src/nix/test/targets.nix` is 240 lines of one pattern
+  that a list of target names could make.
+- **`user-group.nix`.** Nine files of 28 lines that differ only in the names.
+- **Retries in Nushell.** About 30 copies of the same loop
+  (`for attempt in 1..$max_attempts`, `complete`, print, sleep) in 8 scripts,
+  and the same `make error` and `handle error` pair, with a `try` around every
+  step. One shared Nushell module with a `retry` command.
+- `src/nix/modules/valkey/default.nix`: the users `master`, `sentinel` and
+  `valkey` are three copies of one block.
+- `src/nix/modules/envoy/default.nix`: the stats listener repeats the HTTP
+  connection manager and router of the main listener.
+- `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
+  `fault_freeze` each build the same line of a pid and its `/proc` fields.
+
+### Magic values
+
+- **Ports.** 26 ports are `let` constants in 15 modules, not options, and
+  Forgejo defines its HTTP and SSH ports twice, in `default.nix` and
+  `config.nix`. As options, they could also feed the check of the port clashes
+  below.
+- **Init scripts.** Attempts, delays and timeouts are flag defaults of the
+  Nushell scripts, not options.
+- `src/nix/modules/valkey/default.nix`: `maxDatabases = 65535` with a `NOTE` in
+  the first person that does not say why, and the path of
+  `TOH_VALKEY_PRIMARY_BOOTSTRAPPED` written inline.
+- `src/nix/modules/envoy/default.nix`: `envoy-bin` with the `NOTE` "for now
+  because the envoy package is acting weird". Find out what, then say it or go
+  back to `envoy`.
+
+### Small bugs
+
+- `src/nix/modules/patroni/init.nu`: one retry message says it waits
+  `$max_attempts` seconds instead of `$retry_delay`.
+- `src/nix/modules/patroni/init.nix`: the superuser passwords go into `psql -c`,
+  so they are on the command line, in the process list.
+- `src/nix/modules/valkey/users.nix`: `database` and `permissions` default to
+  `null`, which their types do not allow. It works only because every caller
+  sets them.
+- `src/nix/modules/patroni/users.nix` and `valkey/users.nix`: the cluster makes
+  a `tls-leaf` per user, with the address of whichever machine evaluates it, and
+  every machine makes its own leaf anyway. Check whether anything reads the
+  cluster one, and drop it if not.
+- `src/nix/modules/patroni/users.nix`: `password` is described as the
+  environment file.
+- `src/nix/meta/services.nix`: the `submit` endpoint is described as TCP.
+- `src/nix/lib/dns.nix`: `routeToIp` takes the last two labels as the zone, so
+  `test.co.uk` lands in `co.uk`, and a unit test expects that. Only tests use
+  it, so it can move to `self.lib.test`.
+- `src/nix/lib/email.nix`: `makeAddress` with a port gives `name@host:port`,
+  which is not an address. No caller passes a port, so the argument can go.
+- `src/nix/modules/valkey/default.nix`: the `min` in `quorum` never changes
+  anything.
+
+### Style
+
+- **Unused arguments.** About 15 modules take `pkgs`, `config` or `lib` and
+  never use them, for example `garage/users.nix`, `valkey/apps.nix`,
+  `meta/database.nix` and `meta/s3.nix`. `nil` does not report them; `deadnix`
+  does, so `dev check` could run it.
+- `src/nix/meta/services.nix` and `meta/cluster.nix`: submodules written as
+  functions of `{ lib, ... }` that shadow the outer `lib`; they can be plain
+  attribute sets.
+- **Mustache in Nushell.** `cli/version.nu`, `garage/init.nu` and
+  `patroni/init.nu` put values in quoted strings, not raw strings, and five
+  places use double braces, which escape HTML.
+- `src/nix/meta/cluster.nix`: `machineList` is a second option that has to match
+  `machines`. It could be derived.
+- `src/nix/meta/network.nix`: the subnet is given four ways (`prefix`, `ip`,
+  `bits`, `mask`) that can disagree.
+- `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
+  asset with its values passed in as JSON, it can be read, linted and formatted
+  as Python.
+- `src/nix/meta/proxy.nix`: the generic proxy knows about mail submission and
+  takes its host from the email domain.
 
 ## NixOS 26.11
 
