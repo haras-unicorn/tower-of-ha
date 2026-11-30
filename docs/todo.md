@@ -7,11 +7,6 @@ is fixed, its comment and its entry here go away together.
 
 They are sorted by the [plan](./plan.md) step that is likely to fix them.
 
-## Step 1: Modernize
-
-- `src/nix/meta/cluster.nix:16`: `toh.meta.cluster.machines` uses `types.raw`.
-  It should use the real NixOS configuration type.
-
 ## Step 2: Containers and service tests
 
 Found while fixing the tests, not `TODO` comments.
@@ -29,9 +24,6 @@ Found while fixing the tests, not `TODO` comments.
 
 ## Step 7: Behavior and invariant tests
 
-- `src/nix/test/defaults.nix`: the global test timeout of 300 seconds, and the
-  `timeout=` of the waits in the test scripts, are magic numbers. Put them in
-  `self.lib.test` and use them from there.
 - `src/nix/modules/forgejo/runner.nix`: the job cache is off, because it listens
   on random ports on every address and its `host` setting does not move them.
   Turn it back on for speed once it can listen on localhost only.
@@ -126,8 +118,14 @@ the tree only with searches.
 
 - **Ports.** 26 ports are `let` constants in 15 modules, not options, and
   Forgejo defines its HTTP and SSH ports twice, in `default.nix` and
-  `config.nix`. As options, they could also feed the check of the port clashes
-  below.
+  `config.nix`. As options, they could also feed the check of the port clashes.
+- **Port clashes.** Nothing checks that two services on one machine want
+  different ports. Synapse and Patroni both wanted 8008, and Ceph's dashboard
+  and others want 8080, and each clash only showed up as a crashed service in a
+  test. There should be a mechanism that finds these before anything runs.
+- `src/nix/test/defaults.nix`: the global test timeout of 300 seconds, and the
+  `timeout=` of the waits in the test scripts, are magic numbers. Put them in
+  `self.lib.test` and use them from there.
 - **Init scripts.** Attempts, delays and timeouts are flag defaults of the
   Nushell scripts, not options.
 - `src/nix/modules/valkey/default.nix`: `maxDatabases = 65535` with a `NOTE` in
@@ -174,7 +172,8 @@ the tree only with searches.
   `patroni/init.nu` put values in quoted strings, not raw strings, and five
   places use double braces, which escape HTML.
 - `src/nix/meta/cluster.nix`: `machineList` is a second option that has to match
-  `machines`. It could be derived.
+  `machines`. It could be derived. And `machines` uses `types.raw` (the `TODO`
+  there); it should use the real NixOS configuration type.
 - `src/nix/meta/network.nix`: the subnet is given four ways (`prefix`, `ip`,
   `bits`, `mask`) that can disagree.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
@@ -264,13 +263,6 @@ the tree only with searches.
 - `src/nix/modules/falco/default.nix`: nobody knows yet how noisy the stock
   rules are on NixOS. Look at the alerts of a real deployment and turn off or
   narrow the rules that fire for normal work.
-
-## Port clashes
-
-- Nothing checks that two services on one machine want different ports. Synapse
-  and Patroni both wanted 8008, and Ceph's dashboard and others want 8080, and
-  each clash only showed up as a crashed service in a test. There should be a
-  mechanism that finds these before anything runs.
 
 ## Parked: OpenBao fixes
 
@@ -391,7 +383,6 @@ Service work that fits no step so far.
   configurable.
 - `src/nix/modules/pki/default.nix:70`: use hex once cryl supports it. That is a
   cryl issue first.
-- `src/nix/modules/valkey/apps.nix:77`: remove the duplicated permissions.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from
   latencies measured while it runs. Only an idea so far.
