@@ -43,8 +43,8 @@ def main [
     | table
     | print
 
-  let tiers = $alone | get tier.seconds | math sum
-  let sum = $alone | get test.seconds | math sum
+  let tiers = $alone | get tier.seconds | math sum | math round --precision 1
+  let sum = $alone | get test.seconds | math sum | math round --precision 1
   let shared = $sum / $together.seconds | math round --precision 1
   print ""
   print $"one per process: ($sum)s, plus ($tiers)s to read their tiers"

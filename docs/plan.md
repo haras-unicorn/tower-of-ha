@@ -963,7 +963,12 @@ holds an etcd lease and the workers run on every machine (see the
    a `nix` process of its own, and since 8.4 there are about 150 tests. Measure
    first, with `NIX_SHOW_STATS` on a few tests, then take what helps. Since
    2026-11-30, `dev profile` measures it: alone and together, wall time, cpu and
-   heap. Ideas:
+   heap. Before, on 2026-11-30, for the 9 tests of Valkey: about 32s each alone,
+   52s for the two happy paths, of which 20s are not cpu; plus 20s each to read
+   the tier, which `dev test` does in a process of its own; 5.5 GB of heap each.
+   All 9 in one process took 107s, 184s of cpu and 18.5 GB, so a shared process
+   already saves the evaluation of nixpkgs, but every test still evaluates its
+   machines, about 19s of cpu each. Ideas:
    - One evaluation for the faults of a service. Its fault tests differ only in
      the kind of fault, which only the test script reads, yet each of the eight
      evaluates every machine again. Decided on 2026-11-29:
