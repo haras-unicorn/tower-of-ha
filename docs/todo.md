@@ -151,11 +151,6 @@ the tree only with searches.
 - `src/nix/modules/patroni/users.nix`: `password` is described as the
   environment file.
 - `src/nix/meta/services.nix`: the `submit` endpoint is described as TCP.
-- `src/nix/lib/dns.nix`: `routeToIp` takes the last two labels as the zone, so
-  `test.co.uk` lands in `co.uk`, and a unit test expects that. Only tests use
-  it, so it can move to `self.lib.test`.
-- `src/nix/lib/email.nix`: `makeAddress` with a port gives `name@host:port`,
-  which is not an address. No caller passes a port, so the argument can go.
 - `src/nix/modules/valkey/default.nix`: the `min` in `quorum` never changes
   anything.
 
@@ -193,6 +188,9 @@ From the human's read.
   helpers.
 - `src/nix/test/contracts/vpn.nix` and `vpn/`: nested more than they need to be.
   Fold them into `mesh.nix` and `relay.nix` right in `contracts/`.
+- `src/nix/dev/docs.nix`: the `docs` package, and `dev docs` and
+  `dev check-links` that build it, are not needed now, and the book may not stay
+  in that form. They go; the pages in `docs/` stay.
 - `src/nix/overlays/default.nix`: sets the same namespace as
   `src/nix/namespace.nix`. One of them goes.
 - `src/nix/overlays/flake-root.nix`: haraspkgs has `flake-root`, and the dev
