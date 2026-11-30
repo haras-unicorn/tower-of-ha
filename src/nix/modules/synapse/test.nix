@@ -33,7 +33,7 @@ in
         toh.test.contracts.chat.redundant = builtins.concatStringsSep " && " [
           selfLib.test.redundant.patroni
           selfLib.test.redundant.cephfs
-          selfLib.test.redundant.valkey
+          (selfLib.test.redundant.valkey machines)
         ];
         toh.test.faults.failoverDelay = selfLib.test.failoverDelay.cephfs machines;
       };

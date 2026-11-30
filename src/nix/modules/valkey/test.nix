@@ -23,7 +23,7 @@
       in
       {
         toh.test.contracts.kv = {
-          redundant = selfLib.test.redundant.valkey;
+          redundant = selfLib.test.redundant.valkey machines;
           replicationLag = builtins.foldl' (longest: lag: if lag > longest then lag else longest) 0 lags;
         };
       };

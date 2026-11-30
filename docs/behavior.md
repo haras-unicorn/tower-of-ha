@@ -394,4 +394,9 @@ Tests: `contracts-kv-valkey`, `services-valkey`.
   `toh.services.valkey.replicaMaxLag`: Valkey replicates after it answers, so
   the writes of the last seconds before the primary died can be lost (see the
   [design](./design.md#decisions)). Forgejo, Synapse and Authelia can lose that
-  much of their cache, sessions, queue and worker messages.
+  much of their cache, sessions, queue and worker messages. A server that comes
+  back follows the new primary only once Sentinel turns it into a replica and it
+  synced, about ten seconds after it comes back. If the primary goes away before
+  that, Sentinel may promote the server that has not caught up, and what that
+  server missed is lost. So the faults wait until the primary streams to every
+  other server before the next one.

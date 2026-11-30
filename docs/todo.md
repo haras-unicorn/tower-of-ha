@@ -64,14 +64,19 @@ Found while fixing the tests, not `TODO` comments.
     and drops the write. The `settle` sleep of the kv contract
     (`src/nix/test/contracts/kv.nix`) only covers a kill, where the write had
     the time to replicate before the primary went away.
-  - Seen again on 2026-11-30 (the tree of c1a0806), in both
-    `contracts-kv-valkey-split` and `contracts-kv-valkey-freeze`: the server
-    with the fault was the primary, Sentinel promoted another, and the check of
-    the written values that runs while the fault is still on waited 120s for one
-    of them. In the freeze, that server was still stopped when the test failed.
-    So the value was missing during the fault, not after the heal; it may also
-    be the client reading from the old primary through Envoy, and not a lost
-    write. Which value it was is in the full log, not written down yet.
+  - Seen again on 2026-11-30 (the tree of 3134e71), in
+    `contracts-kv-valkey-split`: server1 was the primary and was cut off, the
+    write `during-split-server1` said OK right after, and the check while the
+    split was still on never found it again. That fits the likely cause above.
+  - The freeze failed the same day for another reason, fixed on 2026-11-30 but
+    not run again yet: server2, the primary, was frozen, and Sentinel promoted
+    server3. `during-freeze-server2` went to server3. Ten seconds after the
+    thaw, Sentinel made server2 a replica, and before it synced, round 3 froze
+    server3. Sentinel promoted server2, which lost that value, and server1 then
+    took a full copy from server2. The redundant check of Valkey had passed,
+    because the CLI asks the primary through the proxy, from every server, and
+    one replica that streams was enough. It now wants every other server to
+    stream.
   - To reproduce: run `contracts-kv-valkey` (or only its split test, once the
     faults are tests of their own) until it fails; it now prints the journals.
     It can only happen in the round where the cut-off server is the primary, so

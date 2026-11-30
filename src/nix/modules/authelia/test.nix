@@ -17,8 +17,12 @@
       toh.services.authelia.enable = true;
     };
     # NOTE: the clients are in Patroni and the sessions in Valkey
-    test.toh.test.contracts.oidc.redundant =
-      "${selfLib.test.redundant.patroni} && ${selfLib.test.redundant.valkey}";
+    test =
+      { machines, ... }:
+      {
+        toh.test.contracts.oidc.redundant =
+          "${selfLib.test.redundant.patroni} && ${selfLib.test.redundant.valkey machines}";
+      };
   };
 
   self.lib.test.faultTests.contracts-oidc-authelia = {
