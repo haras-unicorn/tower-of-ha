@@ -994,7 +994,16 @@ holds an etcd lease and the workers run on every machine (see the
        with `TOH_FAULT_KINDS` set and a driver configuration of their own for
        the global timeout. `dev test` reads the tier and the derivation of every
        test of a track in one evaluation, then builds the derivations, so the
-       tier no longer costs a process of its own. Not measured yet.
+       tier no longer costs a process of its own.
+     - After, on 2026-11-30: all 9 tests of Valkey in one process took 38s, 45s
+       of cpu and 7 GB, against 107s, 184s and 18.5 GB before, so the sharing
+       holds; a test alone still takes about 32s, because it evaluates the
+       machines of its happy path. The 20s of the happy paths that were not cpu
+       are gone too, with nothing changed for them: most likely the rendered
+       assets of the CLI, missing after a garbage collection and built during
+       the first evaluation (see the next idea). Every process still costs about
+       20s before any machine, the time to read a tier alone. In the run of the
+       9 tests, the freeze and the split failed.
    - No building during evaluation. The rendered Mustache assets, like those of
      the CLI, are built while the test evaluates (import from derivation), which
      stops the evaluation until each is done.
