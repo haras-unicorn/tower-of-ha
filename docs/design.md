@@ -339,7 +339,7 @@ Made on 2026-11-28, during the faults of step 8.
   it restarts the next machine, the cluster has to be able to lose any one
   machine again, which is what the `redundant` checks of the tests say. Waiting
   only until writes work is not enough: CephFS, for example, takes writes again
-  well before its placement groups are clean. The deploy of step 9 waits the
+  well before its placement groups are clean. The deploy of step 10 waits the
   same way.
 - **Without a majority, the machines that are left refuse writes.** They may
   take a write or two before they notice, like Valkey within its replica lag.
@@ -537,7 +537,7 @@ serves over TLS (invariant 4). Today it breaks both, see the
 **Decided**: EasyTier carries all traffic between machines and devices, and the
 ACL uses the three levers in [Scope](#scope).
 
-**Proposed** for step 10: the rules are declared once, in the shared module, as
+**Proposed** for step 11: the rules are declared once, in the shared module, as
 who may reach what (for example "group `admins` may reach `ssh` on every
 machine", "service `forgejo` may reach capability `database`"). Modules turn
 them into EasyTier rules, Envoy rules and OpenBao policies, and into nftables

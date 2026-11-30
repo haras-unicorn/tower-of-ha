@@ -77,6 +77,11 @@ Found while fixing the tests, not `TODO` comments.
   the source added first it passed in time. If it happens again, see which wait
   took the time.
 
+## Step 9: Intermission
+
+What the human finds wrong or weird while reading all the code, and the entries
+from the rest of this list that get picked for the intermission.
+
 ## NixOS 26.11
 
 - `src/nix/test/notify.nix`: the test driver of nixpkgs master drains the notify
@@ -91,7 +96,7 @@ Found while fixing the tests, not `TODO` comments.
   killed init at once, and every command after it would fail. If so, clear both
   fields in `fault_kill` as well.
 
-## Step 10: ACL
+## Step 11: ACL
 
 - `src/nix/meta/user.nix:1`: more than one user, with ACL.
 - `src/nix/modules/openssh/default.nix:1`: accept SSH only from the VPN.

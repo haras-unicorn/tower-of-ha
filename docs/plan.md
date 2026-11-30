@@ -22,7 +22,10 @@ from step 1 to step 2, because step 1 leaves the tests alone. Changed on
 2026-11-18: the deployable suite went from step 1 to the end, because it adds
 friction while the services and cryl still change. Changed on 2026-11-21: step 6
 (Envoy) comes right after step 5 and before step 4, so that observability
-collects the stats of Envoy and not of HAProxy, which goes away.
+collects the stats of Envoy and not of HAProxy, which goes away. Changed on
+2026-11-30: an intermission comes in as step 9, before the CLI, to review and
+clean up the code while the tests are stable and cached; the CLI and the steps
+after it move down by one.
 
 1. Modernize: haraspkgs, fix the nasty patterns.
 2. Containers, and tests independent of the services (originally step 6).
@@ -32,10 +35,11 @@ collects the stats of Envoy and not of HAProxy, which goes away.
 6. Swap HAProxy for Envoy.
 7. Behavior and invariant tests.
 8. Chaos engineering.
-9. CLI.
-10. ACL.
-11. Workflow tests.
-12. A deployable suite, with an example cluster (originally part of step 1).
+9. Intermission: review and clean up.
+10. CLI.
+11. ACL.
+12. Workflow tests.
+13. A deployable suite, with an example cluster (originally part of step 1).
 
 The service-independent tests come right after step 1, so that every later step
 (new services, swapped services) has a contract to pass. The step numbers below
@@ -93,7 +97,7 @@ These stop the stack from being used at all.
   (`src/nix/modules/cli/deploy.nu`), where `ps` and logs on both ends can see
   them.
 - **Backend ports are open to the whole VPN (read).** The firewall opens service
-  ports on every interface, so any VPN member can skip the proxy. Step 10 closes
+  ports on every interface, so any VPN member can skip the proxy. Step 11 closes
   this.
 
 ### Bugs
@@ -207,7 +211,7 @@ brings them back.
    stops setting `allowUnfree = true` (`src/nix/overlays/nixpkgs/default.nix`),
    and a check fails when anything in the flake is unfree (invariant 1). Done
    when that check passes.
-6. **NixOS module suite.** Moved to [step 12](#step-12-deployable-suite). Chunk
+6. **NixOS module suite.** Moved to [step 13](#step-13-deployable-suite). Chunk
    3 already exports every module as `self.nixosModules`.
 7. **Style and small bugs (M).** `with`, `rec`, bare builtins, `machinea`, the
    stale state version. The `makePath` and DNS zone bugs, each with a unit test.
@@ -779,7 +783,7 @@ holds an etcd lease and the workers run on every machine (see the
    tier 1 by default. `--all <regex>` runs every tier of the tests whose names
    match, whatever `--tier` says. So work on one area runs, for example,
    `dev test --all cli` for all the tests of that area and tier 1 of the rest.
-   Releases run `--tier 3`. Steps 9 to 11 tier their tests the same way. Done
+   Releases run `--tier 3`. Steps 10 to 12 tier their tests the same way. Done
    when every test sets a tier, `dev test` has both flags, CI runs tier 1, and
    `AGENTS.md` and the docs speak of tiers and not of skipped tests.
 
@@ -864,7 +868,7 @@ holds an etcd lease and the workers run on every machine (see the
      the test on their target already has one.
    - The holes of [what the tests show](./behavior.md) are filled one service at
      a time, the checks that something is turned away first, from 2026-11-28.
-     Backup and the CLI stay with step 9, OpenBao with its parked fixes, and
+     Backup and the CLI stay with step 10, OpenBao with its parked fixes, and
      NetworkManager with what a container cannot show. Filled: etcd turns away a
      client without a certificate; the stats port of Envoy closes the rest of
      its admin interface; the key of one S3 app cannot reach the bucket of
@@ -932,7 +936,7 @@ holds an etcd lease and the workers run on every machine (see the
      because every round of the kill fault already waits until the cluster is
      redundant and then kills the next machine. The rolling restart waits for
      redundancy before the next machine, and the design now says the deploy of
-     step 9 has to as well. The restarts showed that a majority is not always
+     step 10 has to as well. The restarts showed that a majority is not always
      enough once the whole cluster stopped: Patroni waits for its last leader,
      which is right, so the test asks for writes only once every machine is
      back, and before that checks that a write it got did not come from old
@@ -1045,7 +1049,24 @@ holds an etcd lease and the workers run on every machine (see the
    or a garbage collection; one `pkgs` is still blocked; and the rest were not
    needed.
 
-## Step 9: CLI
+## Step 9: Intermission
+
+Added on 2026-11-30. Since step 8 the tests are stable, and a test whose
+derivation did not change is not built again. So cleaning up is cheap now: a
+change that only cleans up leaves the derivations of the tests as they were, and
+none of them runs again. A test that does run again shows that the change
+reached it, which is either what the change meant to do or a sign that it
+touched something it should not have.
+
+1. **Review (M).** The human reads all the code and writes down what is weird or
+   wrong, under step 9 in the [to-do list](./todo.md). Entries already in the
+   list that fit move there too; the ones meant for later steps stay where they
+   are.
+2. **Fixes (L).** One chunk per finding, or per group of findings that belong
+   together. Fixes can start before the review is done. Done when the step 9
+   section of the to-do list is empty.
+
+## Step 10: CLI
 
 1. **Structure (M).** One CLI package with commands per area, testable on its
    own, instead of script text glued together from modules.
@@ -1053,7 +1074,7 @@ holds an etcd lease and the workers run on every machine (see the
    install, deploy, status, ssh, sql, backup and restore. No secrets on command
    lines. This also fixes the CLI bugs found above.
 
-## Step 10: ACL
+## Step 11: ACL
 
 1. **Model (M).** Declare who may reach what in the shared module.
 2. **Enforce (L).** With the three levers from the [design](./design.md#scope):
@@ -1061,13 +1082,13 @@ holds an etcd lease and the workers run on every machine (see the
    for secrets, and nftables on each machine where EasyTier cannot express a
    rule. Backend ports closed to everything but their clients.
 
-## Step 11: Workflow tests
+## Step 12: Workflow tests
 
 1. **Lifecycle (L).** Tests that drive the CLI through the first install, adding
    and removing a machine, switching configurations, renewing secrets and
    restoring a backup, with the invariants checked after every step.
 
-## Step 12: Deployable suite
+## Step 13: Deployable suite
 
 Done when an example cluster built from `nixosModules.default` evaluates a
 `nixosConfiguration` per machine. Until then the sops-nix wiring and the targets
@@ -1090,7 +1111,7 @@ live only in the test modules, so invariant 6 does not hold yet.
 - **Redesign the NixOS-level `toh.overlays`.** Modules still add CLI parts as
   overlays that depend on the machine config. That is hard to read, and setting
   `nixpkgs.overlays` in a machine means tests and containers cannot use a
-  read-only `pkgs`. Probably goes with the CLI structure in step 9.
+  read-only `pkgs`. Probably goes with the CLI structure in step 10.
 - **Drop the CA module copy (bonus, much later).** Since step 1,
   `src/nix/modules/pki/ca.nix` is a copy of nixpkgs' `security/ca.nix` with one
   change, because `security.pki.caBundle` is read-only and every nixpkgs module

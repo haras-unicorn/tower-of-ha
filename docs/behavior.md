@@ -75,8 +75,8 @@ Tests: `contracts-oidc-authelia`, `services-authelia`.
 
 No test. The module says it is incomplete.
 
-- **Holes:** all of it. Step 9 writes the backup and restore commands, and step
-  11 tests a restore.
+- **Holes:** all of it. Step 10 writes the backup and restore commands, and step
+  12 tests a restore.
 
 ## CephFS
 
@@ -112,7 +112,7 @@ Test: `services-cli`.
 
 - **Shows:** `toh` runs. Other tests use its commands: `toh ldap`, `toh s3`,
   `toh psql`, `toh valkey`, `toh ssh` and `toh email`.
-- **Holes:** left to step 9, which rewrites the CLI.
+- **Holes:** left to step 10, which rewrites the CLI.
 
 ## CoreDNS
 
