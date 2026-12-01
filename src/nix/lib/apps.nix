@@ -7,7 +7,10 @@ let
     mergeByClusterApps for the apps of the whole cluster, on the machines that
     run the service, and mergeByMachineApps for the apps of this machine, when
     any machine of the cluster runs the service. extend adds attributes to
-    each app, from its name and its index in the list.
+    each app, from its name and its index in the list. mergeAppUsers makes
+    every app a user of the service, with the given fields of the app: the
+    apps of this machine install the secrets of their user, and the apps of
+    the cluster generate them.
   */
   ofCapability =
     config:
@@ -40,15 +43,35 @@ let
       runsService = config.toh.services.${service}.enable;
 
       anyMachines = selfLib.cluster.anyServiceMachines config service;
-    in
-    {
-      inherit clusterApps machineApps;
 
       mergeByClusterApps =
         forEachApp: lib.mkIf runsService (lib.mkMerge (builtins.map forEachApp clusterApps));
 
       mergeByMachineApps =
         forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+
+      mergeAppUsers =
+        fields:
+        let
+          appUser = secretsFlag: app: {
+            ${app.name} = lib.getAttrs fields app // {
+              ${secretsFlag} = true;
+            };
+          };
+        in
+        lib.mkMerge [
+          (mergeByMachineApps (appUser "installSecrets"))
+          (mergeByClusterApps (appUser "generateSecrets"))
+        ];
+    in
+    {
+      inherit
+        clusterApps
+        machineApps
+        mergeByClusterApps
+        mergeByMachineApps
+        mergeAppUsers
+        ;
     };
 
   exampleConfig = {
@@ -110,6 +133,38 @@ in
     test-merge-by-machine-apps = {
       expr = exampleApps.mergeByMachineApps ({ name, ... }: name);
       expected = lib.mkIf true (lib.mkMerge [ "local" ]);
+    };
+
+    test-merge-app-users = {
+      expr = exampleApps.mergeAppUsers [ "user" ];
+      expected = lib.mkMerge [
+        (lib.mkIf true (
+          lib.mkMerge [
+            {
+              local = {
+                user = "local";
+                installSecrets = true;
+              };
+            }
+          ]
+        ))
+        (lib.mkIf false (
+          lib.mkMerge [
+            {
+              local = {
+                user = "local";
+                generateSecrets = true;
+              };
+            }
+            {
+              remote = {
+                user = "remote";
+                generateSecrets = true;
+              };
+            }
+          ]
+        ))
+      ];
     };
 
     test-merge-by-cluster-apps-off = {

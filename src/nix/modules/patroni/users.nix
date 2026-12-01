@@ -10,136 +10,95 @@
         ...
       }:
       let
-        osUsers = config.users.users;
-
         runsPatroni = config.toh.services.patroni.enable;
 
         connectTimeout = builtins.toString config.toh.services.patroni.connectTimeout;
 
         proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
 
-        mergeByUser =
-          forEachUser:
-          lib.mkMerge (
-            builtins.map (
+        superusers = builtins.attrValues selfLib.patroni.superusers;
+
+        inherit
+          (selfLib.users.ofService config {
+            service = "patroni";
+            extend =
               { name, value }:
-              forEachUser (
-                value
-                // (
-                  let
-                    isSuperuser = builtins.elem name (builtins.attrValues selfLib.patroni.superusers);
-                  in
-                  {
-                    user = name;
+              let
+                isSuperuser = builtins.elem name superusers;
+              in
+              {
+                inherit isSuperuser;
 
-                    inherit isSuperuser;
+                isCliUser = !isSuperuser || name == selfLib.patroni.superusers.superuser;
 
-                    isCliUser = !isSuperuser || name == selfLib.patroni.superusers.superuser;
-
-                    owner = if isSuperuser then config.services.patroni.user else value.user;
-                    group = if isSuperuser then config.services.patroni.group else value.group;
-                  }
-                )
-              )
-            ) (lib.attrsToList config.toh.services.patroni.users)
-          );
+                owner = if isSuperuser then config.services.patroni.user else value.user;
+                group = if isSuperuser then config.services.patroni.group else value.group;
+              };
+          })
+          mergeByUser
+          ;
       in
       {
-        options.toh.services = {
-          patroni = {
-            users = lib.mkOption {
-              default = { };
-              type = lib.types.attrsOf (
-                lib.types.submodule (
-                  { name, config, ... }:
-                  let
-                    certs =
-                      if
-                        builtins.elem name (builtins.attrValues selfLib.patroni.superusers)
-                        || !builtins.elem name (builtins.attrNames osUsers)
-                        || osUsers.${name}.home == "/var/empty"
-                      then
-                        "${selfLib.patroni.certs.root}/${name}"
-                      else
-                        builtins.replaceStrings [ "~" ] [ osUsers.${name}.home ] selfLib.patroni.certs.user;
-                  in
-                  {
-                    options = {
-                      installSecrets = lib.mkEnableOption "patroni user secrets installation";
-
-                      generateSecrets = lib.mkEnableOption "patroni user secrets generation";
-
-                      user = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "User owner of secrets";
-                      };
-                      group = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "Group owner of secrets";
-                      };
-                      password = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.patroni.password}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.patroni.password}"'';
-                        description = "Path to user Patroni environment file";
-                      };
-                      env = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.patroni.env}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.patroni.env}"'';
-                        description = "Path to user Patroni environment file";
-                      };
-                      url = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.patroni.url}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.patroni.url}"'';
-                        description = "Path to user Patroni URL file";
-                      };
-                      ca = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.patroni.certs.ca}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.patroni.certs.ca}"'';
-                        description = "Path to user Patroni root certificate";
-                      };
-                      crt = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.patroni.certs.crt}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.patroni.certs.crt}"'';
-                        description = "Path to user Patroni certificate";
-                      };
-                      key = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.patroni.certs.key}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.patroni.certs.key}"'';
-                        description = "Path to user Patroni key";
-                      };
-                      dbName = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "Database name for this user";
-                      };
-                      dbUser = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "Database user name";
-                      };
-                      dbLocale = lib.mkOption {
-                        type = lib.types.nullOr lib.types.str;
-                        default = null;
-                        description = "Locale of the database, or null for the server default";
-                      };
+        options.toh.services.patroni.users = lib.mkOption {
+          default = { };
+          type = lib.types.attrsOf (
+            lib.types.submodule [
+              (selfLib.users.module {
+                service = "patroni";
+                osUsers = config.users.users;
+                certs = selfLib.patroni.certs;
+                rootUsers = superusers;
+                files = {
+                  password = {
+                    file = selfLib.patroni.password;
+                    description = "Path to user Patroni environment file";
+                  };
+                  env = {
+                    file = selfLib.patroni.env;
+                    description = "Path to user Patroni environment file";
+                  };
+                  url = {
+                    file = selfLib.patroni.url;
+                    description = "Path to user Patroni URL file";
+                  };
+                  ca = {
+                    file = selfLib.patroni.certs.ca;
+                    description = "Path to user Patroni root certificate";
+                  };
+                  crt = {
+                    file = selfLib.patroni.certs.crt;
+                    description = "Path to user Patroni certificate";
+                  };
+                  key = {
+                    file = selfLib.patroni.certs.key;
+                    description = "Path to user Patroni key";
+                  };
+                };
+              })
+              (
+                { name, ... }:
+                {
+                  options = {
+                    dbName = lib.mkOption {
+                      type = lib.types.str;
+                      default = name;
+                      description = "Database name for this user";
                     };
-
-                    config = {
-                      generateSecrets = lib.mkIf config.installSecrets true;
+                    dbUser = lib.mkOption {
+                      type = lib.types.str;
+                      default = name;
+                      description = "Database user name";
                     };
-                  }
-                )
-              );
-            };
-          };
+                    dbLocale = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "Locale of the database, or null for the server default";
+                    };
+                  };
+                }
+              )
+            ]
+          );
         };
 
         config = {

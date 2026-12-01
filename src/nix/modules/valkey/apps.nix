@@ -22,8 +22,8 @@
                 kvUser = cfg.users.${name};
               };
           })
-          mergeByClusterApps
           mergeByMachineApps
+          mergeAppUsers
           ;
       in
       {
@@ -64,57 +64,13 @@
           }
         );
 
-        toh.services.valkey.users = lib.mkMerge [
-          (mergeByMachineApps (
-            {
-              name,
-              prefix,
-              channels,
-              database,
-              permissions,
-              group,
-              user,
-              ...
-            }:
-            {
-              ${name} = {
-                installSecrets = true;
-                inherit
-                  group
-                  user
-                  prefix
-                  channels
-                  database
-                  permissions
-                  ;
-              };
-            }
-          ))
-          (mergeByClusterApps (
-            {
-              name,
-              prefix,
-              channels,
-              database,
-              permissions,
-              group,
-              user,
-              ...
-            }:
-            {
-              ${name} = {
-                generateSecrets = true;
-                inherit
-                  group
-                  user
-                  prefix
-                  channels
-                  database
-                  permissions
-                  ;
-              };
-            }
-          ))
+        toh.services.valkey.users = mergeAppUsers [
+          "group"
+          "user"
+          "prefix"
+          "channels"
+          "database"
+          "permissions"
         ];
       };
   };

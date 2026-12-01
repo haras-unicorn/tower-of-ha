@@ -4,11 +4,7 @@
   self.nixosModules.services-garage-apps = {
     flake = true;
     value =
-      {
-        lib,
-        config,
-        ...
-      }:
+      { config, ... }:
       let
         cfg = config.toh.services.garage;
 
@@ -22,8 +18,8 @@
                 garageUser = cfg.users.${name};
               };
           })
-          mergeByClusterApps
           mergeByMachineApps
+          mergeAppUsers
           ;
       in
       {
@@ -41,35 +37,9 @@
           }
         );
 
-        toh.services.garage.users = lib.mkMerge [
-          (mergeByMachineApps (
-            {
-              name,
-              group,
-              user,
-              ...
-            }:
-            {
-              ${name} = {
-                installSecrets = true;
-                inherit group user;
-              };
-            }
-          ))
-          (mergeByClusterApps (
-            {
-              name,
-              group,
-              user,
-              ...
-            }:
-            {
-              ${name} = {
-                generateSecrets = true;
-                inherit group user;
-              };
-            }
-          ))
+        toh.services.garage.users = mergeAppUsers [
+          "group"
+          "user"
         ];
       };
   };

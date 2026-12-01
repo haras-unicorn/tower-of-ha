@@ -10,8 +10,6 @@
         ...
       }:
       let
-        osUsers = config.users.users;
-
         cfg = config.toh.services.valkey;
 
         proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.valkey.endpoint;
@@ -19,155 +17,117 @@
         valkeyUser = "valkey";
         valkeyGroup = "valkey";
 
-        usersList = builtins.map (
-          {
-            name,
-            value,
-          }:
-          value
-          // {
-            user = name;
-            owner = value.user;
-          }
-        ) (lib.attrsToList cfg.users);
+        inherit (selfLib.users.ofService config { service = "valkey"; })
+          usersList
+          mergeByUser
+          ;
         servesUsers = cfg.enable && usersList != [ ];
-
-        mergeByUser = forEachUser: lib.mkMerge (builtins.map forEachUser usersList);
       in
       {
-        options.toh.services = {
-          valkey = {
-            users = lib.mkOption {
-              default = { };
-              description = "Valkey ACL users";
-              type = lib.types.attrsOf (
-                lib.types.submodule (
-                  { name, config, ... }:
-                  let
-                    certs =
-                      if !builtins.elem name (builtins.attrNames osUsers) || osUsers.${name}.home == "/var/empty" then
-                        "${selfLib.valkey.certs.root}/${name}"
-                      else
-                        builtins.replaceStrings [ "~" ] [ osUsers.${name}.home ] selfLib.valkey.certs.user;
-                  in
-                  {
-                    options = {
-                      active = lib.mkEnableOption "User ${name} active" // {
-                        default = true;
-                      };
+        options.toh.services.valkey.users = lib.mkOption {
+          default = { };
+          description = "Valkey ACL users";
+          type = lib.types.attrsOf (
+            lib.types.submodule [
+              (selfLib.users.module {
+                service = "valkey";
+                osUsers = config.users.users;
+                certs = selfLib.valkey.certs;
+                files = {
+                  password = {
+                    file = selfLib.valkey.password;
+                    description = "Path to user valkey password file";
+                    type = lib.types.nullOr lib.types.path;
+                  };
+                  url = {
+                    file = selfLib.valkey.url;
+                    description = "Path to user valkey URL file";
+                  };
+                  ca = {
+                    file = selfLib.valkey.certs.ca;
+                    description = "Path to user valkey root certificate";
+                  };
+                  crt = {
+                    file = selfLib.valkey.certs.crt;
+                    description = "Path to user valkey certificate";
+                  };
+                  key = {
+                    file = selfLib.valkey.certs.key;
+                    description = "Path to user valkey key";
+                  };
+                };
+              })
+              (
+                { name, config, ... }:
+                {
+                  options = {
+                    active = lib.mkEnableOption "User ${name} active" // {
+                      default = true;
+                    };
 
-                      installSecrets = lib.mkEnableOption "valkey user secrets installation";
-
-                      generateSecrets = lib.mkEnableOption "valkey user secrets generation";
-
-                      user = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "User owner of secrets";
-                      };
-                      group = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "Group owner of secrets";
-                      };
-                      prefix = lib.mkOption {
-                        type = lib.types.oneOf [
-                          lib.types.str
-                          (lib.types.enum [
-                            "all"
-                            "none"
-                          ])
-                        ];
-                        default = "${name}:";
-                        description = "Key prefix for the ACL user";
-                      };
-                      channels = lib.mkOption {
-                        type = lib.types.oneOf [
-                          lib.types.str
-                          (lib.types.enum [
-                            "all"
-                            "none"
-                          ])
-                        ];
-                        default = config.prefix;
-                        defaultText = lib.literalExpression "prefix";
-                        description = "Channel prefix for the ACL user";
-                      };
-                      database = lib.mkOption {
-                        type = lib.types.oneOf [
-                          lib.types.ints.unsigned
-                          (lib.types.enum [
-                            "all"
-                            "none"
-                          ])
-                        ];
-                        default = null;
-                        description = "Database for ACL user";
-                      };
-                      permissions = lib.mkOption {
-                        type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.kv.permissions));
-                        default = null;
-                        description = "Permissions for ACL user";
-                      };
-                      denied = lib.mkOption {
-                        type = lib.types.listOf (
-                          lib.types.enum (
-                            builtins.attrValues (
-                              builtins.removeAttrs selfLib.kv.permissions [
-                                "all"
-                                "none"
-                                "health"
-                              ]
-                            )
+                    prefix = lib.mkOption {
+                      type = lib.types.oneOf [
+                        lib.types.str
+                        (lib.types.enum [
+                          "all"
+                          "none"
+                        ])
+                      ];
+                      default = "${name}:";
+                      description = "Key prefix for the ACL user";
+                    };
+                    channels = lib.mkOption {
+                      type = lib.types.oneOf [
+                        lib.types.str
+                        (lib.types.enum [
+                          "all"
+                          "none"
+                        ])
+                      ];
+                      default = config.prefix;
+                      defaultText = lib.literalExpression "prefix";
+                      description = "Channel prefix for the ACL user";
+                    };
+                    database = lib.mkOption {
+                      type = lib.types.oneOf [
+                        lib.types.ints.unsigned
+                        (lib.types.enum [
+                          "all"
+                          "none"
+                        ])
+                      ];
+                      default = null;
+                      description = "Database for ACL user";
+                    };
+                    permissions = lib.mkOption {
+                      type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.kv.permissions));
+                      default = null;
+                      description = "Permissions for ACL user";
+                    };
+                    denied = lib.mkOption {
+                      type = lib.types.listOf (
+                        lib.types.enum (
+                          builtins.attrValues (
+                            builtins.removeAttrs selfLib.kv.permissions [
+                              "all"
+                              "none"
+                              "health"
+                            ]
                           )
-                        );
-                        default = [ selfLib.kv.permissions.dangerous ];
-                        description = ''
-                          Command categories denied to the ACL user after its
-                          permissions; the default keeps it from flushing every
-                          key, changing the config or rewriting users
-                        '';
-                      };
-                      password = lib.mkOption {
-                        type = lib.types.nullOr lib.types.path;
-                        default = "${certs}/${selfLib.valkey.password}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.valkey.password}"'';
-                        description = "Path to user valkey password file";
-                      };
-                      url = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.valkey.url}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.valkey.url}"'';
-                        description = "Path to user valkey URL file";
-                      };
-                      ca = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.valkey.certs.ca}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.valkey.certs.ca}"'';
-                        description = "Path to user valkey root certificate";
-                      };
-                      crt = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.valkey.certs.crt}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.valkey.certs.crt}"'';
-                        description = "Path to user valkey certificate";
-                      };
-                      key = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.valkey.certs.key}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.valkey.certs.key}"'';
-                        description = "Path to user valkey key";
-                      };
+                        )
+                      );
+                      default = [ selfLib.kv.permissions.dangerous ];
+                      description = ''
+                        Command categories denied to the ACL user after its
+                        permissions; the default keeps it from flushing every
+                        key, changing the config or rewriting users
+                      '';
                     };
-
-                    config = {
-                      generateSecrets = lib.mkIf config.installSecrets true;
-                    };
-                  }
-                )
-              );
-            };
-          };
+                  };
+                }
+              )
+            ]
+          );
         };
 
         config = {

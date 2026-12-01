@@ -10,8 +10,6 @@
         ...
       }:
       let
-        osUsers = config.users.users;
-
         cfg = config.toh.services.garage;
 
         runsGarage = cfg.enable;
@@ -19,71 +17,31 @@
         initKeyId = name: config.toh.meta.sops.secrets."garage-init-key-${name}-id".path;
         initSecretKey = name: config.toh.meta.sops.secrets."garage-init-key-${name}-secret".path;
 
-        usersList = builtins.map (
-          { name, value }:
-          value
-          // {
-            inherit name;
-            owner = value.user;
-          }
-        ) (lib.attrsToList cfg.users);
-
-        mergeByUser = forEachUser: lib.mkMerge (builtins.map forEachUser usersList);
+        inherit (selfLib.users.ofService config { service = "garage"; }) mergeByUser;
       in
       {
-        options.toh.services = {
-          garage = {
-            users = lib.mkOption {
-              default = { };
-              description = "Garage S3 users";
-              type = lib.types.attrsOf (
-                lib.types.submodule (
-                  { name, config, ... }:
-                  let
-                    certs =
-                      if !builtins.elem name (builtins.attrNames osUsers) || osUsers.${name}.home == "/var/empty" then
-                        "${selfLib.garage.certs.root}/${name}"
-                      else
-                        builtins.replaceStrings [ "~" ] [ osUsers.${name}.home ] selfLib.garage.certs.user;
-                  in
-                  {
-                    options = {
-                      installSecrets = lib.mkEnableOption "garage user secrets installation";
-
-                      generateSecrets = lib.mkEnableOption "garage user secrets generation";
-
-                      user = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "User owner of secrets";
-                      };
-                      group = lib.mkOption {
-                        type = lib.types.str;
-                        default = name;
-                        description = "Group owner of secrets";
-                      };
-                      keyId = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.garage.certs.keyId}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.garage.certs.keyId}"'';
-                        description = "Path to S3 key id file";
-                      };
-                      secretKey = lib.mkOption {
-                        type = lib.types.path;
-                        default = "${certs}/${selfLib.garage.certs.secretKey}";
-                        defaultText = lib.literalExpression ''"${certs}/${selfLib.garage.certs.secretKey}"'';
-                        description = "Path to S3 secret key file";
-                      };
-                    };
-
-                    config = {
-                      generateSecrets = lib.mkIf config.installSecrets true;
-                    };
-                  }
-                )
-              );
-            };
-          };
+        options.toh.services.garage.users = lib.mkOption {
+          default = { };
+          description = "Garage S3 users";
+          type = lib.types.attrsOf (
+            lib.types.submodule (
+              selfLib.users.module {
+                service = "garage";
+                osUsers = config.users.users;
+                certs = selfLib.garage.certs;
+                files = {
+                  keyId = {
+                    file = selfLib.garage.certs.keyId;
+                    description = "Path to S3 key id file";
+                  };
+                  secretKey = {
+                    file = selfLib.garage.certs.secretKey;
+                    description = "Path to S3 secret key file";
+                  };
+                };
+              }
+            )
+          );
         };
 
         config = {

@@ -25,31 +25,8 @@
           })
           mergeByClusterApps
           mergeByMachineApps
+          mergeAppUsers
           ;
-
-        appUser =
-          secretsFlag:
-          {
-            name,
-            user,
-            group,
-            dbName,
-            dbUser,
-            dbLocale,
-            ...
-          }:
-          {
-            ${name} = {
-              inherit
-                user
-                group
-                dbName
-                dbUser
-                dbLocale
-                ;
-              ${secretsFlag} = true;
-            };
-          };
       in
       {
         toh.meta.database.instances = mergeByMachineApps (
@@ -130,9 +107,12 @@
           ]
         );
 
-        toh.services.patroni.users = lib.mkMerge [
-          (mergeByMachineApps (appUser "installSecrets"))
-          (mergeByClusterApps (appUser "generateSecrets"))
+        toh.services.patroni.users = mergeAppUsers [
+          "user"
+          "group"
+          "dbName"
+          "dbUser"
+          "dbLocale"
         ];
       };
   };
