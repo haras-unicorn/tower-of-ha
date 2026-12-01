@@ -5,6 +5,7 @@ def main [
   --all (-a): string
   --tail (-t): int = 40
   --prefetch (-p)
+  --compare (-c): string
 ] {
   if $jobs < 1 {
     error make { msg: "--jobs must be at least 1" }
@@ -16,6 +17,12 @@ def main [
   let flake = $"git+file://(pwd)"
   let system = ^nix eval --impure --raw --expr builtins.currentSystem
   let tests = $"($flake)#lib.($system).nixosTests"
+
+  if $compare != null {
+    let rev = ^git rev-parse $compare | str trim
+    compare (derivations at $"($flake)?rev=($rev)" $system $filter $jobs) (derivations at $flake $system $filter $jobs)
+    return
+  }
 
   let selected = ^nix eval --json $tests --apply builtins.attrNames
     | from json
@@ -159,6 +166,47 @@ def run [test: record]: nothing -> record {
   let seconds = ((date now) - $started) / 1sec | math round
   print $"-- ($test.name): ($status) in ($seconds)s"
   { name: $test.name, status: $status, seconds: $seconds, derivation: $test.derivation }
+}
+
+# The derivation of every test whose name matches the filter, whatever its
+# tier, evaluated in tracks like a run
+def "derivations at" [
+  flake: string
+  system: string
+  filter: string
+  jobs: int
+]: nothing -> list<record> {
+  let tests = $"($flake)#lib.($system).nixosTests"
+  let selected = ^nix eval --json $tests --apply builtins.attrNames
+    | from json
+    | where {|name| $name =~ $filter }
+  tracks of $flake $selected | par-each --threads $jobs {|track|
+    print $"== ($flake): evaluating track ($track.name)"
+    evaluate $tests $track.tests 3 [] | select name derivation
+  } | flatten
+}
+
+# Prints the tests whose derivation is not the same in both lists, and fails
+# if there are any
+def compare [before: list<record>, after: list<record>] {
+  let names = $before | append $after | get name | uniq | sort
+  let changed = $names | each {|name|
+    let old = ($before | where name == $name).0?.derivation?
+    let new = ($after | where name == $name).0?.derivation?
+    if $old == $new { null } else { { name: $name, before: $old, after: $new } }
+  } | compact
+
+  for test in $changed {
+    print $"\n== ($test.name)"
+    print $"  before: ($test.before | default 'not there')"
+    print $"  after:  ($test.after | default 'not there')"
+  }
+  print ""
+  print $"(($names | length) - ($changed | length)) the same, ($changed | length) changed"
+  if not ($changed | is-empty) {
+    print "nix-diff <before> <after> shows why a derivation changed"
+    exit 1
+  }
 }
 
 # Test names hold no quotes, so they go into Nix as they are

@@ -34,7 +34,8 @@ flake-parts module.
 The dev shell loads through direnv. It provides one `dev` command:
 
 - `dev format` formats everything.
-- `dev check` runs spelling, markdown, `nil` and generated-file checks.
+- `dev check` runs spelling, markdown, `nil`, `deadnix` and generated-file
+  checks.
 - `dev test` runs the NixOS tests, see below.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS
@@ -51,7 +52,11 @@ picks the tests whose names match, for example `--filter 'ceph|samba'`. Before
 the totals, `dev test` prints the last `--tail` lines of the log of every failed
 test. `dev test --prefetch` builds only what the picked tests need (their
 machines, driver and script) and runs none of them, for example to fill the
-store again after a garbage collection. `dev profile <regex>` evaluates the
+store again after a garbage collection. `dev test --compare <commit>` evaluates
+every test that matches `--filter`, whatever its tier, at that commit and in the
+working tree, builds nothing, and lists the tests whose derivation changed; a
+change that should leave every test as it was, like a refactor, proves it that
+way, even after the store was garbage collected. `dev profile <regex>` evaluates the
 tests whose names match, one per process and then all in one, without the
 evaluation cache, and prints how long each took and how much memory it used, to
 compare a change to the evaluation before and after.

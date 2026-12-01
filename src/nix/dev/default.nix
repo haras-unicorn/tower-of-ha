@@ -107,7 +107,10 @@
 
         testRunner = pkgs.harasPackages.writeNushellApplication {
           name = "dev-test";
-          runtimeInputs = [ pkgs.nix ];
+          runtimeInputs = [
+            pkgs.nix
+            pkgs.git
+          ];
           text = builtins.readFile ./test.nu;
         };
 
@@ -127,6 +130,7 @@
           pkgs.fd
           pkgs.mdbook
           pkgs.delta
+          pkgs.nix-diff
           pkgs.cachix
 
           pkgs.yaml-language-server
@@ -302,7 +306,7 @@
 
         cli.commands = {
           test = {
-            description = "Run the NixOS tests (--jobs, --filter, --tier, --all, --tail, --prefetch).";
+            description = "Run the NixOS tests (--jobs, --filter, --tier, --all, --tail, --prefetch, --compare).";
             packages = [ testRunner ];
             commands = ''dev-test "$@"'';
           };

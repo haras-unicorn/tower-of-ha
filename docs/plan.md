@@ -1076,7 +1076,11 @@ as it is; the new helpers are added next to it.
    a check for port clashes, unused arguments, and the Python of the faults as
    an asset that renders to the same text. `dev check` runs `deadnix`, and the
    dev shell gets `ruff` for editing that Python. One chunk per group of
-   findings. Done when a sweep builds no test again.
+   findings. Done when `dev test --compare` against the commit before the step
+   finds no test whose derivation changed. Changed on 2026-12-01: this was a
+   sweep that builds no test again, but the store is garbage collected every
+   night, so such a sweep proves nothing, while comparing derivations does not
+   need the store at all.
 3. **Changes that rebuild tests (M).** What changes the derivations of tests but
    not what they do: a shared Nushell library that the scripts `use`, found
    through `NU_LIB_DIRS` in the dev shell and `--include-path` in the built
