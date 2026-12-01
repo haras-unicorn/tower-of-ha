@@ -1,5 +1,3 @@
-# TODO: HA SSL
-
 { selfLib, ... }:
 
 {

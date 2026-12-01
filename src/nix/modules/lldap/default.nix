@@ -1,5 +1,3 @@
-# TODO: app emails via actual email meta
-
 { selfLib, ... }:
 
 {

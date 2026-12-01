@@ -1,5 +1,3 @@
-# TODO: make configuration store configurable
-
 { selfLib, ... }:
 
 {

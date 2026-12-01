@@ -15,7 +15,6 @@
             options = options.toh.meta.machine // {
               meta = options.toh.meta;
               config = lib.mkOption {
-                # TODO: use actual config type
                 type = lib.types.raw;
                 description = ''
                   Machine NixOS configuration.

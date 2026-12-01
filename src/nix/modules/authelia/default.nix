@@ -1,6 +1,3 @@
-# TODO: ntp from reverse proxied ntp server
-# - need traefik for udp revere proxy and abstracting away chrony
-
 { selfLib, ... }:
 
 {

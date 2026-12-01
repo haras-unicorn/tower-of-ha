@@ -1,5 +1,3 @@
-# TODO: only allow from network
-
 { selfLib, ... }:
 
 {

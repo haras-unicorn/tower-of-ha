@@ -78,7 +78,6 @@
           }
         );
 
-        # TODO: fix permission duplication here
         toh.services.valkey.users = lib.mkMerge [
           (mergeByMachineApps (
             {

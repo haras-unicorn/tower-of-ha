@@ -68,7 +68,8 @@
                         public = "openssl-ca-public";
                       };
                     }
-                    # TODO: with hex once in cryl
+                    # NOTE: cryl has no generator for hex yet, so the serial
+                    # is a pin; its decimal digits are valid hex too
                     {
                       generator = "pin";
                       arguments = {

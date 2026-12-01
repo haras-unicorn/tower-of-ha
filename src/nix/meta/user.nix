@@ -1,5 +1,3 @@
-# TODO: multiple users + ACL
-
 {
   self.nixosModules.meta-user = {
     flake = true;

@@ -1,6 +1,5 @@
 # NOTE: do not enable NTS because time can be so far off sometimes
 # that it registers certs as invalid
-# TODO: enable NTS after first sync
 
 {
   self.nixosModules.services-chronyd = {

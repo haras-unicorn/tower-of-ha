@@ -1,9 +1,11 @@
 # To do
 
-The `TODO` comments from the code, collected on 2026-11-17. The coding style
-says they become issues. They live here for now, because most of them get fixed
-in the one big pull request (see the [design](./design.md#decisions)). When one
-is fixed, its comment and its entry here go away together.
+What is left to do in the code. The coding style says such things become issues,
+not `TODO` comments. They live here for now, because most of them get fixed in
+the one big pull request (see the [design](./design.md#decisions)). The `TODO`
+comments of the code were collected here on 2026-11-17 and taken out of the code
+on 2026-12-01, so this list is the only place that holds them. When one is
+fixed, its entry goes away.
 
 They are sorted by the [plan](./plan.md) step that is likely to fix them.
 
@@ -93,8 +95,8 @@ the tree only with searches.
   with `~`), the options of a user (`user`, `group`, `installSecrets`,
   `generateSecrets`, and paths with their `defaultText`), the sops secrets of
   the CA, certificate, key, URL and password, and the cryl copy, leaf and URL.
-  `valkey/apps.nix` also hands every ACL field through twice, once per flag (the
-  `TODO` there). One shared submodule and a few helpers.
+  `valkey/apps.nix` also hands every ACL field through twice, once per flag. One
+  shared submodule and a few helpers.
 - **Certificates.** The cryl `tls-leaf` block is written out 13 times, always
   with `organization = "ToH"`, `localhost` and `127.0.0.1`, and the same names
   for the config, request and CA. The sops secrets of the CA, the public and the
@@ -227,9 +229,9 @@ From the human's read.
 
 ## Step 11: ACL
 
-- `src/nix/meta/user.nix:1`: more than one user, with ACL.
-- `src/nix/modules/openssh/default.nix:1`: accept SSH only from the VPN.
-- `src/nix/modules/cephfs/default.nix:3`: ACL for mounts.
+- `src/nix/meta/user.nix`: more than one user, with ACL.
+- `src/nix/modules/openssh/default.nix`: accept SSH only from the VPN.
+- `src/nix/modules/cephfs/default.nix`: ACL for mounts.
 - `src/nix/modules/cephfs/mounts.nix`: every machine with a mount gets the
   CephFS admin keyring, so any app machine can read and change the whole
   filesystem. The filesystem contract runs on that today.
@@ -295,15 +297,14 @@ From the human's read.
 
 ## Parked: OpenBao fixes
 
-- `src/nix/modules/openbao/default.nix:1`: TLS for the HA cluster.
+- `src/nix/modules/openbao/default.nix`: TLS for the HA cluster.
 
 ## Not placed yet
 
 Service work that fits no step so far.
 
-- `src/nix/meta/cluster.nix:17`: `toh.meta.cluster.machines` uses `types.raw`.
-  It should use the real NixOS configuration type. Step 9 leaves `meta` as it
-  is.
+- `src/nix/meta/cluster.nix`: `toh.meta.cluster.machines` uses `types.raw`. It
+  should use the real NixOS configuration type. Step 9 leaves `meta` as it is.
 
 - `src/nix/modules/samba/default.nix`: every Samba machine makes its own server
   identity (the SID in `secrets.tdb`), since Samba's databases are local. Files
@@ -350,15 +351,15 @@ Service work that fits no step so far.
   kernel client of real machines (the containers use `ceph-fuse`, which says
   little about speed). Kept Synapse on 2026-11-20, because RocksDB on CephFS may
   be slow and hard to get right.
-- `src/nix/meta/filesystem.nix:1`: more than one file system instance.
-- `src/nix/modules/cephfs/default.nix:1`: real disks for the OSDs.
-- `src/nix/modules/cephfs/default.nix:2`: more than one file system instance.
-- `src/nix/modules/chronyd/default.nix:3`: turn on NTS after the first sync.
+- `src/nix/meta/filesystem.nix`: more than one file system instance.
+- `src/nix/modules/cephfs/default.nix`: real disks for the OSDs.
+- `src/nix/modules/cephfs/default.nix`: more than one file system instance.
+- `src/nix/modules/chronyd/default.nix`: turn on NTS after the first sync.
 - `src/nix/modules/node-exporter/default.nix`: there is no alert for a clock
   that drifts. Chrony keeps the clock, and the faults of step 8.1 leave clock
   skew to monitoring, so a machine whose clock runs off should be an alert, for
   example from the timex collector of the node exporter.
-- `src/nix/modules/coredns/default.nix:1`: DNSSEC and DNS over TLS.
+- `src/nix/modules/coredns/default.nix`: DNSSEC and DNS over TLS.
 - `src/nix/modules/coredns/default.nix`: the node domain is served by the hosts
   plugin with `fallthrough` and nothing after it, so a name it does not have
   gets a server failure and not an answer that the name does not exist. The DNS
@@ -404,17 +405,17 @@ Service work that fits no step so far.
 - `src/nix/meta/time.nix`: Envoy can proxy UDP, which HAProxy could not, so once
   Envoy carries UDP, check whether time can use `toh.meta.services` and the
   proxy and drop its own meta.
-- `src/nix/modules/coredns/default.nix:2`: sort the hosts of a service by
-  locality (machine, rack, datacenter, region, other regions) and set a low TTL,
-  so caches do not keep a stale order when something goes down.
-- `src/nix/modules/authelia/default.nix:1`: get time from an NTP server behind
-  the proxy. The comment names Traefik for proxying UDP, which is stale now that
-  the proxy is going to be Envoy.
-- `src/nix/modules/lldap/default.nix:1`: send app emails through the email
+- `src/nix/modules/coredns/default.nix`: sort the hosts of a service by locality
+  (machine, rack, datacenter, region, other regions) and set a low TTL, so
+  caches do not keep a stale order when something goes down.
+- `src/nix/modules/authelia/default.nix`: get time from an NTP server behind the
+  proxy. The comment names Traefik for proxying UDP, which is stale now that the
+  proxy is going to be Envoy.
+- `src/nix/modules/lldap/default.nix`: send app emails through the email
   capability (`toh.meta.email`).
-- `src/nix/modules/patroni/default.nix:1`: make the configuration store (etcd)
+- `src/nix/modules/patroni/default.nix`: make the configuration store (etcd)
   configurable.
-- `src/nix/modules/pki/default.nix:70`: use hex once cryl supports it. That is a
+- `src/nix/modules/pki/default.nix`: use hex once cryl supports it. That is a
   cryl issue first.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from

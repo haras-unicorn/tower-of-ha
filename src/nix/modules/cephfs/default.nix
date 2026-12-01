@@ -1,7 +1,3 @@
-# TODO: disks
-# TODO: fs instances
-# TODO: mount acl
-
 { selfLib, ... }:
 
 {
