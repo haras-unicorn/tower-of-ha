@@ -194,9 +194,11 @@ From the human's read.
 - **Contract implementations.** Each service plugs into its contract from its
   `test.nix`, next to its own service tests. The part that plugs into the
   contract gets a file of its own.
-- **`users.nix` and `apps.nix`.** Once the shared helpers for users and apps are
-  good, what is left of these files is small enough to fold into the
-  `default.nix` of each service.
+- **Anatomy.** Bring the modules into the shape of the
+  [anatomy](./design.md#anatomy-of-services-and-programs): `src/nix/services/`
+  and `src/nix/programs/`, the files renamed and folded as listed there, and the
+  CLI parts as options instead of overlays. This replaces folding `users.nix`
+  and `apps.nix` into `default.nix`, since the anatomy keeps them as parts.
 - `src/nix/dev/docs.nix`: the `docs` package, and `dev docs` and
   `dev check-links` that build it, are not needed now, and the book may not stay
   in that form. They go; the pages in `docs/` stay.

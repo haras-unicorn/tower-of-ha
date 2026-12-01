@@ -20,7 +20,8 @@ flake-parts module.
   cluster and the capabilities services offer each other.
 - `src/nix/modules/`: one folder per service. `default.nix` is the module,
   `test.nix` its NixOS test, and other files are its assets (Nushell scripts,
-  for example).
+  for example). The design's anatomy of services and programs is the shape these
+  folders are moving to.
 - `src/nix/overlays/`: packages and package helpers under `pkgs.tohPackages`.
 - `src/nix/test/`: shared helpers and modules for the NixOS tests. Under
   `contracts/`, one contract test per capability; each implementation plugs

@@ -472,7 +472,9 @@ below follows them.
     `selfLib.cluster.serviceMachines config "patroni"`.
   - A NixOS option `toh.overlays` stays, because modules add CLI parts that
     depend on the machine config. It starts from the flake overlays and is
-    composed with the graph helpers of haraspkgs.
+    composed with the graph helpers of haraspkgs. Changed on 2026-12-01: those
+    CLI parts move to NixOS options, see the
+    [anatomy](#anatomy-of-services-and-programs).
 - The NixOS modules become `self.nixosModules` with `flake = true`, so a
   deployment can import them. `nixosModules.default` imports all of them.
 - Tests become `self.nixosTests` (containers). Unit tests become
@@ -507,6 +509,68 @@ A thin wrapper could later do the parts every ToH flake needs anyway, like
 filling in the cluster view. That comes later and is an extra. The tests build
 their clusters the same way a user would, so tests and real deployments cannot
 drift apart (invariant 6).
+
+### Anatomy of services and programs
+
+**Decided** on 2026-12-01. The code follows it in later chunks; until then the
+modules are still in `src/nix/modules/`.
+
+The NixOS modules of ToH are services and programs, one folder each, in
+`src/nix/services/<name>/` and `src/nix/programs/<name>/`. A folder is laid out
+the same way as every other folder of its kind, so the name of a file says what
+is in it.
+
+**A service** runs processes on the machines of the cluster. Every file of its
+folder has one of these names, which mean the same in every service:
+
+- `default.nix`: the service itself. Its `enable` and tunables, its user and
+  group, all of its processes (the workers of Synapse are Synapse, as the
+  daemons of Ceph are Ceph), its ports, its readiness target, what it declares
+  in `toh.meta`, and the capabilities it uses as an app.
+- `init.nix`: what sets the service up on top of its processes: the config files
+  it renders from secrets before it starts, the setup of the cluster once it
+  runs, and later its workflows.
+- `users.nix`: its users and their secrets, privileged ones included, like the
+  admins of LLDAP and Ceph or the root of OpenBao, and the commands of the CLI
+  that act as them.
+- `apps.nix`: what the apps of the capability it provides get, like a database
+  user, a bucket, a mount or a lease.
+- `contract.nix`: how it plugs into the contract test of its capability.
+- `test.nix`: its own tests.
+
+A part gets a file of its own when it has options or a script of its own, and
+not because `default.nix` gets long; otherwise it stays in `default.nix`. A
+script sits next to the part that runs it. A process that can run on machines
+without the service and only uses its capability, like the Forgejo Actions
+runner or the bridge from Alertmanager to the chat, is a service of its own.
+
+For the files of today that means:
+
+- `forgejo/config.nix` and `synapse/config.nix` go into `init.nix`.
+- `cephfs/admin.nix` and `lldap/admin.nix` go into `users.nix`, and so do
+  `openbao/secrets.nix` and `openbao/token.nix`, which work for the root user.
+- `cephfs/mounts.nix` and `etcd/lease.nix` become `apps.nix`.
+- `synapse/worker.nix` goes into `default.nix`.
+- `forgejo/runner.nix` and `alertmanager/matrix.nix` become services of their
+  own.
+- What plugs into a contract leaves `test.nix` for `contract.nix`.
+
+**A program** is something a machine or a person runs that is no process of the
+cluster: the builder of the CA bundle (`pki`), the CLI (`cli`) and the backups
+(`backup`). Its folder has:
+
+- `default.nix`: its options and its package.
+- `script.nu`: its script. A program has one; the CLI already joins its commands
+  into one script.
+- `test.nix`: its tests.
+
+**CLI parts come from options.** Services add commands to the CLI, like the
+users commands of Patroni, Valkey, Garage and Maddy. Today they add them through
+the NixOS option `toh.overlays`, so that the CLI ends up in `pkgs`, but an
+overlay that depends on the config of the machine leads the module system into
+infinite recursion. Instead, a service adds its part through an option of the
+CLI, the CLI builds its package in the config, and the package is reached
+through the config too.
 
 ### Secrets flow
 

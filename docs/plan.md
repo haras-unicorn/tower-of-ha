@@ -1066,6 +1066,10 @@ whether the passes before it changed anything. An entry leaves the to-do list
 once its pass is done. What is in `src/nix/lib` and `src/nix/meta` already stays
 as it is; the new helpers are added next to it.
 
+**Decided** on 2026-12-01: the modules take the shape of the
+[anatomy](./design.md#anatomy-of-services-and-programs) of the design. Its moves
+go into the pass their cost fits, like every other finding.
+
 1. **Review (M).** The human reads all the code and writes down what is weird or
    wrong, under step 9 in the [to-do list](./todo.md); the agent's own read of
    2026-11-30 is there already. Entries already in the list that fit move there
