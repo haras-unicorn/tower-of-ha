@@ -69,24 +69,25 @@
             }
           );
 
-          systemd.services.forgejo-apps = lib.mkIf (cfg.enable && clusterApps != [ ]) {
-            description = "Forgejo git users of the apps";
-            after = [ "forgejo.service" ];
-            requires = [ "forgejo.service" ];
-            wantedBy = [ "toh-git-online.target" ];
-            before = [ "toh-git-online.target" ];
-            unitConfig.StartLimitIntervalSec = 0;
-            environment.HOME = config.services.forgejo.stateDir;
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              User = owner;
-              Group = group;
-              Restart = "on-failure";
-              RestartSec = cfg.apps.retrySeconds;
-            };
-            script = lib.getExe script;
-          };
+          systemd.services.forgejo-apps = lib.mkIf (cfg.enable && clusterApps != [ ]) (
+            selfLib.systemd.dependsOn [ "forgejo.service" ]
+            // {
+              description = "Forgejo git users of the apps";
+              wantedBy = [ "toh-git-online.target" ];
+              before = [ "toh-git-online.target" ];
+              unitConfig.StartLimitIntervalSec = 0;
+              environment.HOME = config.services.forgejo.stateDir;
+              serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                User = owner;
+                Group = group;
+                Restart = "on-failure";
+                RestartSec = cfg.apps.retrySeconds;
+              };
+              script = lib.getExe script;
+            }
+          );
 
           toh.meta.sops.secrets = lib.mkMerge [
             (mergeByClusterApps (

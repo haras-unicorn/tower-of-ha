@@ -102,24 +102,12 @@
             clientPort
           ];
 
-          systemd.services.etcd.wantedBy = [
-            "toh-network-online.target"
-            "toh-time-synchronized.target"
-          ];
-          systemd.services.etcd.after = [
-            "toh-network-online.target"
-            "toh-time-synchronized.target"
-          ];
-          systemd.services.etcd.requires = [
+          systemd.services.etcd = selfLib.systemd.follows [
             "toh-network-online.target"
             "toh-time-synchronized.target"
           ];
 
-          systemd.targets.toh-config-online = {
-            wantedBy = [ "etcd.service" ];
-            bindsTo = [ "etcd.service" ];
-            after = [ "etcd.service" ];
-          };
+          systemd.targets.toh-config-online = selfLib.systemd.boundTo [ "etcd.service" ];
 
           environment.systemPackages = [
             etcdPackage

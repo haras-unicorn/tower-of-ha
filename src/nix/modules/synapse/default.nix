@@ -153,16 +153,9 @@
             # runs it and the others take over when that machine stops
             toh.leases.synapse.services = [ "matrix-synapse" ];
 
-            systemd.services.matrix-synapse = {
-              after = serviceDependencies;
-              requires = serviceDependencies;
-            };
+            systemd.services.matrix-synapse = selfLib.systemd.dependsOn serviceDependencies;
 
-            systemd.targets.toh-chat-online = {
-              wantedBy = [ "toh-lease-synapse.service" ];
-              after = [ "toh-lease-synapse.service" ];
-              requires = [ "toh-lease-synapse.service" ];
-            };
+            systemd.targets.toh-chat-online = selfLib.systemd.follows [ "toh-lease-synapse.service" ];
 
             networking.firewall.allowedTCPPorts = [
               cfg.port

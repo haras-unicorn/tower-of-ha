@@ -66,6 +66,9 @@
           "forgejo-config.service"
         ]
         ++ serviceTargets;
+        serviceOrdering = selfLib.systemd.dependsOn serviceDependencies // {
+          wantedBy = serviceTargets;
+        };
       in
       {
         options.toh.services = {
@@ -238,47 +241,17 @@
             };
           };
 
-          systemd.services.forgejo = lib.mkIf cfg.enable {
-            wantedBy = serviceTargets;
-            after = serviceDependencies;
-            requires = serviceDependencies;
-          };
+          systemd.services.forgejo = lib.mkIf cfg.enable serviceOrdering;
 
-          systemd.services.forgejo-runner = lib.mkIf cfg.runner.enable {
-            wantedBy = serviceTargets;
-            after = serviceDependencies;
-            requires = serviceDependencies;
-          };
+          systemd.services.forgejo-runner = lib.mkIf cfg.runner.enable serviceOrdering;
 
-          systemd.services.forgejo-runner-config = lib.mkIf cfg.runner.enable {
-            wantedBy = serviceTargets;
-            after = serviceDependencies;
-            requires = serviceDependencies;
-          };
+          systemd.services.forgejo-runner-config = lib.mkIf cfg.runner.enable serviceOrdering;
 
-          systemd.services.forgejo-auth = lib.mkIf cfg.init.enable {
-            wantedBy = serviceTargets;
-            after = serviceDependencies;
-            requires = serviceDependencies;
-          };
+          systemd.services.forgejo-auth = lib.mkIf cfg.init.enable serviceOrdering;
 
-          systemd.services.forgejo-actions = lib.mkIf cfg.init.enable {
-            wantedBy = serviceTargets;
-            after = serviceDependencies;
-            requires = serviceDependencies;
-          };
+          systemd.services.forgejo-actions = lib.mkIf cfg.init.enable serviceOrdering;
 
-          systemd.targets.toh-git-online = {
-            wantedBy = [
-              "forgejo-config.service"
-            ];
-            bindsTo = [
-              "forgejo-config.service"
-            ];
-            after = [
-              "forgejo-config.service"
-            ];
-          };
+          systemd.targets.toh-git-online = selfLib.systemd.boundTo [ "forgejo-config.service" ];
 
           toh.meta.sops.secrets = {
             "forgejo-secret-key" = {
@@ -375,10 +348,8 @@
             mode = "0750";
           };
 
-          systemd.services.forgejo-db-migrate = {
+          systemd.services.forgejo-db-migrate = selfLib.systemd.dependsOn [ "forgejo-config.service" ] // {
             description = "Forgejo database migration";
-            after = [ "forgejo-config.service" ];
-            requires = [ "forgejo-config.service" ];
             path = [ forgejoCfg.package ];
             script = ''forgejo migrate --config "${configFile}"'';
             serviceConfig = {

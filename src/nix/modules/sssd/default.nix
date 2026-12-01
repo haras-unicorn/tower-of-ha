@@ -46,12 +46,10 @@
         };
 
         config = lib.mkIf cfg.enable {
-          systemd.services.sssd-environment = {
+          systemd.services.sssd-environment = selfLib.systemd.dependsOn [ "toh-ldap-online.target" ] // {
             description = "SSSD LDAP bind password environment file";
             wantedBy = [ "sssd.service" ];
             before = [ "sssd.service" ];
-            requires = [ "toh-ldap-online.target" ];
-            after = [ "toh-ldap-online.target" ];
             unitConfig.ConditionPathExists = ldapConfig.users.${name}.password;
             serviceConfig = {
               Type = "oneshot";
@@ -132,11 +130,7 @@
             environmentFile = "/run/sssd-environment";
           };
 
-          systemd.services.sssd = {
-            wantedBy = [ "toh-ldap-online.target" ];
-            requires = [ "toh-ldap-online.target" ];
-            after = [ "toh-ldap-online.target" ];
-          };
+          systemd.services.sssd = selfLib.systemd.follows [ "toh-ldap-online.target" ];
 
           toh.meta.ldap.apps.${name} = {
             user = "root";

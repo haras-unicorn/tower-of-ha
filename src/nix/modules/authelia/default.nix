@@ -242,25 +242,13 @@
                 User = lib.mkForce owner;
                 Group = lib.mkForce group;
               };
-              wantedBy = [
-                "toh-database-online.target"
-                "toh-ldap-online.target"
-              ];
-              requires = [
-                "toh-database-online.target"
-                "toh-ldap-online.target"
-              ];
-              after = [
-                "toh-database-online.target"
-                "toh-ldap-online.target"
-              ];
-            };
+            }
+            // selfLib.systemd.follows [
+              "toh-database-online.target"
+              "toh-ldap-online.target"
+            ];
 
-            systemd.targets.toh-oidc-online = {
-              wantedBy = [ "authelia-authelia.service" ];
-              bindsTo = [ "authelia-authelia.service" ];
-              after = [ "authelia-authelia.service" ];
-            };
+            systemd.targets.toh-oidc-online = selfLib.systemd.boundTo [ "authelia-authelia.service" ];
 
             networking.firewall.allowedTCPPorts = [ port ];
 

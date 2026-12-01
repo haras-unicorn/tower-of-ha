@@ -117,10 +117,7 @@
               RUST_LOG = "warn";
             };
 
-            systemd.services.lldap = {
-              wantedBy = [ "toh-database-online.target" ];
-              requires = [ "toh-database-online.target" ];
-              after = [ "toh-database-online.target" ];
+            systemd.services.lldap = selfLib.systemd.follows [ "toh-database-online.target" ] // {
               unitConfig.StartLimitIntervalSec = 0;
               serviceConfig = {
                 DynamicUser = lib.mkForce false;
@@ -131,11 +128,7 @@
               };
             };
 
-            systemd.targets.toh-ldap-online = {
-              wantedBy = [ "lldap.service" ];
-              bindsTo = [ "lldap.service" ];
-              after = [ "lldap.service" ];
-            };
+            systemd.targets.toh-ldap-online = selfLib.systemd.boundTo [ "lldap.service" ];
 
             networking.firewall.allowedTCPPorts = [
               httpPort

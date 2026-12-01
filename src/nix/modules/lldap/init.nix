@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-lldap-init = {
     flake = true;
@@ -201,11 +203,8 @@
         };
 
         config = lib.mkIf cfg.init.enable {
-          systemd.services.lldap-initialization = {
+          systemd.services.lldap-initialization = selfLib.systemd.follows [ "lldap.service" ] // {
             description = "LLDAP initialization";
-            wantedBy = [ "lldap.service" ];
-            requires = [ "lldap.service" ];
-            after = [ "lldap.service" ];
             path = [
               pkgs.bash
               pkgs.curl
@@ -235,11 +234,7 @@
             };
           };
 
-          systemd.targets.toh-ldap-online = {
-            wantedBy = [ "lldap-initialization.service" ];
-            bindsTo = [ "lldap-initialization.service" ];
-            after = [ "lldap-initialization.service" ];
-          };
+          systemd.targets.toh-ldap-online = selfLib.systemd.boundTo [ "lldap-initialization.service" ];
         };
       };
   };

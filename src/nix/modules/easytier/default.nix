@@ -113,35 +113,22 @@
             group = group;
           };
 
-          systemd.services.${service} = {
-            wantedBy = [
+          systemd.services.${service} =
+            selfLib.systemd.follows [
               "network-online.target"
               "nss-lookup.target"
               "toh-time-synchronized.target"
-            ];
-            after = [
-              "network-online.target"
-              "nss-lookup.target"
-              "toh-time-synchronized.target"
-            ];
-            requires = [
-              "network-online.target"
-              "nss-lookup.target"
-              "toh-time-synchronized.target"
-            ];
-            serviceConfig = {
-              User = user;
-              Group = group;
-              CapabilityBoundingSet = "CAP_NET_ADMIN";
-              AmbientCapabilities = "CAP_NET_ADMIN";
+            ]
+            // {
+              serviceConfig = {
+                User = user;
+                Group = group;
+                CapabilityBoundingSet = "CAP_NET_ADMIN";
+                AmbientCapabilities = "CAP_NET_ADMIN";
+              };
             };
-          };
 
-          systemd.targets.toh-network-online = {
-            bindsTo = [ "${service}.service" ];
-            wantedBy = [ "${service}.service" ];
-            after = [ "${service}.service" ];
-          };
+          systemd.targets.toh-network-online = selfLib.systemd.boundTo [ "${service}.service" ];
 
           networking.firewall.allowedUDPPorts = lib.mkIf hasDomain [
             port

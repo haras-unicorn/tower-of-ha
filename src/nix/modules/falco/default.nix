@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, selfLib, ... }:
 
 {
   self.nixosModules.services-falco = {
@@ -102,11 +102,7 @@
             };
           };
 
-          systemd.services.falco = {
-            wantedBy = [ "toh-network-online.target" ];
-            after = [ "toh-network-online.target" ];
-            requires = [ "toh-network-online.target" ];
-          };
+          systemd.services.falco = selfLib.systemd.follows [ "toh-network-online.target" ];
 
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 

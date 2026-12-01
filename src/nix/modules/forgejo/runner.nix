@@ -116,10 +116,8 @@
             };
           };
 
-          systemd.services.forgejo-runner = {
+          systemd.services.forgejo-runner = selfLib.systemd.dependsOn [ "forgejo-runner-config.service" ] // {
             description = "Forgejo Actions Runner";
-            after = [ "forgejo-runner-config.service" ];
-            requires = [ "forgejo-runner-config.service" ];
             path = cfg.hostPackages;
             environment = {
               HOME = stateDir;
@@ -140,20 +138,10 @@
             };
           };
 
-          systemd.targets.toh-git-online = {
-            wantedBy = [
-              "forgejo-runner-config.service"
-              "forgejo-runner.service"
-            ];
-            bindsTo = [
-              "forgejo-runner-config.service"
-              "forgejo-runner.service"
-            ];
-            after = [
-              "forgejo-runner-config.service"
-              "forgejo-runner.service"
-            ];
-          };
+          systemd.targets.toh-git-online = selfLib.systemd.boundTo [
+            "forgejo-runner-config.service"
+            "forgejo-runner.service"
+          ];
 
           toh.meta.sops.secrets."forgejo-runner-secret" = {
             inherit owner group;

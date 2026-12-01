@@ -99,11 +99,7 @@
               };
             };
 
-            systemd.services.alertmanager = {
-              wantedBy = [ "toh-network-online.target" ];
-              after = [ "toh-network-online.target" ];
-              requires = [ "toh-network-online.target" ];
-            };
+            systemd.services.alertmanager = selfLib.systemd.follows [ "toh-network-online.target" ];
 
             networking.firewall = {
               allowedTCPPorts = [

@@ -60,39 +60,40 @@
                   (getPort config.services.minio.consoleAddress)
                 ];
 
-                systemd.services.minio-bucket-init = lib.mkIf (testConfig.toh.test.s3.buckets != [ ]) {
-                  description = "Initialize MinIO buckets";
-                  after = [ "minio.service" ];
-                  requires = [ "minio.service" ];
-                  wantedBy = [ "multi-user.target" ];
-                  serviceConfig = {
-                    Type = "oneshot";
-                  };
-                  environment = {
-                    MC_HOST_local =
-                      "http://${testConfig.toh.test.s3.accessKey}"
-                      + ":${testConfig.toh.test.s3.secretKey}"
-                      + "@localhost"
-                      + ":${builtins.toString (getPort config.services.minio.listenAddress)}";
-                  };
-                  path = [ pkgs.minio-client ];
-                  script = ''
-                    for i in {1..30}; do
-                      if mc ls local 2>/dev/null; then
-                        break
-                      fi
-                      echo "Waiting for MinIO to be ready..."
-                      sleep 1
-                    done
+                systemd.services.minio-bucket-init = lib.mkIf (testConfig.toh.test.s3.buckets != [ ]) (
+                  selfLib.systemd.dependsOn [ "minio.service" ]
+                  // {
+                    description = "Initialize MinIO buckets";
+                    wantedBy = [ "multi-user.target" ];
+                    serviceConfig = {
+                      Type = "oneshot";
+                    };
+                    environment = {
+                      MC_HOST_local =
+                        "http://${testConfig.toh.test.s3.accessKey}"
+                        + ":${testConfig.toh.test.s3.secretKey}"
+                        + "@localhost"
+                        + ":${builtins.toString (getPort config.services.minio.listenAddress)}";
+                    };
+                    path = [ pkgs.minio-client ];
+                    script = ''
+                      for i in {1..30}; do
+                        if mc ls local 2>/dev/null; then
+                          break
+                        fi
+                        echo "Waiting for MinIO to be ready..."
+                        sleep 1
+                      done
 
-                    ${lib.concatMapStrings (bucket: ''
-                      echo "Creating bucket: ${bucket}"
-                      mc mb --ignore-existing local/${bucket}
-                    '') testConfig.toh.test.s3.buckets}
+                      ${lib.concatMapStrings (bucket: ''
+                        echo "Creating bucket: ${bucket}"
+                        mc mb --ignore-existing local/${bucket}
+                      '') testConfig.toh.test.s3.buckets}
 
-                    echo "Bucket initialization complete"
-                  '';
-                };
+                      echo "Bucket initialization complete"
+                    '';
+                  }
+                );
 
                 systemd.targets.toh-test-s3-online = {
                   description = "ToH test S3 initialized";

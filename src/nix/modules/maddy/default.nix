@@ -294,29 +294,13 @@
               '';
             };
 
-            systemd.services.maddy = {
-              wantedBy = [
-                "toh-database-online.target"
-                "toh-ldap-online.target"
-                "toh-s3-online.target"
-              ];
-              requires = [
-                "toh-database-online.target"
-                "toh-ldap-online.target"
-                "toh-s3-online.target"
-              ];
-              after = [
-                "toh-database-online.target"
-                "toh-ldap-online.target"
-                "toh-s3-online.target"
-              ];
-            };
+            systemd.services.maddy = selfLib.systemd.follows [
+              "toh-database-online.target"
+              "toh-ldap-online.target"
+              "toh-s3-online.target"
+            ];
 
-            systemd.targets.toh-email-online = {
-              wantedBy = [ "maddy.service" ];
-              bindsTo = [ "maddy.service" ];
-              after = [ "maddy.service" ];
-            };
+            systemd.targets.toh-email-online = selfLib.systemd.boundTo [ "maddy.service" ];
 
             networking.firewall.allowedTCPPorts = [
               smtpPort
@@ -369,11 +353,8 @@
             # NOTE: services.maddy.ensureAccounts exits 0 when the database
             # refuses it, so it gives up for good when it starts before the
             # database user of maddy is ready
-            systemd.services.maddy-accounts = {
+            systemd.services.maddy-accounts = selfLib.systemd.boundTo [ "maddy.service" ] // {
               description = "Maddy IMAP accounts";
-              wantedBy = [ "maddy.service" ];
-              after = [ "maddy.service" ];
-              bindsTo = [ "maddy.service" ];
               unitConfig.StartLimitIntervalSec = 0;
               serviceConfig = {
                 Type = "oneshot";

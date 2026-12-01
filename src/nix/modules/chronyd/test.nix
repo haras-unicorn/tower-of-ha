@@ -4,11 +4,8 @@ let
   machine = {
     toh.services.chronyd.enable = true;
 
-    systemd.services.time-dependant = {
+    systemd.services.time-dependant = selfLib.systemd.follows [ "toh-time-synchronized.target" ] // {
       description = "Service dependant on time synchronization";
-      wantedBy = [ "toh-time-synchronized.target" ];
-      requires = [ "toh-time-synchronized.target" ];
-      after = [ "toh-time-synchronized.target" ];
       script = ''
         while true; do
           sleep 10

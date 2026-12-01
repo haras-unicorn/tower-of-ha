@@ -83,21 +83,22 @@
             synapse.services = [ "synapse-apps" ];
           };
 
-          systemd.services.synapse-apps = lib.mkIf runsApps {
-            description = "Synapse chat users and rooms of the apps";
-            after = [ "matrix-synapse.service" ];
-            requires = [ "matrix-synapse.service" ];
-            unitConfig.StartLimitIntervalSec = 0;
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              User = owner;
-              Group = group;
-              Restart = "on-failure";
-              RestartSec = cfg.apps.retrySeconds;
-            };
-            script = lib.getExe script;
-          };
+          systemd.services.synapse-apps = lib.mkIf runsApps (
+            selfLib.systemd.dependsOn [ "matrix-synapse.service" ]
+            // {
+              description = "Synapse chat users and rooms of the apps";
+              unitConfig.StartLimitIntervalSec = 0;
+              serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                User = owner;
+                Group = group;
+                Restart = "on-failure";
+                RestartSec = cfg.apps.retrySeconds;
+              };
+              script = lib.getExe script;
+            }
+          );
 
           toh.meta.sops.secrets = lib.mkMerge [
             (mergeByClusterApps (

@@ -75,10 +75,7 @@
             "-config"
             "${storageSettingsPath}"
           ];
-          systemd.services.openbao = {
-            wantedBy = [ "toh-database-online.target" ];
-            requires = [ "toh-database-online.target" ];
-            after = [ "toh-database-online.target" ];
+          systemd.services.openbao = selfLib.systemd.follows [ "toh-database-online.target" ] // {
             path = [ pkgs.tohPackages.mustacheRenderer ];
             preStart = lib.getExe (
               pkgs.tohPackages.writeNushellApplication {

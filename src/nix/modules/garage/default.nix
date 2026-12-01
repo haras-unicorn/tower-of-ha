@@ -175,25 +175,13 @@
                 User = lib.mkForce owner;
                 Group = lib.mkForce group;
               };
-              wantedBy = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-              ];
-              after = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-              ];
-              requires = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-              ];
-            };
+            }
+            // selfLib.systemd.follows [
+              "toh-network-online.target"
+              "toh-time-synchronized.target"
+            ];
 
-            systemd.targets.toh-s3-online = {
-              wantedBy = [ "garage.service" ];
-              bindsTo = [ "garage.service" ];
-              after = [ "garage.service" ];
-            };
+            systemd.targets.toh-s3-online = selfLib.systemd.boundTo [ "garage.service" ];
 
             programs.rust-motd.settings.service_status.Garage = "garage";
 

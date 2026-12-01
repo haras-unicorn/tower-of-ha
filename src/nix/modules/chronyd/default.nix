@@ -1,6 +1,8 @@
 # NOTE: do not enable NTS because time can be so far off sometimes
 # that it registers certs as invalid
 
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-chronyd = {
     flake = true;
@@ -65,17 +67,14 @@
 
           networking.firewall.allowedUDPPorts = lib.mkIf cfg.serve [ ntpPort ];
 
-          systemd.services.chronyd.after = [ "network-online.target" ];
-          systemd.services.chronyd.requires = [ "network-online.target" ];
-          systemd.services.chronyd.serviceConfig = {
-            Restart = lib.mkForce "always";
+          systemd.services.chronyd = selfLib.systemd.dependsOn [ "network-online.target" ] // {
+            serviceConfig = {
+              Restart = lib.mkForce "always";
+            };
           };
 
-          systemd.services.chronyd-sync-wait = {
+          systemd.services.chronyd-sync-wait = selfLib.systemd.boundTo [ "chronyd.service" ] // {
             description = "Wait for synchronization from chrony";
-            after = [ "chronyd.service" ];
-            bindsTo = [ "chronyd.service" ];
-            wantedBy = [ "chronyd.service" ];
             path = [ pkgs.chrony ];
             script = ''
               until chronyc waitsync 1 ${maxCorrection}; do

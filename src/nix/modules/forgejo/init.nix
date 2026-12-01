@@ -96,9 +96,7 @@
             };
           };
 
-          systemd.services.forgejo-actions = {
-            after = [ "forgejo.service" ];
-            requires = [ "forgejo.service" ];
+          systemd.services.forgejo-actions = selfLib.systemd.dependsOn [ "forgejo.service" ] // {
             path = [ pkgs.tohPackages.forgejo-actions ];
             script = "forgejo-actions";
             serviceConfig = {
@@ -111,20 +109,10 @@
             };
           };
 
-          systemd.targets.toh-git-online = {
-            wantedBy = [
-              "forgejo-auth.service"
-              "forgejo-actions.service"
-            ];
-            bindsTo = [
-              "forgejo-auth.service"
-              "forgejo-actions.service"
-            ];
-            after = [
-              "forgejo-auth.service"
-              "forgejo-actions.service"
-            ];
-          };
+          systemd.targets.toh-git-online = selfLib.systemd.boundTo [
+            "forgejo-auth.service"
+            "forgejo-actions.service"
+          ];
 
           toh.meta.sops.secrets = lib.mkMerge (
             builtins.map (machine: {

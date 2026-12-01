@@ -189,27 +189,13 @@
               patroniPort
             ];
 
-            systemd.services.patroni.wantedBy = [
-              "toh-config-online.target"
-              "toh-network-online.target"
-              "toh-time-synchronized.target"
-            ];
-            systemd.services.patroni.after = [
-              "toh-config-online.target"
-              "toh-network-online.target"
-              "toh-time-synchronized.target"
-            ];
-            systemd.services.patroni.requires = [
+            systemd.services.patroni = selfLib.systemd.follows [
               "toh-config-online.target"
               "toh-network-online.target"
               "toh-time-synchronized.target"
             ];
 
-            systemd.targets.toh-database-online = {
-              wantedBy = [ "patroni.service" ];
-              bindsTo = [ "patroni.service" ];
-              after = [ "patroni.service" ];
-            };
+            systemd.targets.toh-database-online = selfLib.systemd.boundTo [ "patroni.service" ];
 
             programs.rust-motd.settings.service_status.Patroni = "patroni";
 

@@ -220,87 +220,59 @@
               };
             };
 
-            systemd.services.redis-valkey.serviceConfig.ExecStartPre = lib.mkAfter [
-              "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary server"
+            systemd.services.redis-valkey =
+              selfLib.systemd.follows [
+                "toh-network-online.target"
+                "toh-time-synchronized.target"
+              ]
+              // {
+                serviceConfig.ExecStartPre = lib.mkAfter [
+                  "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary server"
+                ];
+              };
+
+            systemd.services.redis-valkey-sentinel =
+              selfLib.systemd.follows [
+                "toh-network-online.target"
+                "toh-time-synchronized.target"
+                "redis-valkey.service"
+              ]
+              // {
+                serviceConfig.ExecStartPre = lib.mkMerge [
+                  # NOTE: the redis module points the monitor of the saved config
+                  # back at the bootstrap primary before every start, so the view
+                  # the sentinel saved is kept before that
+                  (lib.mkBefore [
+                    "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary remember"
+                  ])
+                  # NOTE: sentinels ask each other whether the primary is down, and
+                  # the default user of the ACL may only ping, so without a user of
+                  # their own they never agree and never fail over; the redis
+                  # module has no option for that user, so this adds it to the
+                  # runtime config the way the module adds the password of the
+                  # primary, in shell for the same reason as the module,
+                  # replace-secret; the module has no option for the failover
+                  # timeout either, so it goes in here too
+                  (lib.mkAfter [
+                    (
+                      "+"
+                      + pkgs.writeShellScript "redis-valkey-sentinel-user" ''
+                        conf=/run/redis-valkey-sentinel/nixos.conf
+                        echo "sentinel failover-timeout ${bootstrapPrimaryName} ${builtins.toString cfg.sentinel.failoverTimeout}" >> "$conf"
+                        echo "sentinel sentinel-user ${selfLib.valkey.users.sentinel}" >> "$conf"
+                        echo "sentinel sentinel-pass @SENTINEL_PASS@" >> "$conf"
+                        ${lib.getExe pkgs.replace-secret} '@SENTINEL_PASS@' ${lib.escapeShellArg sentinel.password} "$conf"
+                      ''
+                    )
+                    "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary sentinel"
+                  ])
+                ];
+              };
+
+            systemd.targets.toh-kv-online = selfLib.systemd.boundTo [
+              "redis-valkey.service"
+              "redis-valkey-sentinel.service"
             ];
-
-            systemd.services.redis-valkey = {
-              wantedBy = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-              ];
-              after = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-              ];
-              requires = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-              ];
-            };
-
-            systemd.services.redis-valkey-sentinel.serviceConfig.ExecStartPre = lib.mkMerge [
-              # NOTE: the redis module points the monitor of the saved config
-              # back at the bootstrap primary before every start, so the view
-              # the sentinel saved is kept before that
-              (lib.mkBefore [
-                "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary remember"
-              ])
-              # NOTE: sentinels ask each other whether the primary is down, and
-              # the default user of the ACL may only ping, so without a user of
-              # their own they never agree and never fail over; the redis
-              # module has no option for that user, so this adds it to the
-              # runtime config the way the module adds the password of the
-              # primary, in shell for the same reason as the module,
-              # replace-secret; the module has no option for the failover
-              # timeout either, so it goes in here too
-              (lib.mkAfter [
-                (
-                  "+"
-                  + pkgs.writeShellScript "redis-valkey-sentinel-user" ''
-                    conf=/run/redis-valkey-sentinel/nixos.conf
-                    echo "sentinel failover-timeout ${bootstrapPrimaryName} ${builtins.toString cfg.sentinel.failoverTimeout}" >> "$conf"
-                    echo "sentinel sentinel-user ${selfLib.valkey.users.sentinel}" >> "$conf"
-                    echo "sentinel sentinel-pass @SENTINEL_PASS@" >> "$conf"
-                    ${lib.getExe pkgs.replace-secret} '@SENTINEL_PASS@' ${lib.escapeShellArg sentinel.password} "$conf"
-                  ''
-                )
-                "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary sentinel"
-              ])
-            ];
-
-            systemd.services.redis-valkey-sentinel = {
-              wantedBy = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-                "redis-valkey.service"
-              ];
-              after = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-                "redis-valkey.service"
-              ];
-              requires = [
-                "toh-network-online.target"
-                "toh-time-synchronized.target"
-                "redis-valkey.service"
-              ];
-            };
-
-            systemd.targets.toh-kv-online = {
-              wantedBy = [
-                "redis-valkey.service"
-                "redis-valkey-sentinel.service"
-              ];
-              bindsTo = [
-                "redis-valkey.service"
-                "redis-valkey-sentinel.service"
-              ];
-              after = [
-                "redis-valkey.service"
-                "redis-valkey-sentinel.service"
-              ];
-            };
 
             programs.rust-motd.settings.service_status.Valkey = "redis-valkey";
 

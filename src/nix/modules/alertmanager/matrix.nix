@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-alertmanager-matrix = {
     flake = true;
@@ -129,11 +131,8 @@
             inherit (cfg) invite;
           };
 
-          systemd.services.${name} = {
+          systemd.services.${name} = selfLib.systemd.follows [ "toh-network-online.target" ] // {
             description = "Bridge from Alertmanager to the chat";
-            wantedBy = [ "toh-network-online.target" ];
-            after = [ "toh-network-online.target" ];
-            requires = [ "toh-network-online.target" ];
             unitConfig.StartLimitIntervalSec = 0;
             serviceConfig = {
               User = name;

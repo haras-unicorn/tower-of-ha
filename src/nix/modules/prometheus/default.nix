@@ -98,11 +98,7 @@
           };
         };
 
-        networkDependencies = {
-          wantedBy = [ "toh-network-online.target" ];
-          after = [ "toh-network-online.target" ];
-          requires = [ "toh-network-online.target" ];
-        };
+        networkDependencies = selfLib.systemd.follows [ "toh-network-online.target" ];
       in
       {
         options.toh.services.prometheus = {

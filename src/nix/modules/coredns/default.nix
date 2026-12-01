@@ -166,10 +166,7 @@
             };
             users.groups.${relaysUser} = { };
 
-            systemd.services.coredns = {
-              requires = [ "coredns-relays.service" ];
-              after = [ "coredns-relays.service" ];
-            };
+            systemd.services.coredns = selfLib.systemd.dependsOn [ "coredns-relays.service" ];
 
             services.coredns = {
               enable = true;

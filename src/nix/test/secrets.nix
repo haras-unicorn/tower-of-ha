@@ -208,32 +208,24 @@
               mode = "0400";
             };
 
-            systemd.services.sops-install-secrets = lib.mkIf config.toh.services.openbao.secrets.enable {
-              requires = [ "openbao-age-key-fetch.service" ];
-              after = [ "openbao-age-key-fetch.service" ];
-            };
+            systemd.services.sops-install-secrets = lib.mkIf config.toh.services.openbao.secrets.enable (
+              selfLib.systemd.dependsOn [ "openbao-age-key-fetch.service" ]
+            );
 
             systemd.services.openbao-age-key-shred = lib.mkIf config.toh.services.openbao.secrets.enable {
               wantedBy = [ "sops-install-secrets.service" ];
               after = [ "sops-install-secrets.service" ];
             };
 
-            systemd.services.build-ca-bundle-and-p11-kit-trust = lib.mkIf config.toh.pki.installCa {
-              requires = [ "sops-install-secrets.service" ];
-              after = [ "sops-install-secrets.service" ];
-            };
+            systemd.services.build-ca-bundle-and-p11-kit-trust = lib.mkIf config.toh.pki.installCa (
+              selfLib.systemd.dependsOn [ "sops-install-secrets.service" ]
+            );
 
             systemd.targets.toh-secrets-initialized = lib.mkMerge [
-              {
-                wantedBy = [ "sops-install-secrets.service" ];
-                bindsTo = [ "sops-install-secrets.service" ];
-                after = [ "sops-install-secrets.service" ];
-              }
-              (lib.mkIf config.toh.pki.installCa {
-                wantedBy = [ "build-ca-bundle-and-p11-kit-trust.service" ];
-                bindsTo = [ "build-ca-bundle-and-p11-kit-trust.service" ];
-                after = [ "build-ca-bundle-and-p11-kit-trust.service" ];
-              })
+              (selfLib.systemd.boundTo [ "sops-install-secrets.service" ])
+              (lib.mkIf config.toh.pki.installCa (
+                selfLib.systemd.boundTo [ "build-ca-bundle-and-p11-kit-trust.service" ]
+              ))
               (lib.mkIf config.toh.services.openbao.secrets.enable {
                 wantedBy = [
                   "openbao-age-key-fetch.service"

@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-node-exporter = {
     flake = true;
@@ -53,11 +55,7 @@
             enabledCollectors = [ "systemd" ];
           };
 
-          systemd.services.prometheus-node-exporter = {
-            wantedBy = [ "toh-network-online.target" ];
-            after = [ "toh-network-online.target" ];
-            requires = [ "toh-network-online.target" ];
-          };
+          systemd.services.prometheus-node-exporter = selfLib.systemd.follows [ "toh-network-online.target" ];
 
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
