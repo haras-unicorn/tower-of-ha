@@ -472,8 +472,9 @@ below follows them.
     `selfLib.cluster.serviceMachines config "patroni"`.
   - A NixOS option `toh.overlays` stays, because modules add CLI parts that
     depend on the machine config. It starts from the flake overlays and is
-    composed with the graph helpers of haraspkgs. Changed on 2026-12-01: those
-    CLI parts move to NixOS options, see the
+    composed with the graph helpers of haraspkgs. Changed on 2026-12-01:
+    `toh.overlays` goes away, and what modules build from the config of a
+    machine comes from NixOS options, see the
     [anatomy](#anatomy-of-services-and-programs).
 - The NixOS modules become `self.nixosModules` with `flake = true`, so a
   deployment can import them. `nixosModules.default` imports all of them.
@@ -539,10 +540,12 @@ folder has one of these names, which mean the same in every service:
 - `test.nix`: its own tests.
 
 A part gets a file of its own when it has options or a script of its own, and
-not because `default.nix` gets long; otherwise it stays in `default.nix`. A
-script sits next to the part that runs it. A process that can run on machines
-without the service and only uses its capability, like the Forgejo Actions
-runner or the bridge from Alertmanager to the chat, is a service of its own.
+not because `default.nix` gets long; otherwise it stays in `default.nix`. The
+script of a part has its name, like `init.nu` for `init.nix` and `default.nu`
+for `default.nix`, and a part that needs several commands puts them all into
+that one script. A process that can run on machines without the service and only
+uses its capability, like the Forgejo Actions runner or the bridge from
+Alertmanager to the chat, is a service of its own.
 
 For the files of today that means:
 
@@ -551,26 +554,31 @@ For the files of today that means:
   `openbao/secrets.nix` and `openbao/token.nix`, which work for the root user.
 - `cephfs/mounts.nix` and `etcd/lease.nix` become `apps.nix`.
 - `synapse/worker.nix` goes into `default.nix`.
+- The scripts are joined per part, like `forgejo/auth.nu` and `actions.nu` into
+  `init.nu`, and renamed, like `valkey/primary.nu` to `default.nu`.
 - `forgejo/runner.nix` and `alertmanager/matrix.nix` become services of their
   own.
 - What plugs into a contract leaves `test.nix` for `contract.nix`.
 
 **A program** is something a machine or a person runs that is no process of the
-cluster: the builder of the CA bundle (`pki`), the CLI (`cli`) and the backups
-(`backup`). Its folder has:
+cluster, like the builder of the CA bundle (`pki`) and the CLI (`cli`). The
+backups are commands of the CLI, so `backup` folds into `cli`. Its folder has:
 
 - `default.nix`: its options and its package.
 - `script.nu`: its script. A program has one; the CLI already joins its commands
   into one script.
 - `test.nix`: its tests.
 
-**CLI parts come from options.** Services add commands to the CLI, like the
-users commands of Patroni, Valkey, Garage and Maddy. Today they add them through
-the NixOS option `toh.overlays`, so that the CLI ends up in `pkgs`, but an
-overlay that depends on the config of the machine leads the module system into
-infinite recursion. Instead, a service adds its part through an option of the
-CLI, the CLI builds its package in the config, and the package is reached
-through the config too.
+**Packages of the config come from options, not overlays.** An overlay suits a
+general package, because a user can change every package through the config of
+`pkgs`. What modules build from the config of a machine is no general package,
+only scripts that make ToH work, like the CLI, the users commands that services
+add to it, or `valkey-primary`. Today they come through the NixOS option
+`toh.overlays`, which is hard to manage, and an overlay that depends on the
+config of the machine leads the module system into infinite recursion. So
+`toh.overlays` goes away: a module builds such a package in the config and
+reaches it through the config, and a service adds its part to the CLI through an
+option of the CLI.
 
 ### Secrets flow
 

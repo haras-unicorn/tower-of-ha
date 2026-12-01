@@ -196,9 +196,11 @@ From the human's read.
   contract gets a file of its own.
 - **Anatomy.** Bring the modules into the shape of the
   [anatomy](./design.md#anatomy-of-services-and-programs): `src/nix/services/`
-  and `src/nix/programs/`, the files renamed and folded as listed there, and the
-  CLI parts as options instead of overlays. This replaces folding `users.nix`
-  and `apps.nix` into `default.nix`, since the anatomy keeps them as parts.
+  and `src/nix/programs/`, the files and scripts renamed and folded as listed
+  there, and the packages built from the config of a machine (the CLI and its
+  parts, `valkey-primary`) as options, with `toh.overlays` gone. This replaces
+  folding `users.nix` and `apps.nix` into `default.nix`, since the anatomy keeps
+  them as parts.
 - `src/nix/dev/docs.nix`: the `docs` package, and `dev docs` and
   `dev check-links` that build it, are not needed now, and the book may not stay
   in that form. They go; the pages in `docs/` stay.
@@ -228,6 +230,12 @@ From the human's read.
   nothing clears, also not `start()`. A revive could then get the pid of the
   killed init at once, and every command after it would fail. If so, clear both
   fields in `fault_kill` as well.
+
+## Step 10: CLI
+
+- `src/nix/modules/backup/`: the backup and restore commands are unfinished and
+  have no test; their `NOTE` says to ignore them. They are commands of the CLI,
+  so they fold into it and get written for real in step 10.2.
 
 ## Step 11: ACL
 
