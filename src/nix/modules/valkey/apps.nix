@@ -12,32 +12,19 @@
       let
         cfg = config.toh.services.valkey;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "valkey";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-              kvUser = config.toh.services.valkey.users.${name};
-            }
-          ) (lib.attrsToList apps);
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.kv.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        machineApps = appAttrsToList config.toh.meta.kv.apps;
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "valkey";
+            capability = "kv";
+            extend =
+              { name, ... }:
+              {
+                kvUser = cfg.users.${name};
+              };
+          })
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
       in
       {
         toh.meta.kv.instances = mergeByMachineApps (

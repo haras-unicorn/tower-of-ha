@@ -13,32 +13,19 @@
       let
         cfg = config.toh.services.patroni;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "patroni";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-              userSecrets = config.toh.services.patroni.users.${name};
-            }
-          ) (lib.attrsToList apps);
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.database.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        machineApps = appAttrsToList config.toh.meta.database.apps;
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "patroni";
+            capability = "database";
+            extend =
+              { name, ... }:
+              {
+                userSecrets = cfg.users.${name};
+              };
+          })
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
 
         appUser =
           secretsFlag:

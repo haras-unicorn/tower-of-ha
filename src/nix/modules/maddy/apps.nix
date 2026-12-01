@@ -5,28 +5,22 @@
     flake = true;
     value =
       {
-        lib,
         config,
         ...
       }:
       let
-        anyMachines = selfLib.cluster.anyServiceMachines config "maddy";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-              ldapUser = config.toh.meta.ldap.users.${name};
-            }
-          ) (lib.attrsToList apps);
-
-        machineApps = appAttrsToList config.toh.meta.email.apps;
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "maddy";
+            capability = "email";
+            extend =
+              { name, ... }:
+              {
+                ldapUser = config.toh.meta.ldap.users.${name};
+              };
+          })
+          mergeByMachineApps
+          ;
       in
       {
         config = {

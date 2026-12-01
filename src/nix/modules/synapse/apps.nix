@@ -13,36 +13,20 @@
       let
         cfg = config.toh.services.synapse;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "synapse";
-
         owner = "matrix-synapse";
         group = "matrix-synapse";
 
         chatName = app: "toh-${app}";
 
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-            }
-          ) (lib.attrsToList apps);
-
-        machineApps = appAttrsToList config.toh.meta.chat.apps;
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.chat.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "synapse";
+            capability = "chat";
+          })
+          clusterApps
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
 
         runsApps = cfg.enable && clusterApps != [ ];
 

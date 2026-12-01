@@ -10,37 +10,18 @@
         ...
       }:
       let
-        cfg = config.toh.services.lldap;
-
         name = "lldap";
         owner = name;
         group = name;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "lldap";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-            }
-          ) (lib.attrsToList apps);
-
-        machineApps = appAttrsToList config.toh.meta.ldap.apps;
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.ldap.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "lldap";
+            capability = "ldap";
+          })
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
       in
       {
         toh.meta.ldap.users = mergeByMachineApps (

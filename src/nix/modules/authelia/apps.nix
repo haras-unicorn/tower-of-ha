@@ -18,32 +18,15 @@
 
         proxyUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "authelia";
-
-        appAttrsToList =
-          apps:
-          lib.imap0 (
-            index:
-            { name, value }:
-            value
-            // {
-              inherit name index;
-            }
-          ) (lib.attrsToList apps);
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        machineApps = appAttrsToList config.toh.meta.oidc.apps;
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.oidc.apps) config.toh.meta.cluster.machineList
-          )
-        );
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "authelia";
+            capability = "oidc";
+            extend = { index, ... }: { inherit index; };
+          })
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
       in
       {
         toh.meta.oidc.clients = mergeByMachineApps (

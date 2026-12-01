@@ -16,31 +16,15 @@
         owner = "forgejo";
         group = "forgejo";
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "forgejo";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-            }
-          ) (lib.attrsToList apps);
-
-        machineApps = appAttrsToList config.toh.meta.git.apps;
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.git.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "forgejo";
+            capability = "git";
+          })
+          clusterApps
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
 
         users = builtins.map (
           { name, ... }:

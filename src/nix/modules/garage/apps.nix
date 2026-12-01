@@ -12,32 +12,19 @@
       let
         cfg = config.toh.services.garage;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "garage";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-              garageUser = config.toh.services.garage.users.${name};
-            }
-          ) (lib.attrsToList apps);
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.s3.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        machineApps = appAttrsToList config.toh.meta.s3.apps;
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "garage";
+            capability = "s3";
+            extend =
+              { name, ... }:
+              {
+                garageUser = cfg.users.${name};
+              };
+          })
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
       in
       {
         toh.meta.s3.buckets = mergeByMachineApps (

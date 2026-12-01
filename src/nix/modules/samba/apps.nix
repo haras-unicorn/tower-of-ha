@@ -13,31 +13,15 @@
       let
         cfg = config.toh.services.samba;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "samba";
-
-        appAttrsToList =
-          apps:
-          builtins.map (
-            { name, value }:
-            value
-            // {
-              inherit name;
-            }
-          ) (lib.attrsToList apps);
-
-        machineApps = appAttrsToList config.toh.meta.share.apps;
-
-        clusterApps = appAttrsToList (
-          builtins.zipAttrsWith (_: builtins.head) (
-            builtins.map (machine: machine.meta.share.apps) config.toh.meta.cluster.machineList
-          )
-        );
-
-        mergeByClusterApps =
-          forEachApp: lib.mkIf cfg.enable (lib.mkMerge (builtins.map forEachApp clusterApps));
-
-        mergeByMachineApps =
-          forEachApp: lib.mkIf anyMachines (lib.mkMerge (builtins.map forEachApp machineApps));
+        inherit
+          (selfLib.apps.ofCapability config {
+            service = "samba";
+            capability = "share";
+          })
+          clusterApps
+          mergeByClusterApps
+          mergeByMachineApps
+          ;
 
         users = builtins.map (
           { name, ... }:
