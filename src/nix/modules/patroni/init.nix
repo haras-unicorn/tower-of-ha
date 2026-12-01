@@ -1,172 +1,174 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.services-patroni-init.flake = true;
-  self.nixosModules.services-patroni-init.value =
-    {
-      lib,
-      config,
-      pkgs,
-      ...
-    }:
-    let
-      cfg = config.toh.services.patroni;
-    in
-    {
-      options.toh.services = {
-        patroni = {
-          init = {
-            enable = lib.mkEnableOption "Patroni cluster initialization" // {
-              default = cfg.enable;
-            };
-
-            hash = lib.mkOption {
-              type = lib.types.str;
-              default = config.toh.meta.source.hash;
-              description = "Current initialization hash";
-            };
-
-            packages = lib.mkOption {
-              type = lib.types.listOf lib.types.package;
-              default = [ ];
-              description = "Packages to include in the init script";
-            };
-
-            sql = {
-              scripts = lib.mkOption {
-                type = lib.types.listOf (lib.types.attrsOf lib.types.str);
-                default = [ ];
-                description = "List of SQL scripts (as strings) to execute during initialization";
+  self.nixosModules.services-patroni-init = {
+    flake = true;
+    value =
+      {
+        lib,
+        config,
+        pkgs,
+        ...
+      }:
+      let
+        cfg = config.toh.services.patroni;
+      in
+      {
+        options.toh.services = {
+          patroni = {
+            init = {
+              enable = lib.mkEnableOption "Patroni cluster initialization" // {
+                default = cfg.enable;
               };
 
-              files = lib.mkOption {
-                type = lib.types.listOf (lib.types.attrsOf lib.types.path);
-                default = [ ];
-                description = "List of SQL file paths to execute during initialization";
-              };
-            };
-
-            nushell = {
-              scripts = lib.mkOption {
-                type = lib.types.listOf (lib.types.attrsOf lib.types.str);
-                default = [ ];
-                description = "List of nushell scripts (as strings) to execute during initialization (init node only)";
+              hash = lib.mkOption {
+                type = lib.types.str;
+                default = config.toh.meta.source.hash;
+                description = "Current initialization hash";
               };
 
-              files = lib.mkOption {
-                type = lib.types.listOf (lib.types.attrsOf lib.types.path);
+              packages = lib.mkOption {
+                type = lib.types.listOf lib.types.package;
                 default = [ ];
-                description = "List of nushell script file paths to execute during initialization (init node only)";
+                description = "Packages to include in the init script";
               };
-            };
 
-            systemd = {
-              units = lib.mkOption {
-                type = lib.types.listOf (lib.types.attrsOf lib.types.str);
-                default = [ ];
-                description = "List of systemd units to execute during initialization (init node only)";
+              sql = {
+                scripts = lib.mkOption {
+                  type = lib.types.listOf (lib.types.attrsOf lib.types.str);
+                  default = [ ];
+                  description = "List of SQL scripts (as strings) to execute during initialization";
+                };
+
+                files = lib.mkOption {
+                  type = lib.types.listOf (lib.types.attrsOf lib.types.path);
+                  default = [ ];
+                  description = "List of SQL file paths to execute during initialization";
+                };
+              };
+
+              nushell = {
+                scripts = lib.mkOption {
+                  type = lib.types.listOf (lib.types.attrsOf lib.types.str);
+                  default = [ ];
+                  description = "List of nushell scripts (as strings) to execute during initialization (init node only)";
+                };
+
+                files = lib.mkOption {
+                  type = lib.types.listOf (lib.types.attrsOf lib.types.path);
+                  default = [ ];
+                  description = "List of nushell script file paths to execute during initialization (init node only)";
+                };
+              };
+
+              systemd = {
+                units = lib.mkOption {
+                  type = lib.types.listOf (lib.types.attrsOf lib.types.str);
+                  default = [ ];
+                  description = "List of systemd units to execute during initialization (init node only)";
+                };
               };
             };
           };
         };
-      };
 
-      config = lib.mkIf cfg.init.enable {
-        toh.overlays = selfLib.cli.makeOverlays {
-          name = "patroni-init";
-          runtimeInputs = pkgs: [
-            config.services.patroni.postgresqlPackage
-            pkgs.patroni
-          ];
-          textFile = ./init.nu;
-          textVariables =
-            let
-              serializeScripts =
-                {
-                  files,
-                  scripts,
-                  extension,
-                }:
-                let
-                  fileList = selfLib.lists.concatMapUniqueAttrValues (
-                    { name, value }:
-                    {
-                      inherit name;
-                      path = value;
-                    }
-                  ) files;
-                  scriptList = selfLib.lists.concatMapUniqueAttrValues (
-                    { name, value }:
-                    {
-                      inherit name;
-                      path = pkgs.writeText "${name}.${extension}" value;
-                    }
-                  ) scripts;
-                in
-                fileList ++ scriptList;
-
-              sqlScripts = serializeScripts (cfg.init.sql // { extension = "sql"; });
-              nushellScripts = serializeScripts (cfg.init.nushell // { extension = "nu"; });
-
-              systemdUnits = selfLib.lists.concatMapUniqueAttrValues (
-                { name, value }:
-                {
-                  inherit name;
-                  unit = value;
-                }
-              ) cfg.init.systemd.units;
-
-              initPasswordSql = builtins.concatStringsSep "\n" (
-                lib.mapAttrsToList (
-                  key: name:
+        config = lib.mkIf cfg.init.enable {
+          toh.overlays = selfLib.cli.makeOverlays {
+            name = "patroni-init";
+            runtimeInputs = pkgs: [
+              config.services.patroni.postgresqlPackage
+              pkgs.patroni
+            ];
+            textFile = ./init.nu;
+            textVariables =
+              let
+                serializeScripts =
+                  {
+                    files,
+                    scripts,
+                    extension,
+                  }:
                   let
-                    passwordFile = cfg.users.${name}.password;
+                    fileList = selfLib.lists.concatMapUniqueAttrValues (
+                      { name, value }:
+                      {
+                        inherit name;
+                        path = value;
+                      }
+                    ) files;
+                    scriptList = selfLib.lists.concatMapUniqueAttrValues (
+                      { name, value }:
+                      {
+                        inherit name;
+                        path = pkgs.writeText "${name}.${extension}" value;
+                      }
+                    ) scripts;
                   in
-                  ''alter user ${name} with password '(open --raw "${passwordFile}")';''
-                ) selfLib.patroni.superusers
-              );
-            in
-            {
-              TOH_DATABASE_INIT_HASH = cfg.init.hash;
-              TOH_DATABASE_INIT_COMMAND = ''
-                with-env {
-                  PGPASSWORD: null
-                } {
-                  psql -c $"
-                    ${selfLib.strings.indentTail "    " initPasswordSql}
-                  "
-                }
-              '';
-              TOH_DATABASE_INIT_DATABASE_ENV_FILE = cfg.users.${selfLib.patroni.superusers.superuser}.env;
-              TOH_DATABASE_INIT_SQL_SCRIPTS = "${builtins.toJSON sqlScripts}";
-              TOH_DATABASE_INIT_NUSHELL_SCRIPTS = "${builtins.toJSON nushellScripts}";
-              TOH_DATABASE_INIT_SYSTEMD_UNITS = "${builtins.toJSON systemdUnits}";
-            };
-        };
+                  fileList ++ scriptList;
 
-        # NOTE: running as root because we need to be able to run other services from this
-        systemd.services.patroni-initialization = {
-          description = "patroni Initialization";
-          wantedBy = [ "patroni.service" ];
-          bindsTo = [ "patroni.service" ];
-          after = [ "patroni.service" ];
-          path = [ pkgs.tohPackages.patroni-init ];
-          script = "patroni-init";
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            StandardOutput = "journal";
-            TimeoutStartSec = "infinity";
-            Restart = "on-failure";
+                sqlScripts = serializeScripts (cfg.init.sql // { extension = "sql"; });
+                nushellScripts = serializeScripts (cfg.init.nushell // { extension = "nu"; });
+
+                systemdUnits = selfLib.lists.concatMapUniqueAttrValues (
+                  { name, value }:
+                  {
+                    inherit name;
+                    unit = value;
+                  }
+                ) cfg.init.systemd.units;
+
+                initPasswordSql = builtins.concatStringsSep "\n" (
+                  lib.mapAttrsToList (
+                    key: name:
+                    let
+                      passwordFile = cfg.users.${name}.password;
+                    in
+                    ''alter user ${name} with password '(open --raw "${passwordFile}")';''
+                  ) selfLib.patroni.superusers
+                );
+              in
+              {
+                TOH_DATABASE_INIT_HASH = cfg.init.hash;
+                TOH_DATABASE_INIT_COMMAND = ''
+                  with-env {
+                    PGPASSWORD: null
+                  } {
+                    psql -c $"
+                      ${selfLib.strings.indentTail "    " initPasswordSql}
+                    "
+                  }
+                '';
+                TOH_DATABASE_INIT_DATABASE_ENV_FILE = cfg.users.${selfLib.patroni.superusers.superuser}.env;
+                TOH_DATABASE_INIT_SQL_SCRIPTS = "${builtins.toJSON sqlScripts}";
+                TOH_DATABASE_INIT_NUSHELL_SCRIPTS = "${builtins.toJSON nushellScripts}";
+                TOH_DATABASE_INIT_SYSTEMD_UNITS = "${builtins.toJSON systemdUnits}";
+              };
           };
-        };
 
-        systemd.targets.toh-database-online = {
-          bindsTo = [ "patroni-initialization.service" ];
-          after = [ "patroni-initialization.service" ];
-        };
+          # NOTE: running as root because we need to be able to run other services from this
+          systemd.services.patroni-initialization = {
+            description = "patroni Initialization";
+            wantedBy = [ "patroni.service" ];
+            bindsTo = [ "patroni.service" ];
+            after = [ "patroni.service" ];
+            path = [ pkgs.tohPackages.patroni-init ];
+            script = "patroni-init";
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              StandardOutput = "journal";
+              TimeoutStartSec = "infinity";
+              Restart = "on-failure";
+            };
+          };
 
-        toh.services.patroni.users.${selfLib.patroni.superusers.superuser}.installSecrets = true;
+          systemd.targets.toh-database-online = {
+            bindsTo = [ "patroni-initialization.service" ];
+            after = [ "patroni-initialization.service" ];
+          };
+
+          toh.services.patroni.users.${selfLib.patroni.superusers.superuser}.installSecrets = true;
+        };
       };
-    };
+  };
 }

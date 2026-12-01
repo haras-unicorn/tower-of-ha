@@ -78,50 +78,52 @@ let
     };
 in
 {
-  self.nixosModules.meta-backup.flake = true;
-  self.nixosModules.meta-backup.value =
-    { lib, ... }:
-    {
-      options.toh = {
-        backup = {
-          physical = lib.mkOption {
-            description = "Physical backup";
-            default = { };
-            type = lib.types.submodule {
-              imports = [ backupSubmodule ];
-              backupType = "physical";
+  self.nixosModules.meta-backup = {
+    flake = true;
+    value =
+      { lib, ... }:
+      {
+        options.toh = {
+          backup = {
+            physical = lib.mkOption {
+              description = "Physical backup";
+              default = { };
+              type = lib.types.submodule {
+                imports = [ backupSubmodule ];
+                backupType = "physical";
+              };
+            };
+
+            logical = lib.mkOption {
+              description = "Logical backup";
+              default = { };
+              type = lib.types.submodule {
+                imports = [ backupSubmodule ];
+                backupType = "logical";
+              };
             };
           };
 
-          logical = lib.mkOption {
-            description = "Logical backup";
-            default = { };
-            type = lib.types.submodule {
-              imports = [ backupSubmodule ];
-              backupType = "logical";
+          restore = {
+            physical = lib.mkOption {
+              description = "Physical restore";
+              default = { };
+              type = lib.types.submodule {
+                imports = [ restoreSubmodule ];
+                restoreType = "physical";
+              };
             };
-          };
-        };
 
-        restore = {
-          physical = lib.mkOption {
-            description = "Physical restore";
-            default = { };
-            type = lib.types.submodule {
-              imports = [ restoreSubmodule ];
-              restoreType = "physical";
-            };
-          };
-
-          logical = lib.mkOption {
-            description = "Logical restore";
-            default = { };
-            type = lib.types.submodule {
-              imports = [ restoreSubmodule ];
-              restoreType = "logical";
+            logical = lib.mkOption {
+              description = "Logical restore";
+              default = { };
+              type = lib.types.submodule {
+                imports = [ restoreSubmodule ];
+                restoreType = "logical";
+              };
             };
           };
         };
       };
-    };
+  };
 }

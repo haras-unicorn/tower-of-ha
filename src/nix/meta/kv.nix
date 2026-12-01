@@ -1,165 +1,167 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.meta-kv.flake = true;
-  self.nixosModules.meta-kv.value =
-    {
-      lib,
-      config,
-      ...
-    }:
-    {
-      options.toh.meta = {
-        kv = {
-          protocol = lib.mkOption {
-            type = lib.types.enum selfLib.kv.protocols;
-            description = "KV store protocol";
-          };
+  self.nixosModules.meta-kv = {
+    flake = true;
+    value =
+      {
+        lib,
+        config,
+        ...
+      }:
+      {
+        options.toh.meta = {
+          kv = {
+            protocol = lib.mkOption {
+              type = lib.types.enum selfLib.kv.protocols;
+              description = "KV store protocol";
+            };
 
-          host = lib.mkOption {
-            type = lib.types.str;
-            description = "KV store host";
-          };
+            host = lib.mkOption {
+              type = lib.types.str;
+              description = "KV store host";
+            };
 
-          port = lib.mkOption {
-            type = lib.types.port;
-            description = "KV store port";
-          };
+            port = lib.mkOption {
+              type = lib.types.port;
+              description = "KV store port";
+            };
 
-          apps = lib.mkOption {
-            default = { };
-            description = "App registration for ToH KV store";
-            type = lib.types.attrsOf (
-              lib.types.submodule (
-                { name, config, ... }:
-                {
+            apps = lib.mkOption {
+              default = { };
+              description = "App registration for ToH KV store";
+              type = lib.types.attrsOf (
+                lib.types.submodule (
+                  { name, config, ... }:
+                  {
+                    options = {
+                      user = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Application secrets owner linux user";
+                      };
+
+                      group = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Application secrets owner linux group";
+                      };
+
+                      prefix = lib.mkOption {
+                        type = lib.types.oneOf [
+                          lib.types.str
+                          (lib.types.enum [
+                            "all"
+                            "none"
+                          ])
+                        ];
+                        default = "all";
+                        description = "Key prefix for the ACL user";
+                      };
+
+                      channels = lib.mkOption {
+                        type = lib.types.oneOf [
+                          lib.types.str
+                          (lib.types.enum [
+                            "all"
+                            "none"
+                          ])
+                        ];
+                        default = config.prefix;
+                        defaultText = lib.literalExpression "prefix";
+                        description = ''
+                          Channel prefix for the ACL user; channels have no
+                          database, so an app without a key prefix may still
+                          need one
+                        '';
+                      };
+
+                      database = lib.mkOption {
+                        type = lib.types.oneOf [
+                          lib.types.ints.unsigned
+                          (lib.types.enum [
+                            "all"
+                            "none"
+                          ])
+                        ];
+                        description = "Database for ACL user";
+                      };
+
+                      permissions = lib.mkOption {
+                        type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.kv.permissions));
+                        default = [
+                          selfLib.kv.permissions.read
+                          selfLib.kv.permissions.write
+                          selfLib.kv.permissions.keyspace
+                          selfLib.kv.permissions.connection
+                        ];
+                        description = "Permissions for ACL user";
+                      };
+                    };
+                  }
+                )
+              );
+            };
+
+            instances = lib.mkOption {
+              default = { };
+              description = "Instance registration for ToH KV store";
+              type = lib.types.attrsOf (
+                lib.types.submodule ({
                   options = {
                     user = lib.mkOption {
                       type = lib.types.str;
-                      default = name;
-                      description = "Application secrets owner linux user";
+                      description = "KV store user name";
                     };
 
-                    group = lib.mkOption {
+                    password = lib.mkOption {
                       type = lib.types.str;
-                      default = name;
-                      description = "Application secrets owner linux group";
+                      description = "KV store user password file path";
+                    };
+
+                    url = lib.mkOption {
+                      type = lib.types.str;
+                      description = "KV store URL file path";
                     };
 
                     prefix = lib.mkOption {
-                      type = lib.types.oneOf [
-                        lib.types.str
-                        (lib.types.enum [
-                          "all"
-                          "none"
-                        ])
-                      ];
-                      default = "all";
-                      description = "Key prefix for the ACL user";
-                    };
-
-                    channels = lib.mkOption {
-                      type = lib.types.oneOf [
-                        lib.types.str
-                        (lib.types.enum [
-                          "all"
-                          "none"
-                        ])
-                      ];
-                      default = config.prefix;
-                      defaultText = lib.literalExpression "prefix";
-                      description = ''
-                        Channel prefix for the ACL user; channels have no
-                        database, so an app without a key prefix may still
-                        need one
-                      '';
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "KV store key prefix to use";
                     };
 
                     database = lib.mkOption {
-                      type = lib.types.oneOf [
-                        lib.types.ints.unsigned
-                        (lib.types.enum [
-                          "all"
-                          "none"
-                        ])
-                      ];
-                      description = "Database for ACL user";
+                      type = lib.types.nullOr lib.types.ints.unsigned;
+                      default = null;
+                      description = "KV store database index to use";
                     };
 
-                    permissions = lib.mkOption {
-                      type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.kv.permissions));
-                      default = [
-                        selfLib.kv.permissions.read
-                        selfLib.kv.permissions.write
-                        selfLib.kv.permissions.keyspace
-                        selfLib.kv.permissions.connection
-                      ];
-                      description = "Permissions for ACL user";
+                    ssl.ca = lib.mkOption {
+                      type = lib.types.path;
+                      description = "KV store CA path";
+                    };
+
+                    ssl.crt = lib.mkOption {
+                      type = lib.types.path;
+                      description = "KV store certificate path";
+                    };
+
+                    ssl.key = lib.mkOption {
+                      type = lib.types.path;
+                      description = "KV store certificate key path";
+                    };
+
+                    parameters = lib.mkOption {
+                      type = lib.types.attrsOf lib.types.str;
+                      default = { };
+                      description = "KV store URL parameters";
                     };
                   };
-                }
-              )
-            );
-          };
-
-          instances = lib.mkOption {
-            default = { };
-            description = "Instance registration for ToH KV store";
-            type = lib.types.attrsOf (
-              lib.types.submodule ({
-                options = {
-                  user = lib.mkOption {
-                    type = lib.types.str;
-                    description = "KV store user name";
-                  };
-
-                  password = lib.mkOption {
-                    type = lib.types.str;
-                    description = "KV store user password file path";
-                  };
-
-                  url = lib.mkOption {
-                    type = lib.types.str;
-                    description = "KV store URL file path";
-                  };
-
-                  prefix = lib.mkOption {
-                    type = lib.types.nullOr lib.types.str;
-                    default = null;
-                    description = "KV store key prefix to use";
-                  };
-
-                  database = lib.mkOption {
-                    type = lib.types.nullOr lib.types.ints.unsigned;
-                    default = null;
-                    description = "KV store database index to use";
-                  };
-
-                  ssl.ca = lib.mkOption {
-                    type = lib.types.path;
-                    description = "KV store CA path";
-                  };
-
-                  ssl.crt = lib.mkOption {
-                    type = lib.types.path;
-                    description = "KV store certificate path";
-                  };
-
-                  ssl.key = lib.mkOption {
-                    type = lib.types.path;
-                    description = "KV store certificate key path";
-                  };
-
-                  parameters = lib.mkOption {
-                    type = lib.types.attrsOf lib.types.str;
-                    default = { };
-                    description = "KV store URL parameters";
-                  };
-                };
-              })
-            );
+                })
+              );
+            };
           };
         };
       };
-    };
+  };
 }

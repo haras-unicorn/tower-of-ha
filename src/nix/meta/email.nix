@@ -1,94 +1,96 @@
 {
-  self.nixosModules.meta-email.flake = true;
-  self.nixosModules.meta-email.value =
-    {
-      lib,
-      config,
-      ...
-    }:
-    {
-      options.toh.meta = {
-        email = {
-          domain = lib.mkOption {
-            type = lib.types.str;
-            default = "email.${config.toh.meta.domains.topLevel}";
-            description = "Email domain.";
-          };
-
-          admin = lib.mkOption {
-            type = lib.types.str;
-            description = "Admin email address.";
-          };
-
-          submission = {
-            host = lib.mkOption {
+  self.nixosModules.meta-email = {
+    flake = true;
+    value =
+      {
+        lib,
+        config,
+        ...
+      }:
+      {
+        options.toh.meta = {
+          email = {
+            domain = lib.mkOption {
               type = lib.types.str;
-              description = "Host that takes mail submission over implicit TLS.";
+              default = "email.${config.toh.meta.domains.topLevel}";
+              description = "Email domain.";
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              description = "Port of mail submission over implicit TLS.";
-            };
-          };
-
-          imap = {
-            host = lib.mkOption {
+            admin = lib.mkOption {
               type = lib.types.str;
-              description = "Host that serves IMAP over implicit TLS.";
+              description = "Admin email address.";
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              description = "Port of IMAP over implicit TLS.";
-            };
-          };
+            submission = {
+              host = lib.mkOption {
+                type = lib.types.str;
+                description = "Host that takes mail submission over implicit TLS.";
+              };
 
-          apps = lib.mkOption {
-            default = { };
-            description = "Static email inbox registrations for services";
-            type = lib.types.attrsOf (
-              lib.types.submodule (
-                { name, ... }:
-                {
+              port = lib.mkOption {
+                type = lib.types.port;
+                description = "Port of mail submission over implicit TLS.";
+              };
+            };
+
+            imap = {
+              host = lib.mkOption {
+                type = lib.types.str;
+                description = "Host that serves IMAP over implicit TLS.";
+              };
+
+              port = lib.mkOption {
+                type = lib.types.port;
+                description = "Port of IMAP over implicit TLS.";
+              };
+            };
+
+            apps = lib.mkOption {
+              default = { };
+              description = "Static email inbox registrations for services";
+              type = lib.types.attrsOf (
+                lib.types.submodule (
+                  { name, ... }:
+                  {
+                    options = {
+                      user = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Email user owner linux user";
+                      };
+
+                      group = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Email user owner linux group";
+                      };
+                    };
+                  }
+                )
+              );
+            };
+
+            emails = lib.mkOption {
+              default = { };
+              description = "Email inboxes for services";
+              type = lib.types.attrsOf (
+                lib.types.submodule {
                   options = {
-                    user = lib.mkOption {
+                    address = lib.mkOption {
                       type = lib.types.str;
-                      default = name;
-                      description = "Email user owner linux user";
+                      description = "Email address";
                     };
 
-                    group = lib.mkOption {
-                      type = lib.types.str;
-                      default = name;
-                      description = "Email user owner linux group";
+                    password = lib.mkOption {
+                      type = lib.types.path;
+                      description = "Path to email user password";
                     };
                   };
                 }
-              )
-            );
-          };
-
-          emails = lib.mkOption {
-            default = { };
-            description = "Email inboxes for services";
-            type = lib.types.attrsOf (
-              lib.types.submodule {
-                options = {
-                  address = lib.mkOption {
-                    type = lib.types.str;
-                    description = "Email address";
-                  };
-
-                  password = lib.mkOption {
-                    type = lib.types.path;
-                    description = "Path to email user password";
-                  };
-                };
-              }
-            );
+              );
+            };
           };
         };
       };
-    };
+  };
 }

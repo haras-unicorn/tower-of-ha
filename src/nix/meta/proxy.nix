@@ -1,122 +1,124 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.meta-proxy.flake = true;
-  self.nixosModules.meta-proxy.value =
-    {
-      lib,
-      config,
-      ...
-    }:
-    let
-      cfg = config.toh.meta.proxy;
+  self.nixosModules.meta-proxy = {
+    flake = true;
+    value =
+      {
+        lib,
+        config,
+        ...
+      }:
+      let
+        cfg = config.toh.meta.proxy;
 
-      proxyMachines = builtins.filter (
-        machine: machine.meta.proxy.enable
-      ) config.toh.meta.cluster.machineList;
+        proxyMachines = builtins.filter (
+          machine: machine.meta.proxy.enable
+        ) config.toh.meta.cluster.machineList;
 
-      serviceNamesToMachineServices = lib.zipAttrs (
-        builtins.map (machine: machine.meta.services) config.toh.meta.cluster.machineList
-      );
+        serviceNamesToMachineServices = lib.zipAttrs (
+          builtins.map (machine: machine.meta.services) config.toh.meta.cluster.machineList
+        );
 
-      # NOTE: a service with a route has no address of its own, it answers
-      # on the address of the service it routes to
-      proxiedServices = lib.filterAttrs (
-        _: services: selfLib.services.routeOf (builtins.head services) == null
-      ) serviceNamesToMachineServices;
+        # NOTE: a service with a route has no address of its own, it answers
+        # on the address of the service it routes to
+        proxiedServices = lib.filterAttrs (
+          _: services: selfLib.services.routeOf (builtins.head services) == null
+        ) serviceNamesToMachineServices;
 
-      makeProxy =
-        serviceName: services:
-        let
-          endpointAttrs = selfLib.services.endpoint.toAttrs (builtins.head services).endpoint;
-          isHttpBased = builtins.elem endpointAttrs.protocol [
-            "http"
-            "https"
-          ];
-          isSubmit = endpointAttrs.protocol == "submit";
-          protocol =
-            if isSubmit then
-              "submit"
-            else if isHttpBased then
+        makeProxy =
+          serviceName: services:
+          let
+            endpointAttrs = selfLib.services.endpoint.toAttrs (builtins.head services).endpoint;
+            isHttpBased = builtins.elem endpointAttrs.protocol [
+              "http"
               "https"
-            else
-              endpointAttrs.layer7Protocol;
-        in
-        {
-          endpoint.${protocol} = {
-            host =
+            ];
+            isSubmit = endpointAttrs.protocol == "submit";
+            protocol =
               if isSubmit then
-                config.toh.meta.email.domain
-              else
-                "${serviceName}.${config.toh.meta.domains.service}";
-            port =
-              if isSubmit then
-                cfg.ports.submit
+                "submit"
               else if isHttpBased then
-                cfg.ports.https
+                "https"
               else
-                endpointAttrs.port + cfg.ports.tcpOffset;
+                endpointAttrs.layer7Protocol;
+          in
+          {
+            endpoint.${protocol} = {
+              host =
+                if isSubmit then
+                  config.toh.meta.email.domain
+                else
+                  "${serviceName}.${config.toh.meta.domains.service}";
+              port =
+                if isSubmit then
+                  cfg.ports.submit
+                else if isHttpBased then
+                  cfg.ports.https
+                else
+                  endpointAttrs.port + cfg.ports.tcpOffset;
+            };
+          };
+      in
+      {
+        options.toh.meta.proxy = {
+          enable = lib.mkEnableOption ''
+            a proxy on this machine that serves every address in
+            `toh.meta.proxies`
+          '';
+
+          health = {
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 9902;
+              description = ''
+                Port at the address of a proxy machine that answers over HTTP
+                while the proxy serves, so DNS only names proxies that are up.
+              '';
+            };
+
+            path = lib.mkOption {
+              type = lib.types.str;
+              default = "/ready";
+              description = "Path of the health answer of a proxy.";
+            };
+          };
+
+          ports = {
+            https = lib.mkOption {
+              type = lib.types.port;
+              default = 443;
+              description = ''
+                Proxy port of every HTTP and HTTPS service. The proxy tells them
+                apart by host name.
+              '';
+            };
+
+            submit = lib.mkOption {
+              type = lib.types.port;
+              default = 25;
+              description = "Proxy port of mail submission.";
+            };
+
+            tcpOffset = lib.mkOption {
+              type = lib.types.port;
+              default = 10000;
+              description = ''
+                Added to the port of a TCP service to give its port on the proxy.
+              '';
+            };
           };
         };
-    in
-    {
-      options.toh.meta.proxy = {
-        enable = lib.mkEnableOption ''
-          a proxy on this machine that serves every address in
-          `toh.meta.proxies`
-        '';
 
-        health = {
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 9902;
-            description = ''
-              Port at the address of a proxy machine that answers over HTTP
-              while the proxy serves, so DNS only names proxies that are up.
-            '';
-          };
+        config = lib.mkIf (proxyMachines != [ ]) {
+          toh.meta.relays = builtins.map (machine: machine.meta.network.ip) proxyMachines;
+          toh.meta.proxies = builtins.mapAttrs makeProxy proxiedServices;
 
-          path = lib.mkOption {
-            type = lib.types.str;
-            default = "/ready";
-            description = "Path of the health answer of a proxy.";
-          };
-        };
-
-        ports = {
-          https = lib.mkOption {
-            type = lib.types.port;
-            default = 443;
-            description = ''
-              Proxy port of every HTTP and HTTPS service. The proxy tells them
-              apart by host name.
-            '';
-          };
-
-          submit = lib.mkOption {
-            type = lib.types.port;
-            default = 25;
-            description = "Proxy port of mail submission.";
-          };
-
-          tcpOffset = lib.mkOption {
-            type = lib.types.port;
-            default = 10000;
-            description = ''
-              Added to the port of a TCP service to give its port on the proxy.
-            '';
-          };
+          assertions = builtins.map (route: {
+            assertion = builtins.hasAttr route.service proxiedServices;
+            message = "The service '${route.name}' routes to '${route.service}', which has no proxy address.";
+          }) (selfLib.services.routes serviceNamesToMachineServices);
         };
       };
-
-      config = lib.mkIf (proxyMachines != [ ]) {
-        toh.meta.relays = builtins.map (machine: machine.meta.network.ip) proxyMachines;
-        toh.meta.proxies = builtins.mapAttrs makeProxy proxiedServices;
-
-        assertions = builtins.map (route: {
-          assertion = builtins.hasAttr route.service proxiedServices;
-          message = "The service '${route.name}' routes to '${route.service}', which has no proxy address.";
-        }) (selfLib.services.routes serviceNamesToMachineServices);
-      };
-    };
+  };
 }

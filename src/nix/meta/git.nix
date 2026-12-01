@@ -1,97 +1,99 @@
 {
-  self.nixosModules.meta-git.flake = true;
-  self.nixosModules.meta-git.value =
-    {
-      lib,
-      config,
-      ...
-    }:
-    {
-      options.toh.meta = {
-        git = {
-          http = {
-            host = lib.mkOption {
-              type = lib.types.str;
-              description = "Git HTTP host (via proxy)";
+  self.nixosModules.meta-git = {
+    flake = true;
+    value =
+      {
+        lib,
+        config,
+        ...
+      }:
+      {
+        options.toh.meta = {
+          git = {
+            http = {
+              host = lib.mkOption {
+                type = lib.types.str;
+                description = "Git HTTP host (via proxy)";
+              };
+
+              port = lib.mkOption {
+                type = lib.types.port;
+                default = 443;
+                description = "Git HTTP port (via proxy)";
+              };
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 443;
-              description = "Git HTTP port (via proxy)";
-            };
-          };
+            ssh = {
+              host = lib.mkOption {
+                type = lib.types.str;
+                description = "Git SSH host (via proxy)";
+              };
 
-          ssh = {
-            host = lib.mkOption {
-              type = lib.types.str;
-              description = "Git SSH host (via proxy)";
+              port = lib.mkOption {
+                type = lib.types.port;
+                description = "Git SSH port (via proxy)";
+              };
+
+              user = lib.mkOption {
+                type = lib.types.str;
+                description = "Git SSH user";
+              };
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              description = "Git SSH port (via proxy)";
+            apps = lib.mkOption {
+              default = { };
+              description = "App registration for ToH git service";
+              type = lib.types.attrsOf (
+                lib.types.submodule (
+                  { name, ... }:
+                  {
+                    options = {
+                      user = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Application git secrets owner linux user";
+                      };
+
+                      group = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Application git secrets owner linux group";
+                      };
+                    };
+                  }
+                )
+              );
             };
 
-            user = lib.mkOption {
-              type = lib.types.str;
-              description = "Git SSH user";
-            };
-          };
-
-          apps = lib.mkOption {
-            default = { };
-            description = "App registration for ToH git service";
-            type = lib.types.attrsOf (
-              lib.types.submodule (
-                { name, ... }:
-                {
+            users = lib.mkOption {
+              description = "Git users of the apps on this machine";
+              default = { };
+              type = lib.types.attrsOf (
+                lib.types.submodule {
                   options = {
-                    user = lib.mkOption {
+                    name = lib.mkOption {
                       type = lib.types.str;
-                      default = name;
-                      description = "Application git secrets owner linux user";
+                      description = "Git user name";
                     };
 
-                    group = lib.mkOption {
-                      type = lib.types.str;
-                      default = name;
-                      description = "Application git secrets owner linux group";
+                    password = lib.mkOption {
+                      type = lib.types.path;
+                      description = "Path to the git user password";
                     };
                   };
                 }
-              )
-            );
-          };
+              );
+            };
 
-          users = lib.mkOption {
-            description = "Git users of the apps on this machine";
-            default = { };
-            type = lib.types.attrsOf (
-              lib.types.submodule {
-                options = {
-                  name = lib.mkOption {
-                    type = lib.types.str;
-                    description = "Git user name";
-                  };
-
-                  password = lib.mkOption {
-                    type = lib.types.path;
-                    description = "Path to the git user password";
-                  };
-                };
-              }
-            );
-          };
-
-          url = lib.mkOption {
-            type = lib.types.str;
-            readOnly = true;
-            default = "https://${config.toh.meta.git.http.host}";
-            defaultText = lib.literalExpression ''"https://''${config.toh.meta.git.http.host}"'';
-            description = "Git service base URL (derived from HTTP host)";
+            url = lib.mkOption {
+              type = lib.types.str;
+              readOnly = true;
+              default = "https://${config.toh.meta.git.http.host}";
+              defaultText = lib.literalExpression ''"https://''${config.toh.meta.git.http.host}"'';
+              description = "Git service base URL (derived from HTTP host)";
+            };
           };
         };
       };
-    };
+  };
 }

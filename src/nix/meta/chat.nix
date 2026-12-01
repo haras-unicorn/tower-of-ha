@@ -1,102 +1,104 @@
 {
-  self.nixosModules.meta-chat.flake = true;
-  self.nixosModules.meta-chat.value =
-    {
-      lib,
-      config,
-      ...
-    }:
-    {
-      options.toh.meta = {
-        chat = {
-          host = lib.mkOption {
-            type = lib.types.str;
-            description = "Chat server host (via proxy)";
-          };
+  self.nixosModules.meta-chat = {
+    flake = true;
+    value =
+      {
+        lib,
+        config,
+        ...
+      }:
+      {
+        options.toh.meta = {
+          chat = {
+            host = lib.mkOption {
+              type = lib.types.str;
+              description = "Chat server host (via proxy)";
+            };
 
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 443;
-            description = "Chat server port (via proxy)";
-          };
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 443;
+              description = "Chat server port (via proxy)";
+            };
 
-          serverName = lib.mkOption {
-            type = lib.types.str;
-            default = config.toh.meta.chat.host;
-            defaultText = lib.literalExpression "config.toh.meta.chat.host";
-            description = ''
-              Name of the chat server, the part after the colon in the names
-              of users and rooms. It is part of every name, so it cannot change
-              once the server has users. A name other than the host needs its
-              server well-known file served on that name.
-            '';
-          };
+            serverName = lib.mkOption {
+              type = lib.types.str;
+              default = config.toh.meta.chat.host;
+              defaultText = lib.literalExpression "config.toh.meta.chat.host";
+              description = ''
+                Name of the chat server, the part after the colon in the names
+                of users and rooms. It is part of every name, so it cannot change
+                once the server has users. A name other than the host needs its
+                server well-known file served on that name.
+              '';
+            };
 
-          url = lib.mkOption {
-            type = lib.types.str;
-            readOnly = true;
-            default = "https://${config.toh.meta.chat.host}:${builtins.toString config.toh.meta.chat.port}";
-            defaultText = lib.literalExpression ''"https://''${config.toh.meta.chat.host}:''${builtins.toString config.toh.meta.chat.port}"'';
-            description = "Chat server base URL (derived from host and port)";
-          };
+            url = lib.mkOption {
+              type = lib.types.str;
+              readOnly = true;
+              default = "https://${config.toh.meta.chat.host}:${builtins.toString config.toh.meta.chat.port}";
+              defaultText = lib.literalExpression ''"https://''${config.toh.meta.chat.host}:''${builtins.toString config.toh.meta.chat.port}"'';
+              description = "Chat server base URL (derived from host and port)";
+            };
 
-          apps = lib.mkOption {
-            default = { };
-            description = "App registration for ToH chat";
-            type = lib.types.attrsOf (
-              lib.types.submodule (
-                { name, ... }:
-                {
+            apps = lib.mkOption {
+              default = { };
+              description = "App registration for ToH chat";
+              type = lib.types.attrsOf (
+                lib.types.submodule (
+                  { name, ... }:
+                  {
+                    options = {
+                      user = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Application chat secrets owner linux user";
+                      };
+
+                      group = lib.mkOption {
+                        type = lib.types.str;
+                        default = name;
+                        description = "Application chat secrets owner linux group";
+                      };
+
+                      invite = lib.mkOption {
+                        type = lib.types.listOf lib.types.str;
+                        default = [ ];
+                        example = [ "@me:matrix.example.com" ];
+                        description = "Chat users invited into the room of the app";
+                      };
+                    };
+                  }
+                )
+              );
+            };
+
+            users = lib.mkOption {
+              description = "Chat users of the apps on this machine, each with its own room";
+              default = { };
+              type = lib.types.attrsOf (
+                lib.types.submodule {
                   options = {
-                    user = lib.mkOption {
+                    name = lib.mkOption {
                       type = lib.types.str;
-                      default = name;
-                      description = "Application chat secrets owner linux user";
+                      description = "Chat user name, without the server";
                     };
 
-                    group = lib.mkOption {
-                      type = lib.types.str;
-                      default = name;
-                      description = "Application chat secrets owner linux group";
+                    password = lib.mkOption {
+                      type = lib.types.path;
+                      description = "Path to the chat user password";
                     };
 
-                    invite = lib.mkOption {
-                      type = lib.types.listOf lib.types.str;
-                      default = [ ];
-                      example = [ "@me:matrix.example.com" ];
-                      description = "Chat users invited into the room of the app";
+                    room = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Alias of the room of the user, with the server";
                     };
                   };
                 }
-              )
-            );
-          };
-
-          users = lib.mkOption {
-            description = "Chat users of the apps on this machine, each with its own room";
-            default = { };
-            type = lib.types.attrsOf (
-              lib.types.submodule {
-                options = {
-                  name = lib.mkOption {
-                    type = lib.types.str;
-                    description = "Chat user name, without the server";
-                  };
-
-                  password = lib.mkOption {
-                    type = lib.types.path;
-                    description = "Path to the chat user password";
-                  };
-
-                  room = lib.mkOption {
-                    type = lib.types.str;
-                    description = "Alias of the room of the user, with the server";
-                  };
-                };
-              }
-            );
+              );
+            };
           };
         };
       };
-    };
+  };
 }
