@@ -26,6 +26,19 @@
 
         owner = config.systemd.services.patroni.serviceConfig.User;
         group = config.systemd.services.patroni.serviceConfig.Group;
+
+        leaf =
+          name:
+          selfLib.pki.tlsLeaf {
+            inherit name;
+            commonName = proxyAttrs.host;
+            sans = [
+              proxyAttrs.host
+              config.toh.meta.network.ip
+              "localhost"
+              "127.0.0.1"
+            ];
+          };
       in
       {
         options.toh.services = {
@@ -222,111 +235,30 @@
               };
             };
 
-            toh.meta.sops.secrets."patroni-etcd-ca" = {
-              inherit owner group;
-              key = "openssl-ca-public";
-              public = true;
-            };
-            toh.meta.sops.secrets."patroni-etcd-public" = {
-              inherit owner group;
-              public = true;
-            };
-            toh.meta.sops.secrets."patroni-etcd-private" = {
-              inherit owner group;
-              mode = "0400";
-            };
-            toh.meta.sops.secrets."patroni-restapi-public" = {
-              inherit owner group;
-              public = true;
-            };
-            toh.meta.sops.secrets."patroni-restapi-private" = {
-              inherit owner group;
-              mode = "0400";
-            };
-            toh.meta.sops.secrets."patroni-ssl-ca" = {
-              key = "openssl-ca-public";
-              inherit owner group;
-              public = true;
-            };
-            toh.meta.sops.secrets."patroni-ssl-public" = {
-              inherit owner group;
-              public = true;
-            };
-            toh.meta.sops.secrets."patroni-ssl-private" = {
-              inherit owner group;
-              mode = "0400";
-            };
+            toh.meta.sops.secrets = lib.mkMerge [
+              (selfLib.pki.sopsSecrets {
+                name = "patroni-etcd";
+                ca = "patroni-etcd-ca";
+                attrs = { inherit owner group; };
+              })
+              (selfLib.pki.sopsSecrets {
+                name = "patroni-restapi";
+                attrs = { inherit owner group; };
+              })
+              (selfLib.pki.sopsSecrets {
+                name = "patroni-ssl";
+                ca = "patroni-ssl-ca";
+                attrs = { inherit owner group; };
+              })
+            ];
 
             toh.meta.cryl.machine = [
               {
                 patroni = {
-                  generations = [
-                    {
-                      generator = "tls-leaf";
-                      arguments = {
-                        common_name = proxyAttrs.host;
-                        organization = "ToH";
-                        sans = [
-                          proxyAttrs.host
-                          config.toh.meta.network.ip
-                          "localhost"
-                          "127.0.0.1"
-                        ];
-                        config = "patroni-etcd-cert-config";
-                        request_config = "patroni-etcd-cert-request-config";
-                        private = "patroni-etcd-private";
-                        request = "patroni-etcd-cert-request";
-                        ca_private = "cluster/openssl-ca-private";
-                        ca_public = "cluster/openssl-ca-public";
-                        serial = "cluster/openssl-ca-serial";
-                        public = "patroni-etcd-public";
-                        renew = true;
-                      };
-                    }
-                    {
-                      generator = "tls-leaf";
-                      arguments = {
-                        common_name = proxyAttrs.host;
-                        organization = "ToH";
-                        sans = [
-                          proxyAttrs.host
-                          config.toh.meta.network.ip
-                          "localhost"
-                          "127.0.0.1"
-                        ];
-                        config = "patroni-restapi-cert-config";
-                        request_config = "patroni-restapi-cert-request-config";
-                        private = "patroni-restapi-private";
-                        request = "patroni-restapi-cert-request";
-                        ca_private = "cluster/openssl-ca-private";
-                        ca_public = "cluster/openssl-ca-public";
-                        serial = "cluster/openssl-ca-serial";
-                        public = "patroni-restapi-public";
-                        renew = true;
-                      };
-                    }
-                    {
-                      generator = "tls-leaf";
-                      arguments = {
-                        common_name = proxyAttrs.host;
-                        organization = "ToH";
-                        sans = [
-                          proxyAttrs.host
-                          config.toh.meta.network.ip
-                          "localhost"
-                          "127.0.0.1"
-                        ];
-                        config = "patroni-ssl-cert-config";
-                        request_config = "patroni-ssl-cert-request-config";
-                        private = "patroni-ssl-private";
-                        request = "patroni-ssl-cert-request";
-                        ca_private = "cluster/openssl-ca-private";
-                        ca_public = "cluster/openssl-ca-public";
-                        serial = "cluster/openssl-ca-serial";
-                        public = "patroni-ssl-public";
-                        renew = true;
-                      };
-                    }
+                  generations = builtins.map leaf [
+                    "patroni-etcd"
+                    "patroni-restapi"
+                    "patroni-ssl"
                   ];
                 };
               }

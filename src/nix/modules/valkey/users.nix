@@ -14,6 +14,13 @@
 
         proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.valkey.endpoint;
 
+        sans = [
+          proxyAttrs.host
+          config.toh.meta.network.ip
+          "localhost"
+          "127.0.0.1"
+        ];
+
         valkeyUser = "valkey";
         valkeyGroup = "valkey";
 
@@ -160,34 +167,30 @@
                 group,
                 ...
               }:
-              lib.mkIf installSecrets {
-                "valkey-${user}-ca" = {
-                  inherit owner group;
-                  key = "openssl-ca-public";
-                  path = ca;
-                  public = true;
-                };
-                "valkey-${user}-public" = {
-                  inherit owner group;
-                  path = crt;
-                  public = true;
-                };
-                "valkey-${user}-private" = {
-                  inherit owner group;
-                  path = key;
-                  mode = "0400";
-                };
-                "valkey-${user}-url" = {
-                  inherit owner group;
-                  path = url;
-                  mode = "0400";
-                };
-                "valkey-${user}-pass" = {
-                  inherit owner group;
-                  path = lib.mkIf (password != null) password;
-                  mode = "0400";
-                };
-              }
+              lib.mkIf installSecrets (
+                selfLib.pki.sopsSecrets {
+                  name = "valkey-${user}";
+                  ca = "valkey-${user}-ca";
+                  attrs = { inherit owner group; };
+                  paths = {
+                    inherit ca;
+                    public = crt;
+                    private = key;
+                  };
+                }
+                // {
+                  "valkey-${user}-url" = {
+                    inherit owner group;
+                    path = url;
+                    mode = "0400";
+                  };
+                  "valkey-${user}-pass" = {
+                    inherit owner group;
+                    path = lib.mkIf (password != null) password;
+                    mode = "0400";
+                  };
+                }
+              )
             ))
           ];
 
@@ -312,28 +315,11 @@
                           to = "valkey-${user}-pass";
                         };
                       }
-                      {
-                        generator = "tls-leaf";
-                        arguments = {
-                          common_name = user;
-                          organization = "ToH";
-                          sans = [
-                            proxyAttrs.host
-                            config.toh.meta.network.ip
-                            "localhost"
-                            "127.0.0.1"
-                          ];
-                          config = "valkey-${user}-cert-config";
-                          request_config = "valkey-${user}-cert-request-config";
-                          private = "valkey-${user}-private";
-                          request = "valkey-${user}-cert-request";
-                          ca_private = "cluster/openssl-ca-private";
-                          ca_public = "cluster/openssl-ca-public";
-                          serial = "cluster/openssl-ca-serial";
-                          public = "valkey-${user}-public";
-                          renew = true;
-                        };
-                      }
+                      (selfLib.pki.tlsLeaf {
+                        name = "valkey-${user}";
+                        commonName = user;
+                        inherit sans;
+                      })
                       {
                         generator = "mustache";
                         arguments = {
@@ -379,28 +365,12 @@
                         name = "valkey-${user}-pass";
                       };
                     }
-                    {
-                      generator = "tls-leaf";
-                      arguments = {
-                        common_name = user;
-                        organization = "ToH";
-                        sans = [
-                          proxyAttrs.host
-                          config.toh.meta.network.ip
-                          "localhost"
-                          "127.0.0.1"
-                        ];
-                        config = "valkey-${user}-cert-config";
-                        request_config = "valkey-${user}-cert-request-config";
-                        private = "valkey-${user}-private";
-                        request = "valkey-${user}-cert-request";
-                        ca_private = "openssl-ca-private";
-                        ca_public = "openssl-ca-public";
-                        serial = "openssl-ca-serial";
-                        public = "valkey-${user}-public";
-                        renew = true;
-                      };
-                    }
+                    (selfLib.pki.tlsLeaf {
+                      name = "valkey-${user}";
+                      commonName = user;
+                      inherit sans;
+                      inCluster = true;
+                    })
                   ];
                 };
               }

@@ -143,49 +143,29 @@
             };
           };
 
-          toh.meta.sops.secrets."etcd-ca-public" = {
-            key = "openssl-ca-public";
-            owner = config.systemd.services.etcd.serviceConfig.User;
-            group = config.systemd.services.etcd.serviceConfig.User;
-            public = true;
-          };
-          toh.meta.sops.secrets."etcd-public" = {
-            owner = config.systemd.services.etcd.serviceConfig.User;
-            group = config.systemd.services.etcd.serviceConfig.User;
-            public = true;
-          };
-          toh.meta.sops.secrets."etcd-private" = {
-            owner = config.systemd.services.etcd.serviceConfig.User;
-            group = config.systemd.services.etcd.serviceConfig.User;
-            mode = "0400";
+          toh.meta.sops.secrets = selfLib.pki.sopsSecrets {
+            name = "etcd";
+            ca = "etcd-ca-public";
+            attrs = {
+              owner = config.systemd.services.etcd.serviceConfig.User;
+              group = config.systemd.services.etcd.serviceConfig.User;
+            };
           };
 
           toh.meta.cryl.machine = [
             {
               etcd = {
                 generations = [
-                  {
-                    generator = "tls-leaf";
-                    arguments = {
-                      common_name = "toh";
-                      organization = "ToH";
-                      sans = [
-                        proxyAttrs.host
-                        config.toh.meta.network.ip
-                        "localhost"
-                        "127.0.0.1"
-                      ];
-                      config = "etcd-cert-config";
-                      request_config = "etcd-cert-request-config";
-                      private = "etcd-private";
-                      request = "etcd-cert-request";
-                      ca_private = "cluster/openssl-ca-private";
-                      ca_public = "cluster/openssl-ca-public";
-                      serial = "cluster/openssl-ca-serial";
-                      public = "etcd-public";
-                      renew = true;
-                    };
-                  }
+                  (selfLib.pki.tlsLeaf {
+                    name = "etcd";
+                    commonName = "toh";
+                    sans = [
+                      proxyAttrs.host
+                      config.toh.meta.network.ip
+                      "localhost"
+                      "127.0.0.1"
+                    ];
+                  })
                 ];
               };
             }

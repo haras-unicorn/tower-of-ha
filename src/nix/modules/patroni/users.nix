@@ -18,6 +18,13 @@
 
         superusers = builtins.attrValues selfLib.patroni.superusers;
 
+        sans = [
+          proxyAttrs.host
+          config.toh.meta.network.ip
+          "localhost"
+          "127.0.0.1"
+        ];
+
         inherit
           (selfLib.users.ofService config {
             service = "patroni";
@@ -144,23 +151,19 @@
               ...
             }:
             lib.mkMerge [
+              (lib.mkIf installSecrets (
+                selfLib.pki.sopsSecrets {
+                  name = "patroni-${user}";
+                  ca = "patroni-${user}-ca";
+                  attrs = { inherit owner group; };
+                  paths = {
+                    inherit ca;
+                    public = crt;
+                    private = key;
+                  };
+                }
+              ))
               (lib.mkIf installSecrets {
-                "patroni-${user}-ca" = {
-                  inherit owner group;
-                  key = "openssl-ca-public";
-                  path = ca;
-                  public = true;
-                };
-                "patroni-${user}-public" = {
-                  inherit owner group;
-                  path = crt;
-                  public = true;
-                };
-                "patroni-${user}-private" = {
-                  inherit owner group;
-                  path = key;
-                  mode = "0400";
-                };
                 "patroni-${user}-env" = {
                   inherit owner group;
                   path = env;
@@ -217,28 +220,11 @@
                           to = "patroni-${user}-pass";
                         };
                       }
-                      {
-                        generator = "tls-leaf";
-                        arguments = {
-                          common_name = user;
-                          organization = "ToH";
-                          sans = [
-                            proxyAttrs.host
-                            config.toh.meta.network.ip
-                            "localhost"
-                            "127.0.0.1"
-                          ];
-                          config = "patroni-${user}-cert-config";
-                          request_config = "patroni-${user}-cert-request-config";
-                          private = "patroni-${user}-private";
-                          request = "patroni-${user}-cert-request";
-                          ca_private = "cluster/openssl-ca-private";
-                          ca_public = "cluster/openssl-ca-public";
-                          serial = "cluster/openssl-ca-serial";
-                          public = "patroni-${user}-public";
-                          renew = true;
-                        };
-                      }
+                      (selfLib.pki.tlsLeaf {
+                        name = "patroni-${user}";
+                        commonName = user;
+                        inherit sans;
+                      })
                       {
                         generator = "mustache";
                         arguments = {
@@ -354,28 +340,12 @@
                         name = "patroni-${user}-pass";
                       };
                     }
-                    {
-                      generator = "tls-leaf";
-                      arguments = {
-                        common_name = dbUser;
-                        organization = "ToH";
-                        sans = [
-                          proxyAttrs.host
-                          config.toh.meta.network.ip
-                          "localhost"
-                          "127.0.0.1"
-                        ];
-                        config = "patroni-${user}-cert-config";
-                        request_config = "patroni-${user}-cert-request-config";
-                        private = "patroni-${user}-private";
-                        request = "patroni-${user}-cert-request";
-                        ca_private = "openssl-ca-private";
-                        ca_public = "openssl-ca-public";
-                        serial = "openssl-ca-serial";
-                        public = "patroni-${user}-public";
-                        renew = true;
-                      };
-                    }
+                    (selfLib.pki.tlsLeaf {
+                      name = "patroni-${user}";
+                      commonName = dbUser;
+                      inherit sans;
+                      inCluster = true;
+                    })
                   ];
                 };
               }

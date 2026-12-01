@@ -15,9 +15,10 @@
 
         etcdUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.etcd.endpoint { };
 
-        caSecret = "lease-etcd-ca";
-        publicSecret = "lease-etcd-public";
-        privateSecret = "lease-etcd-private";
+        secretsName = "lease-etcd";
+        caSecret = "${secretsName}-ca";
+        publicSecret = "${secretsName}-public";
+        privateSecret = "${secretsName}-private";
 
         secretPath = name: config.toh.meta.sops.secrets.${name}.path;
 
@@ -119,34 +120,20 @@
             )
           );
 
-          toh.meta.sops.secrets.${caSecret} = {
-            key = "openssl-ca-public";
-            public = true;
+          toh.meta.sops.secrets = selfLib.pki.sopsSecrets {
+            name = secretsName;
+            ca = caSecret;
           };
-          toh.meta.sops.secrets.${publicSecret}.public = true;
-          toh.meta.sops.secrets.${privateSecret}.mode = "0400";
 
           toh.meta.cryl.machine = [
             {
               lease = {
                 generations = [
-                  {
-                    generator = "tls-leaf";
-                    arguments = {
-                      common_name = "${config.toh.meta.machine.name}-lease";
-                      organization = "ToH";
-                      sans = [ config.toh.meta.network.ip ];
-                      config = "lease-etcd-cert-config";
-                      request_config = "lease-etcd-cert-request-config";
-                      private = privateSecret;
-                      request = "lease-etcd-cert-request";
-                      ca_private = "cluster/openssl-ca-private";
-                      ca_public = "cluster/openssl-ca-public";
-                      serial = "cluster/openssl-ca-serial";
-                      public = publicSecret;
-                      renew = true;
-                    };
-                  }
+                  (selfLib.pki.tlsLeaf {
+                    name = secretsName;
+                    commonName = "${config.toh.meta.machine.name}-lease";
+                    sans = [ config.toh.meta.network.ip ];
+                  })
                 ];
               };
             }

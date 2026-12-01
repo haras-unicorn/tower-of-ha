@@ -373,28 +373,16 @@ in
           {
             http = {
               generations = [
-                {
-                  generator = "tls-leaf";
-                  arguments = {
-                    common_name = "toh";
-                    organization = "ToH";
-                    sans = [
-                      "localhost"
-                      "${config.toh.meta.network.ip}"
-                      "127.0.0.1"
-                    ]
-                    ++ cfg.domains;
-                    config = "http-cert-config";
-                    request_config = "http-cert-request-config";
-                    private = "http-private";
-                    request = "http-cert-request";
-                    ca_private = "cluster/openssl-ca-private";
-                    ca_public = "cluster/openssl-ca-public";
-                    serial = "cluster/openssl-ca-serial";
-                    public = "http-public";
-                    renew = true;
-                  };
-                }
+                (selfLib.pki.tlsLeaf {
+                  name = "http";
+                  commonName = "toh";
+                  sans = [
+                    "localhost"
+                    "${config.toh.meta.network.ip}"
+                    "127.0.0.1"
+                  ]
+                  ++ cfg.domains;
+                })
               ];
             };
           }

@@ -394,28 +394,17 @@
                         length = 64;
                       };
                     }
-                    {
-                      generator = "tls-leaf";
-                      arguments = {
-                        common_name = "authelia";
-                        organization = "ToH";
-                        sans = [
-                          proxyAttrs.host
-                          config.toh.meta.network.ip
-                          "localhost"
-                          "127.0.0.1"
-                        ];
-                        config = "authelia-jwks-cert-config";
-                        request_config = "authelia-jwks-cert-request-config";
-                        private = "authelia-jwks-private";
-                        request = "authelia-jwks-cert-request";
-                        ca_private = "openssl-ca-private";
-                        ca_public = "openssl-ca-public";
-                        serial = "openssl-ca-serial";
-                        public = "authelia-jwks-public";
-                        renew = true;
-                      };
-                    }
+                    (selfLib.pki.tlsLeaf {
+                      name = "authelia-jwks";
+                      commonName = "authelia";
+                      sans = [
+                        proxyAttrs.host
+                        config.toh.meta.network.ip
+                        "localhost"
+                        "127.0.0.1"
+                      ];
+                      inCluster = true;
+                    })
                     {
                       generator = "copy";
                       arguments = {

@@ -210,28 +210,16 @@ in
           {
             matrix = {
               generations = [
-                {
-                  generator = "tls-leaf";
-                  arguments = {
-                    common_name = cfg.domain;
-                    organization = "ToH";
-                    sans = [
-                      cfg.domain
-                      "localhost"
-                      "127.0.0.1"
-                      config.toh.meta.network.ip
-                    ];
-                    config = "matrix-cert-config";
-                    request_config = "matrix-cert-request-config";
-                    private = "matrix-private";
-                    request = "matrix-cert-request";
-                    ca_private = "cluster/openssl-ca-private";
-                    ca_public = "cluster/openssl-ca-public";
-                    serial = "cluster/openssl-ca-serial";
-                    public = "matrix-public";
-                    renew = true;
-                  };
-                }
+                (selfLib.pki.tlsLeaf {
+                  name = "matrix";
+                  commonName = cfg.domain;
+                  sans = [
+                    cfg.domain
+                    "localhost"
+                    "127.0.0.1"
+                    config.toh.meta.network.ip
+                  ];
+                })
                 {
                   generator = "key";
                   arguments = {

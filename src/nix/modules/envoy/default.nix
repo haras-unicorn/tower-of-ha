@@ -642,29 +642,17 @@
             {
               envoy = {
                 generations = [
-                  {
-                    generator = "tls-leaf";
-                    arguments = {
-                      common_name = "toh";
-                      organization = "ToH";
-                      sans = [
-                        "*.${config.toh.meta.domains.service}"
-                        "localhost"
-                        "${config.toh.meta.network.ip}"
-                        "127.0.0.1"
-                      ]
-                      ++ proxyHosts;
-                      config = "envoy-cert-config";
-                      request_config = "envoy-cert-request-config";
-                      private = "envoy-private";
-                      request = "envoy-cert-request";
-                      ca_private = "cluster/openssl-ca-private";
-                      ca_public = "cluster/openssl-ca-public";
-                      serial = "cluster/openssl-ca-serial";
-                      public = "envoy-public";
-                      renew = true;
-                    };
-                  }
+                  (selfLib.pki.tlsLeaf {
+                    name = "envoy";
+                    commonName = "toh";
+                    sans = [
+                      "*.${config.toh.meta.domains.service}"
+                      "localhost"
+                      "${config.toh.meta.network.ip}"
+                      "127.0.0.1"
+                    ]
+                    ++ proxyHosts;
+                  })
                 ];
               };
             }
