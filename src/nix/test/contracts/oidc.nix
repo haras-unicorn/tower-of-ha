@@ -27,7 +27,6 @@
       # so the failover checks that it still takes the request of the app
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "oidc";
         write = "None";
         holds = ''lambda _: "contract-oidc"'';
       };

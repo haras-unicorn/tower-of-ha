@@ -49,7 +49,6 @@
       # NOTE: the app may only read, so what has to survive is its own entry
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "ldap";
         write = "None";
         holds = ''lambda _: """${search}"""'';
       };

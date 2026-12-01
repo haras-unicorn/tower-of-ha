@@ -25,7 +25,6 @@
       # NOTE: a write counts once sync says the file is on the servers
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "filesystem";
         write = ''lambda value: f"contract-filesystem write-value {value}"'';
         holds = ''lambda value: f"contract-filesystem read-value {value} | grep -x {value}"'';
         reader = "reader";

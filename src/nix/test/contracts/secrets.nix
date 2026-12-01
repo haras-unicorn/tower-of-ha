@@ -27,7 +27,6 @@
       # field of it
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "secrets";
         write = ''lambda value: f"contract-secrets write-value {value}"'';
         holds = ''lambda value: f"contract-secrets read-value {value} | grep -x {value}"'';
       };

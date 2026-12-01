@@ -4,8 +4,6 @@
     value =
       {
         lib,
-        config,
-        options,
         ...
       }:
       {

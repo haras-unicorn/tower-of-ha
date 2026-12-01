@@ -26,7 +26,7 @@ flake-parts module.
   `contracts/`, one contract test per capability; each implementation plugs
   itself in from its own `test.nix` (see the design's contract shape).
 - `src/nix/cli/`: the base of the `toh` CLI.
-- `src/nix/dev/`: the dev shell and the docs package.
+- `src/nix/dev/`: the dev shell and the scripts of its commands.
 - `docs/`: the mdbook.
 
 ## Development
@@ -35,7 +35,6 @@ The dev shell loads through direnv. It provides one `dev` command:
 
 - `dev format` formats everything.
 - `dev check` runs spelling, markdown, `nil` and generated-file checks.
-- `dev docs` builds the book, `dev check-links` checks its links.
 - `dev test` runs the NixOS tests, see below.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS

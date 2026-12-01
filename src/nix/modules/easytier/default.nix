@@ -5,7 +5,6 @@
     flake = true;
     value =
       {
-        pkgs,
         lib,
         config,
         ...

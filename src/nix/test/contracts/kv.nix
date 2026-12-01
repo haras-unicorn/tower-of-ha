@@ -41,7 +41,6 @@
       # long, so the write during a split waits it out, see docs/behavior.md
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "kv";
         write = ''lambda value: f"contract-kv SET ${prefix}{value} {value} | grep -qx OK${settle}"'';
         holds = ''lambda value: f"contract-kv GET ${prefix}{value} | grep -x {value}"'';
       };

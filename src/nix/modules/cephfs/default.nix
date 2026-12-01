@@ -305,7 +305,6 @@
                 service,
                 bootstrapService ? null,
                 bootstrapServiceName ? null,
-                authImportService ? null,
                 authImportServiceName ? null,
                 ...
               }:
@@ -384,7 +383,7 @@
                           builtins.map ({ value, ... }: value.path) (
                             lib.attrsToList (
                               lib.filterAttrs (
-                                name: value: lib.hasPrefix "cephfs" name && lib.hasSuffix "keyring" name && name != keyring
+                                name: _: lib.hasPrefix "cephfs" name && lib.hasSuffix "keyring" name && name != keyring
                               ) config.toh.meta.sops.secrets
                             )
                           )
@@ -569,7 +568,7 @@
             {
               cephfs = {
                 generations = builtins.concatMap (
-                  { type, key, ... }:
+                  { key, ... }:
                   [
                     {
                       generator = "ceph-key";

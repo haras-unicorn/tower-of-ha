@@ -136,7 +136,7 @@
             security.pki.caP11KitTrustPackage = "${cacertPackage.p11kit}/etc/ssl/trust-source/ca-bundle.trust.p11-kit";
             security.pki.caP11KitTrust = cfg.caP11KitTrustPackage;
             nixpkgs.overlays = [
-              (final: prev: {
+              (_: _: {
                 inherit buildCaBundleAndP11KitTrust;
               })
             ];

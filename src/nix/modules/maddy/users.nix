@@ -5,7 +5,6 @@
     flake = true;
     value =
       {
-        lib,
         config,
         ...
       }:

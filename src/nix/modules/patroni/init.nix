@@ -119,7 +119,7 @@
 
                 initPasswordSql = builtins.concatStringsSep "\n" (
                   lib.mapAttrsToList (
-                    key: name:
+                    _: name:
                     let
                       passwordFile = cfg.users.${name}.password;
                     in

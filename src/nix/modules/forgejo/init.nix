@@ -43,7 +43,7 @@
           toh.overlays = lib.mkMerge [
             (selfLib.cli.makeOverlays {
               name = "forgejo-auth";
-              runtimeInputs = pkgs: [
+              runtimeInputs = _: [
                 forgejoCfg.package
               ];
               textFile = ./auth.nu;
@@ -55,7 +55,7 @@
             })
             (selfLib.cli.makeOverlays {
               name = "forgejo-actions";
-              runtimeInputs = pkgs: [
+              runtimeInputs = _: [
                 forgejoCfg.package
                 pkgs.usql
               ];

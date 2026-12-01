@@ -22,7 +22,6 @@
 
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "database";
         write = ''lambda value: f"""contract-database "insert into ${table} values ('{value}')" """'';
         holds = ''lambda value: f"""contract-database "select value from ${table}" | grep -x '{value}'"""'';
       };

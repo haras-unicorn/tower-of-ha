@@ -6,7 +6,6 @@
     value =
       {
         config,
-        lib,
         ...
       }:
       let
@@ -18,7 +17,7 @@
           attrs
           // {
             meta = builtins.mapAttrs (
-              name: value:
+              _: value:
               let
                 eval = builtins.tryEval (builtins.deepSeq value value);
               in

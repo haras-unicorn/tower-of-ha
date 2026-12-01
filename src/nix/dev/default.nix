@@ -30,16 +30,6 @@
             "https://raw.githubusercontent.com/DavidAnson/markdownlint/main/schema/markdownlint-config-schema.json";
         };
 
-        markdownLinkCheckConfig = json.generate "markdown-link-check.json" {
-          ignorePatterns = [
-            { pattern = "^#"; }
-            { pattern = "^https://localhost"; }
-            { pattern = "^http://localhost"; }
-            { pattern = "^https://haras-unicorn.github.io/tower-of-ha"; }
-            { pattern = "^https://github.com/haras-unicorn/tower-of-ha"; }
-          ];
-        };
-
         helixServers = lib.mapAttrs (
           _: server:
           {
@@ -132,6 +122,7 @@
           pkgs.nix
 
           pkgs.nushell
+          pkgs.ruff
           pkgs.bashInteractive
           pkgs.fd
           pkgs.mdbook
@@ -141,7 +132,6 @@
           pkgs.yaml-language-server
           pkgs.vscode-langservers-extracted
           pkgs.markdownlint-cli
-          pkgs.markdown-link-check
           pkgs.marksman
           pkgs.treefmt
         ];
@@ -220,6 +210,11 @@
               arguments = [ "--lsp" ];
             };
 
+            ruff = {
+              command = "ruff";
+              arguments = [ "server" ];
+            };
+
             vscode-json-language-server = {
               command = "vscode-json-language-server";
               arguments = [ "--stdio" ];
@@ -285,6 +280,8 @@
             };
 
             nu.servers = [ "nu-lsp" ];
+
+            python.servers = [ "ruff" ];
           };
         };
 
@@ -304,12 +301,6 @@
         };
 
         cli.commands = {
-          docs = {
-            description = "Build the documentation.";
-            packages = [ pkgs.nix ];
-            commands = ''nix build ".#docs" --no-link --print-out-paths'';
-          };
-
           test = {
             description = "Run the NixOS tests (--jobs, --filter, --tier, --all, --tail, --prefetch).";
             packages = [ testRunner ];
@@ -320,19 +311,6 @@
             description = "Measure how long the NixOS tests take to evaluate (a regex of their names).";
             packages = [ profileRunner ];
             commands = ''dev-profile "$@"'';
-          };
-
-          check-links = {
-            description = "Check Markdown links.";
-            packages = [
-              pkgs.fd
-              pkgs.markdown-link-check
-            ];
-            commands = ''
-              fd --glob '**/*.md' . -0 | xargs -0 -r markdown-link-check \
-                --config ${markdownLinkCheckConfig} \
-                --quiet
-            '';
           };
         };
 
@@ -349,26 +327,6 @@
               # one process takes tens of GB; the faults and the VM tests run
               # before a release
               { run = "nix develop --command dev test --tier 1"; }
-            ];
-          };
-
-          docs = {
-            on.push.branches = [ "main" ];
-
-            permissions = {
-              contents = "read";
-              "id-token" = "write";
-              pages = "write";
-            };
-
-            installable = ".#docs";
-
-            steps = [
-              {
-                uses = "actions/upload-pages-artifact@v3";
-                "with".path = "./result";
-              }
-              { uses = "actions/deploy-pages@v4"; }
             ];
           };
 
@@ -442,6 +400,14 @@
                 --ignore LICENSE.md \
                 .
             '';
+          };
+
+          deadnix = {
+            packages = [
+              pkgs.fd
+              pkgs.deadnix
+            ];
+            commands = "fd --glob '*.nix' . -0 | xargs -0 -r deadnix --fail";
           };
 
           nil = {

@@ -26,7 +26,6 @@
 
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "s3";
         write = ''lambda value: f"echo {value} | contract-s3 put - s3://${app}/{value}"'';
         holds = ''lambda value: f"contract-s3 get s3://${app}/{value} - | grep -x {value}"'';
       };

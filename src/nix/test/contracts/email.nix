@@ -29,7 +29,6 @@
       # value is the subject of a mail of its own
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "email";
         write = ''lambda value: f"contract-email send-value {value}"'';
         holds = ''lambda value: f"contract-email find-value {value} | grep -E '^[*] SEARCH [0-9]+'"'';
       };

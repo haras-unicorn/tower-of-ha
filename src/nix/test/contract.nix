@@ -25,7 +25,6 @@ in
       {
         cfg,
         machines,
-        capability,
         write,
         holds,
         reader ? "None",

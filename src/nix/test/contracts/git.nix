@@ -23,7 +23,6 @@
       # NOTE: every value is a branch of its own, pushed from a new repository
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "git";
         write = ''lambda value: f"contract-git push-value {value}"'';
         holds = ''lambda value: f"contract-git clone-value {value} | grep -x {value}"'';
       };

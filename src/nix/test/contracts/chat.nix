@@ -34,7 +34,6 @@
       # reader finds it with its own login
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "chat";
         write = ''lambda value: f"contract-chat write {value}"'';
         holds = ''lambda value: f"contract-chat read | grep -x {value}"'';
         reader = "reader";

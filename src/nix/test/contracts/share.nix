@@ -26,7 +26,6 @@
       # of its own
       failover = selfLib.test.contract.failover {
         inherit cfg machines;
-        capability = "share";
         write = ''lambda value: f"contract-share write-value {value}"'';
         holds = ''lambda value: f"contract-share read-value {value} | grep -x {value}"'';
         reader = "reader";

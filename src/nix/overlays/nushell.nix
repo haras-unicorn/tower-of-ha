@@ -43,7 +43,7 @@
           pkgs = final;
           lib = pkgs.lib;
         in
-        pkgs.linkFarm (
+        pkgs.linkFarm name (
           builtins.listToAttrs (
             builtins.concatMap (
               src:

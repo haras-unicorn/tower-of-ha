@@ -6,7 +6,6 @@
     value =
       {
         lib,
-        config,
         ...
       }:
       {
@@ -116,53 +115,50 @@
               default = { };
               description = "Instance registration for ToH database";
               type = lib.types.attrsOf (
-                lib.types.submodule (
-                  { name, ... }:
-                  {
-                    options = {
-                      dbName = lib.mkOption {
-                        type = lib.types.str;
-                        description = "Database name";
-                      };
-
-                      dbUser = lib.mkOption {
-                        type = lib.types.str;
-                        description = "Database user name";
-                      };
-
-                      password = lib.mkOption {
-                        type = lib.types.str;
-                        description = "Database user password file path";
-                      };
-
-                      ssl.ca = lib.mkOption {
-                        type = lib.types.path;
-                        description = "Database SSL CA path";
-                      };
-
-                      ssl.crt = lib.mkOption {
-                        type = lib.types.path;
-                        description = "Database certificate path";
-                      };
-
-                      ssl.key = lib.mkOption {
-                        type = lib.types.path;
-                        description = "Database certificate key path";
-                      };
-
-                      parameters = lib.mkOption {
-                        type = lib.types.attrsOf lib.types.str;
-                        default = { };
-                        description = "Database URL parameters";
-                      };
-
-                      url = lib.mkOption {
-                        type = lib.types.str;
-                        description = "Database URL file path";
-                      };
+                lib.types.submodule {
+                  options = {
+                    dbName = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Database name";
                     };
-                  }
-                )
+
+                    dbUser = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Database user name";
+                    };
+
+                    password = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Database user password file path";
+                    };
+
+                    ssl.ca = lib.mkOption {
+                      type = lib.types.path;
+                      description = "Database SSL CA path";
+                    };
+
+                    ssl.crt = lib.mkOption {
+                      type = lib.types.path;
+                      description = "Database certificate path";
+                    };
+
+                    ssl.key = lib.mkOption {
+                      type = lib.types.path;
+                      description = "Database certificate key path";
+                    };
+
+                    parameters = lib.mkOption {
+                      type = lib.types.attrsOf lib.types.str;
+                      default = { };
+                      description = "Database URL parameters";
+                    };
+
+                    url = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Database URL file path";
+                    };
+                  };
+                }
               );
             };
           };
