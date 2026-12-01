@@ -62,6 +62,8 @@
           valkey = {
             enable = lib.mkEnableOption "Valkey";
 
+            createUserGroup = lib.mkEnableOption "valkey user and group";
+
             sentinel.askTimeout = lib.mkOption {
               type = lib.types.ints.positive;
               default = 5;
@@ -111,6 +113,14 @@
         };
 
         config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.${valkeyGroup} = { };
+
+            users.users.${valkeyUser} = {
+              group = valkeyGroup;
+              isSystemUser = true;
+            };
+          })
           (lib.mkIf anyMachines {
             toh.meta.kv = {
               protocol = "rediss";

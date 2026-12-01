@@ -53,6 +53,8 @@
           maddy = {
             enable = lib.mkEnableOption "Maddy mail server";
 
+            createUserGroup = lib.mkEnableOption "maddy user and group";
+
             accountsRetrySeconds = lib.mkOption {
               type = lib.types.ints.positive;
               default = 5;
@@ -65,6 +67,14 @@
         };
 
         config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.${config.services.maddy.group} = { };
+
+            users.users.${config.services.maddy.user} = {
+              group = config.services.maddy.group;
+              isSystemUser = true;
+            };
+          })
           (lib.mkIf anyMachines {
             toh.meta.email = {
               admin = selfLib.email.makeAddress {

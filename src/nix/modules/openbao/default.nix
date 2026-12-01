@@ -51,152 +51,164 @@
         options.toh.services = {
           openbao = {
             enable = lib.mkEnableOption "openbao";
+
+            createUserGroup = lib.mkEnableOption "OpenBao user and group";
           };
         };
 
-        config = lib.mkIf cfg.enable {
-          services.openbao.enable = true;
-          services.openbao.settings = {
-            ui = true;
-            api_addr = "http://${config.toh.meta.network.ip}:${builtins.toString port}";
-            cluster_addr = "http://${config.toh.meta.network.ip}:${builtins.toString clusterPort}";
-            listener.default = {
-              type = "tcp";
-              address = "${config.toh.meta.network.ip}:${builtins.toString port}";
-              cluster_address = "${config.toh.meta.network.ip}:${builtins.toString clusterPort}";
-              tls_disable = true;
+        config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.${group} = { };
+
+            users.users.${selfLib.openbao.user} = {
+              inherit group;
+              isSystemUser = true;
             };
-            seal."static" = {
-              current_key_id = "openbao-unseal-key";
-              current_key = "file://${config.toh.meta.sops.secrets."openbao-unseal-key".path}";
+          })
+          (lib.mkIf cfg.enable {
+            services.openbao.enable = true;
+            services.openbao.settings = {
+              ui = true;
+              api_addr = "http://${config.toh.meta.network.ip}:${builtins.toString port}";
+              cluster_addr = "http://${config.toh.meta.network.ip}:${builtins.toString clusterPort}";
+              listener.default = {
+                type = "tcp";
+                address = "${config.toh.meta.network.ip}:${builtins.toString port}";
+                cluster_address = "${config.toh.meta.network.ip}:${builtins.toString clusterPort}";
+                tls_disable = true;
+              };
+              seal."static" = {
+                current_key_id = "openbao-unseal-key";
+                current_key = "file://${config.toh.meta.sops.secrets."openbao-unseal-key".path}";
+              };
             };
-          };
-          services.openbao.extraArgs = [
-            "-config"
-            "${storageSettingsPath}"
-          ];
-          systemd.services.openbao = selfLib.systemd.follows [ "toh-database-online.target" ] // {
-            path = [ pkgs.tohPackages.mustacheRenderer ];
-            preStart = lib.getExe (
-              pkgs.tohPackages.writeNushellApplication {
-                name = "openbao-render-storage-settings";
-                text = ''
-                  (mustache-renderer
-                    --variables "${storageVariables}"
-                    --template "${storageTemplate}"
-                    --out "${storageSettingsPath}"
-                    --chmod 400
-                    --chown "${user}:${group}")
-                '';
+            services.openbao.extraArgs = [
+              "-config"
+              "${storageSettingsPath}"
+            ];
+            systemd.services.openbao = selfLib.systemd.follows [ "toh-database-online.target" ] // {
+              path = [ pkgs.tohPackages.mustacheRenderer ];
+              preStart = lib.getExe (
+                pkgs.tohPackages.writeNushellApplication {
+                  name = "openbao-render-storage-settings";
+                  text = ''
+                    (mustache-renderer
+                      --variables "${storageVariables}"
+                      --template "${storageTemplate}"
+                      --out "${storageSettingsPath}"
+                      --chmod 400
+                      --chown "${user}:${group}")
+                  '';
+                }
+              );
+              serviceConfig = {
+                Restart = lib.mkForce "always";
+                DynamicUser = lib.mkForce false;
+                RuntimeDirectory = lib.mkForce runDirectory;
+                User = user;
+                Group = group;
+              };
+            };
+
+            networking.firewall.allowedTCPPorts = [
+              clusterPort
+              port
+            ];
+
+            toh.meta.services.secrets = {
+              endpoint.http = {
+                inherit port;
+              };
+              health.endpoint.http = {
+                inherit port;
+                path = "v1/sys/health";
+              };
+            };
+
+            # NOTE: for init we need one that forwards
+            # even before initialization and unseal
+            toh.meta.services.secrets-init = {
+              endpoint.http = {
+                inherit port;
+              };
+              health.endpoint.http = {
+                inherit port;
+                path = "v1/sys/health?activecode=200&standbycode=200&sealedcode=200&uninitcode=200";
+              };
+            };
+
+            programs.rust-motd.settings = {
+              service_status = {
+                openbao = "openbao";
+              };
+            };
+
+            toh.meta.sops.secrets."openbao-unseal-key" = {
+              owner = user;
+              group = group;
+              mode = "0400";
+            };
+
+            toh.meta.cryl.machine = [
+              {
+                openbao = {
+                  generations = [
+                    {
+                      generator = "copy";
+                      arguments = {
+                        from = "cluster/openbao-unseal-key";
+                        to = "openbao-unseal-key";
+                      };
+                    }
+                  ];
+                };
               }
-            );
-            serviceConfig = {
-              Restart = lib.mkForce "always";
-              DynamicUser = lib.mkForce false;
-              RuntimeDirectory = lib.mkForce runDirectory;
-              User = user;
-              Group = group;
+            ];
+
+            toh.meta.cryl.cluster = [
+              {
+                openbao = {
+                  generations = [
+                    {
+                      generator = "script";
+                      arguments = {
+                        name = "openbao-unseal-key";
+                        text = "openssl rand -hex 32 | str trim | save -f openbao-unseal-key";
+                      };
+                    }
+                  ];
+                };
+              }
+            ];
+
+            toh.meta.database.apps.openbao = {
+              inherit user group;
+              init.sql.script =
+                if database.protocol == "postgresql" then
+                  ''
+                    create table if not exists openbao_kv_store (
+                      parent_path text not null,
+                      path        text,
+                      key         text,
+                      value       bytea,
+                      constraint openbao_kv_store_pkey primary key (path, key)
+                    );
+
+                    create index if not exists openbao_kv_store_idx on openbao_kv_store (parent_path);
+
+                    create table if not exists openbao_ha_locks (
+                      ha_key                                      text not null,
+                      ha_identity                                 text not null,
+                      ha_value                                    text,
+                      valid_until                                 timestamp with time zone not null,
+                      constraint openbao_ha_locks_pkey primary key (ha_key)
+                    );
+                  ''
+                else
+                  builtins.throw "Unsupported database protocol ${database.protocol} for openbao";
             };
-          };
-
-          networking.firewall.allowedTCPPorts = [
-            clusterPort
-            port
-          ];
-
-          toh.meta.services.secrets = {
-            endpoint.http = {
-              inherit port;
-            };
-            health.endpoint.http = {
-              inherit port;
-              path = "v1/sys/health";
-            };
-          };
-
-          # NOTE: for init we need one that forwards
-          # even before initialization and unseal
-          toh.meta.services.secrets-init = {
-            endpoint.http = {
-              inherit port;
-            };
-            health.endpoint.http = {
-              inherit port;
-              path = "v1/sys/health?activecode=200&standbycode=200&sealedcode=200&uninitcode=200";
-            };
-          };
-
-          programs.rust-motd.settings = {
-            service_status = {
-              openbao = "openbao";
-            };
-          };
-
-          toh.meta.sops.secrets."openbao-unseal-key" = {
-            owner = user;
-            group = group;
-            mode = "0400";
-          };
-
-          toh.meta.cryl.machine = [
-            {
-              openbao = {
-                generations = [
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/openbao-unseal-key";
-                      to = "openbao-unseal-key";
-                    };
-                  }
-                ];
-              };
-            }
-          ];
-
-          toh.meta.cryl.cluster = [
-            {
-              openbao = {
-                generations = [
-                  {
-                    generator = "script";
-                    arguments = {
-                      name = "openbao-unseal-key";
-                      text = "openssl rand -hex 32 | str trim | save -f openbao-unseal-key";
-                    };
-                  }
-                ];
-              };
-            }
-          ];
-
-          toh.meta.database.apps.openbao = {
-            inherit user group;
-            init.sql.script =
-              if database.protocol == "postgresql" then
-                ''
-                  create table if not exists openbao_kv_store (
-                    parent_path text not null,
-                    path        text,
-                    key         text,
-                    value       bytea,
-                    constraint openbao_kv_store_pkey primary key (path, key)
-                  );
-
-                  create index if not exists openbao_kv_store_idx on openbao_kv_store (parent_path);
-
-                  create table if not exists openbao_ha_locks (
-                    ha_key                                      text not null,
-                    ha_identity                                 text not null,
-                    ha_value                                    text,
-                    valid_until                                 timestamp with time zone not null,
-                    constraint openbao_ha_locks_pkey primary key (ha_key)
-                  );
-                ''
-              else
-                builtins.throw "Unsupported database protocol ${database.protocol} for openbao";
-          };
-        };
+          })
+        ];
       };
   };
 }

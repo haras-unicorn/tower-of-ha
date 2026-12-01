@@ -32,10 +32,22 @@
         options.toh.services = {
           forgejo = {
             enable = lib.mkEnableOption "Forgejo git service";
+
+            createUserGroup = lib.mkEnableOption "forgejo user and group creation";
           };
         };
 
         config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.${group} = { };
+
+            users.users.${owner} = {
+              home = lib.mkForce "/var/empty";
+              useDefaultShell = lib.mkForce false;
+              group = group;
+              isSystemUser = true;
+            };
+          })
           (lib.mkIf anyMachines {
             toh.meta.git = {
               http = {

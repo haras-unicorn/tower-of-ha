@@ -30,6 +30,8 @@
           synapse = {
             enable = lib.mkEnableOption "Matrix Synapse";
 
+            createUserGroup = lib.mkEnableOption "synapse user and group creation";
+
             port = lib.mkOption {
               type = lib.types.port;
               # NOTE: not the 8008 Synapse uses by default, Patroni has it
@@ -74,6 +76,14 @@
         };
 
         config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.matrix-synapse = { };
+
+            users.users.matrix-synapse = {
+              group = "matrix-synapse";
+              isSystemUser = true;
+            };
+          })
           (lib.mkIf anyMachines {
             toh.meta.chat = {
               host = proxyAttrs.host;

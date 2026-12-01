@@ -111,6 +111,8 @@
           cephfs = {
             enable = lib.mkEnableOption "CephFS";
 
+            createUserGroup = lib.mkEnableOption "CephFS user and group";
+
             capacityInMB = lib.mkOption {
               type = lib.types.ints.unsigned;
               default = 1024;
@@ -174,117 +176,195 @@
           };
         };
 
-        config = lib.mkIf cfg.enable {
-          environment.systemPackages = [
-            cephPackage
-            pkgs.ceph-client
-          ];
+        config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.ceph = { };
 
-          services.ceph = lib.mkMerge (
-            [
-              {
-                enable = true;
-
-                mgr.package = cephPackage;
-                mon.package = cephPackage;
-                osd.package = cephPackage;
-                mds.package = cephPackage;
-                rgw.package = cephPackage;
-
-                global = {
-                  mgrModulePath = "${cephPackage.lib}/lib/ceph/mgr";
-                  fsid = cfg.fsid;
-                  monInitialMembers = machineNames;
-                  monHost = ips;
-                  publicNetwork = network;
-                  clusterNetwork = network;
-                };
-
-                extraConfig = {
-                  "mds beacon mon down grace" = builtins.toString cfg.monitorDownGrace;
-                  "mds reconnect timeout" = builtins.toString cfg.reconnectTimeout;
-                };
-              }
-            ]
-            ++
-              builtins.map
-                (name: {
-                  ${name} = {
-                    enable = true;
-                    daemons =
-                      if name == "osd" then
-                        [ (builtins.toString config.toh.meta.machine.index) ]
-                      else
-                        [ config.toh.meta.machine.name ];
-                  };
-                })
-                [
-                  "mon"
-                  "mgr"
-                  "osd"
-                  "mds"
-                ]
-          );
-
-          systemd.targets.toh-filesystem-online =
-            let
-              services = [ fsEnsureService ] ++ allDaemonServices;
-            in
-            {
-              wantedBy = services;
-              bindsTo = services;
-              after = services;
+            users.users.ceph = {
+              group = "ceph";
+              isSystemUser = true;
             };
+          })
+          (lib.mkIf cfg.enable {
+            environment.systemPackages = [
+              cephPackage
+              pkgs.ceph-client
+            ];
 
-          systemd.tmpfiles.rules = [
-            "d /var/log/ceph 0750 ceph ceph -"
-            "d /var/lib/ceph/bootstrap-osd 0750 ceph ceph -"
-          ];
+            services.ceph = lib.mkMerge (
+              [
+                {
+                  enable = true;
 
-          networking.firewall.allowedTCPPorts = [
-            # NOTE: monitor ports
-            3300
-            6789
-            # NOTE: manager dashboard HTTP port
-            8080
-          ];
+                  mgr.package = cephPackage;
+                  mon.package = cephPackage;
+                  osd.package = cephPackage;
+                  mds.package = cephPackage;
+                  rgw.package = cephPackage;
 
-          networking.firewall.allowedTCPPortRanges = [
-            # NOTE: manager, object storage, metadata take
-            # first available from this range
-            {
-              from = 6800;
-              to = 7568;
-            }
-          ];
+                  global = {
+                    mgrModulePath = "${cephPackage.lib}/lib/ceph/mgr";
+                    fsid = cfg.fsid;
+                    monInitialMembers = machineNames;
+                    monHost = ips;
+                    publicNetwork = network;
+                    clusterNetwork = network;
+                  };
 
-          systemd.services = lib.mkMerge (
-            [
-              (
+                  extraConfig = {
+                    "mds beacon mon down grace" = builtins.toString cfg.monitorDownGrace;
+                    "mds reconnect timeout" = builtins.toString cfg.reconnectTimeout;
+                  };
+                }
+              ]
+              ++
+                builtins.map
+                  (name: {
+                    ${name} = {
+                      enable = true;
+                      daemons =
+                        if name == "osd" then
+                          [ (builtins.toString config.toh.meta.machine.index) ]
+                        else
+                          [ config.toh.meta.machine.name ];
+                    };
+                  })
+                  [
+                    "mon"
+                    "mgr"
+                    "osd"
+                    "mds"
+                  ]
+            );
+
+            systemd.targets.toh-filesystem-online =
+              let
+                services = [ fsEnsureService ] ++ allDaemonServices;
+              in
+              {
+                wantedBy = services;
+                bindsTo = services;
+                after = services;
+              };
+
+            systemd.tmpfiles.rules = [
+              "d /var/log/ceph 0750 ceph ceph -"
+              "d /var/lib/ceph/bootstrap-osd 0750 ceph ceph -"
+            ];
+
+            networking.firewall.allowedTCPPorts = [
+              # NOTE: monitor ports
+              3300
+              6789
+              # NOTE: manager dashboard HTTP port
+              8080
+            ];
+
+            networking.firewall.allowedTCPPortRanges = [
+              # NOTE: manager, object storage, metadata take
+              # first available from this range
+              {
+                from = 6800;
+                to = 7568;
+              }
+            ];
+
+            systemd.services = lib.mkMerge (
+              [
+                (
+                  let
+                    afterServices = afterAllServices ++ allDaemonServices;
+                  in
+                  {
+                    ${fsEnsureServiceName} = {
+                      description = "Ensure default CephFS volume exists";
+                      wantedBy = afterServices;
+                      after = afterServices;
+                      requires = afterServices;
+                      path = [ cephPackage ];
+                      script = ''
+                        while ! ceph fs volume ls >/dev/null 2>&1; do
+                          echo "Waiting for volume commands to be ready..."
+                          sleep 1
+                        done
+
+                        if ! ceph fs get ceph >/dev/null 2>&1; then
+                          ceph fs volume create ceph
+                          ceph osd pool application enable cephfs.ceph.meta cephfs
+                          ceph osd pool application enable cephfs.ceph.data cephfs
+                        fi
+
+                        ceph fs set ceph session_autoclose ${builtins.toString cfg.silentClientEviction}
+                      '';
+                      serviceConfig = {
+                        Type = "oneshot";
+                        RemainAfterExit = true;
+                        User = "ceph";
+                        Group = "ceph";
+                      };
+                    };
+                  }
+                )
+              ]
+              ++ builtins.map (
+                {
+                  serviceName,
+                  type,
+                  name,
+                  stateDirectory,
+                  keyring,
+                  service,
+                  bootstrapService ? null,
+                  bootstrapServiceName ? null,
+                  authImportServiceName ? null,
+                  ...
+                }:
                 let
-                  afterServices = afterAllServices ++ allDaemonServices;
+                  afterServices =
+                    lib.optional (type == "mon" || type == "osd") bootstrapService
+                    ++ lib.optionals (type != "mon") monAuthImportServices;
                 in
                 {
-                  ${fsEnsureServiceName} = {
-                    description = "Ensure default CephFS volume exists";
-                    wantedBy = afterServices;
-                    after = afterServices;
-                    requires = afterServices;
-                    path = [ cephPackage ];
-                    script = ''
-                      while ! ceph fs volume ls >/dev/null 2>&1; do
-                        echo "Waiting for volume commands to be ready..."
-                        sleep 1
-                      done
+                  ${serviceName} = {
+                    wantedBy = afterAllServices ++ afterServices;
+                    after = afterAllServices ++ afterServices;
+                    requires = afterAllServices ++ afterServices;
+                  };
+                }
+                // (lib.optionalAttrs (type == "mon") {
+                  ${bootstrapServiceName} = {
+                    wantedBy = afterAllServices;
+                    after = afterAllServices;
+                    requires = afterAllServices;
+                    path = [
+                      cephPackage
+                    ];
+                    script =
+                      let
+                        addMonitors = builtins.concatStringsSep " " (
+                          builtins.map (
+                            machine:
+                            let
+                              ip = machine.meta.network.ip;
+                            in
+                            ''--addv "${machine.name}" "[v2:${ip}:3300,v1:${ip}:6789]"''
+                          ) machines
+                        );
 
-                      if ! ceph fs get ceph >/dev/null 2>&1; then
-                        ceph fs volume create ceph
-                        ceph osd pool application enable cephfs.ceph.meta cephfs
-                        ceph osd pool application enable cephfs.ceph.data cephfs
-                      fi
-
-                      ceph fs set ceph session_autoclose ${builtins.toString cfg.silentClientEviction}
-                    '';
+                        authSettings = lib.optionalString (cfg.keyType == "aes") "--auth-allowed-ciphers=aes,aes256k";
+                      in
+                      ''
+                        if [ ! -d "${stateDirectory}/store.db" ]; then
+                          monmap="$(mktemp)"
+                          trap 'rm -f "$monmap"' EXIT INT TERM
+                          rm -rf $monmap
+                          monmaptool --create ${authSettings} ${addMonitors} --fsid ${cfg.fsid} "$monmap"
+                          ceph-mon -i "${name}" \
+                            --mkfs \
+                            --monmap "$monmap" \
+                            --keyring "${config.toh.meta.sops.secrets.${keyring}.path}"
+                        fi
+                      '';
                     serviceConfig = {
                       Type = "oneshot";
                       RemainAfterExit = true;
@@ -292,296 +372,228 @@
                       Group = "ceph";
                     };
                   };
-                }
-              )
-            ]
-            ++ builtins.map (
-              {
-                serviceName,
-                type,
-                name,
-                stateDirectory,
-                keyring,
-                service,
-                bootstrapService ? null,
-                bootstrapServiceName ? null,
-                authImportServiceName ? null,
-                ...
-              }:
-              let
-                afterServices =
-                  lib.optional (type == "mon" || type == "osd") bootstrapService
-                  ++ lib.optionals (type != "mon") monAuthImportServices;
-              in
-              {
-                ${serviceName} = {
-                  wantedBy = afterAllServices ++ afterServices;
-                  after = afterAllServices ++ afterServices;
-                  requires = afterAllServices ++ afterServices;
-                };
-              }
-              // (lib.optionalAttrs (type == "mon") {
-                ${bootstrapServiceName} = {
-                  wantedBy = afterAllServices;
-                  after = afterAllServices;
-                  requires = afterAllServices;
-                  path = [
-                    cephPackage
-                  ];
-                  script =
-                    let
-                      addMonitors = builtins.concatStringsSep " " (
-                        builtins.map (
-                          machine:
-                          let
-                            ip = machine.meta.network.ip;
-                          in
-                          ''--addv "${machine.name}" "[v2:${ip}:3300,v1:${ip}:6789]"''
-                        ) machines
-                      );
 
-                      authSettings = lib.optionalString (cfg.keyType == "aes") "--auth-allowed-ciphers=aes,aes256k";
-                    in
-                    ''
-                      if [ ! -d "${stateDirectory}/store.db" ]; then
-                        monmap="$(mktemp)"
-                        trap 'rm -f "$monmap"' EXIT INT TERM
-                        rm -rf $monmap
-                        monmaptool --create ${authSettings} ${addMonitors} --fsid ${cfg.fsid} "$monmap"
-                        ceph-mon -i "${name}" \
-                          --mkfs \
-                          --monmap "$monmap" \
-                          --keyring "${config.toh.meta.sops.secrets.${keyring}.path}"
-                      fi
-                    '';
-                  serviceConfig = {
-                    Type = "oneshot";
-                    RemainAfterExit = true;
-                    User = "ceph";
-                    Group = "ceph";
-                  };
-                };
-
-                ${authImportServiceName} = {
-                  wantedBy = afterAllServices ++ [ service ];
-                  after = afterAllServices ++ [ service ];
-                  requires = afterAllServices ++ [ service ];
-                  path = [
-                    cephPackage
-                  ];
-                  script =
-                    builtins.concatStringsSep "\n" (
-                      builtins.map
-                        (
-                          otherKeyringPath:
-                          let
-                            keyringPath = config.toh.meta.sops.secrets.${keyring}.path;
-                          in
-                          ''ceph -n mon. -k "${keyringPath}" auth import -i "${otherKeyringPath}"''
-                        )
-                        (
-                          builtins.map ({ value, ... }: value.path) (
-                            lib.attrsToList (
-                              lib.filterAttrs (
-                                name: _: lib.hasPrefix "cephfs" name && lib.hasSuffix "keyring" name && name != keyring
-                              ) config.toh.meta.sops.secrets
+                  ${authImportServiceName} = {
+                    wantedBy = afterAllServices ++ [ service ];
+                    after = afterAllServices ++ [ service ];
+                    requires = afterAllServices ++ [ service ];
+                    path = [
+                      cephPackage
+                    ];
+                    script =
+                      builtins.concatStringsSep "\n" (
+                        builtins.map
+                          (
+                            otherKeyringPath:
+                            let
+                              keyringPath = config.toh.meta.sops.secrets.${keyring}.path;
+                            in
+                            ''ceph -n mon. -k "${keyringPath}" auth import -i "${otherKeyringPath}"''
+                          )
+                          (
+                            builtins.map ({ value, ... }: value.path) (
+                              lib.attrsToList (
+                                lib.filterAttrs (
+                                  name: _: lib.hasPrefix "cephfs" name && lib.hasSuffix "keyring" name && name != keyring
+                                ) config.toh.meta.sops.secrets
+                              )
                             )
                           )
-                        )
-                    )
-                    + "\n"
-                    + "ceph config set mon auth_allow_insecure_global_id_reclaim false"
-                    + "\n"
-                    + "ceph mon enable-msgr2"
-                    + "\n"
-                    + "ceph -s";
-                  serviceConfig = {
-                    Type = "oneshot";
-                    RemainAfterExit = true;
-                    User = "ceph";
-                    Group = "ceph";
-                  };
-                };
-              })
-              // (lib.optionalAttrs (type == "osd") {
-                ${bootstrapServiceName} =
-                  let
-                    afterServices = builtins.map ({ service, ... }: service) (
-                      builtins.filter ({ type, ... }: type != "osd") daemons
-                    );
-                  in
-                  {
-                    wantedBy = afterAllServices ++ afterServices ++ monAuthImportServices;
-                    after = afterAllServices ++ afterServices ++ monAuthImportServices;
-                    requires = afterAllServices ++ afterServices ++ monAuthImportServices;
-                    path = [
-                      config.services.ceph.osd.package
-                      pkgs.util-linux
-                    ];
-                    # NOTE: ceph-volume only prepares block devices, and a
-                    # loop device for a file needs /dev/loop-control, which
-                    # containers lack; bluestore can keep its data in a plain
-                    # file, so this does by hand what ceph-volume would do
-                    script =
-                      let
-                        bootstrapAuth = "-n client.bootstrap-osd -k /var/lib/ceph/bootstrap-osd/ceph.keyring";
-                        capacityInBytes = builtins.toString (cfg.capacityInMB * 1000 * 1000);
-                      in
-                      ''
-                        dir="${stateDirectory}"
-                        if [ -f "$dir/ready" ]; then
-                          exit 0
-                        fi
-
-                        mkdir -p "$dir"
-                        if [ ! -f "$dir/osd-uuid" ]; then
-                          uuidgen > "$dir/osd-uuid"
-                        fi
-                        uuid="$(cat "$dir/osd-uuid")"
-                        if [ ! -f "$dir/keyring" ]; then
-                          ceph-authtool "$dir/keyring" --create-keyring \
-                            --name "osd.${name}" --add-key "$(ceph-authtool --gen-print-key)"
-                        fi
-                        secret="$(ceph-authtool "$dir/keyring" --name "osd.${name}" --print-key)"
-
-                        echo "{\"cephx_secret\": \"$secret\"}" \
-                          | ceph ${bootstrapAuth} -i - osd new "$uuid" "${name}"
-                        ceph ${bootstrapAuth} mon getmap -o "$dir/activate.monmap"
-                        echo "$secret" | ceph-osd -i "${name}" --mkfs \
-                          --osd-uuid "$uuid" \
-                          --osd-data "$dir" \
-                          --osd-objectstore bluestore \
-                          --monmap "$dir/activate.monmap" \
-                          --keyfile - \
-                          --bluestore_block_create=true \
-                          --bluestore_block_size=${capacityInBytes}
-
-                        chown ceph:disk -R "$dir"
-                        chmod 750 -R "$dir"
-                      '';
+                      )
+                      + "\n"
+                      + "ceph config set mon auth_allow_insecure_global_id_reclaim false"
+                      + "\n"
+                      + "ceph mon enable-msgr2"
+                      + "\n"
+                      + "ceph -s";
                     serviceConfig = {
                       Type = "oneshot";
                       RemainAfterExit = true;
+                      User = "ceph";
+                      Group = "ceph";
                     };
                   };
-              })
-            ) daemons
-          );
+                })
+                // (lib.optionalAttrs (type == "osd") {
+                  ${bootstrapServiceName} =
+                    let
+                      afterServices = builtins.map ({ service, ... }: service) (
+                        builtins.filter ({ type, ... }: type != "osd") daemons
+                      );
+                    in
+                    {
+                      wantedBy = afterAllServices ++ afterServices ++ monAuthImportServices;
+                      after = afterAllServices ++ afterServices ++ monAuthImportServices;
+                      requires = afterAllServices ++ afterServices ++ monAuthImportServices;
+                      path = [
+                        config.services.ceph.osd.package
+                        pkgs.util-linux
+                      ];
+                      # NOTE: ceph-volume only prepares block devices, and a
+                      # loop device for a file needs /dev/loop-control, which
+                      # containers lack; bluestore can keep its data in a plain
+                      # file, so this does by hand what ceph-volume would do
+                      script =
+                        let
+                          bootstrapAuth = "-n client.bootstrap-osd -k /var/lib/ceph/bootstrap-osd/ceph.keyring";
+                          capacityInBytes = builtins.toString (cfg.capacityInMB * 1000 * 1000);
+                        in
+                        ''
+                          dir="${stateDirectory}"
+                          if [ -f "$dir/ready" ]; then
+                            exit 0
+                          fi
 
-          toh.meta.sops.secrets = lib.mkMerge (
-            builtins.map (
+                          mkdir -p "$dir"
+                          if [ ! -f "$dir/osd-uuid" ]; then
+                            uuidgen > "$dir/osd-uuid"
+                          fi
+                          uuid="$(cat "$dir/osd-uuid")"
+                          if [ ! -f "$dir/keyring" ]; then
+                            ceph-authtool "$dir/keyring" --create-keyring \
+                              --name "osd.${name}" --add-key "$(ceph-authtool --gen-print-key)"
+                          fi
+                          secret="$(ceph-authtool "$dir/keyring" --name "osd.${name}" --print-key)"
+
+                          echo "{\"cephx_secret\": \"$secret\"}" \
+                            | ceph ${bootstrapAuth} -i - osd new "$uuid" "${name}"
+                          ceph ${bootstrapAuth} mon getmap -o "$dir/activate.monmap"
+                          echo "$secret" | ceph-osd -i "${name}" --mkfs \
+                            --osd-uuid "$uuid" \
+                            --osd-data "$dir" \
+                            --osd-objectstore bluestore \
+                            --monmap "$dir/activate.monmap" \
+                            --keyfile - \
+                            --bluestore_block_create=true \
+                            --bluestore_block_size=${capacityInBytes}
+
+                          chown ceph:disk -R "$dir"
+                          chmod 750 -R "$dir"
+                        '';
+                      serviceConfig = {
+                        Type = "oneshot";
+                        RemainAfterExit = true;
+                      };
+                    };
+                })
+              ) daemons
+            );
+
+            toh.meta.sops.secrets = lib.mkMerge (
+              builtins.map (
+                {
+                  stateDirectory,
+                  keyring,
+                  user,
+                  group,
+                  type,
+                  ...
+                }:
+                {
+                  ${keyring} = {
+                    path =
+                      if type == "mon" then
+                        "/etc/ceph/ceph.mon..keyring"
+                      else if type == "osd" then
+                        "/var/lib/ceph/bootstrap-osd/ceph.keyring"
+                      else
+                        "${stateDirectory}/keyring";
+                    owner = user;
+                    group = group;
+                    mode = "0400";
+                  };
+                }
+              ) daemons
+            );
+
+            toh.meta.cryl.machine = [
               {
-                stateDirectory,
-                keyring,
-                user,
-                group,
-                type,
-                ...
-              }:
-              {
-                ${keyring} = {
-                  path =
-                    if type == "mon" then
-                      "/etc/ceph/ceph.mon..keyring"
-                    else if type == "osd" then
-                      "/var/lib/ceph/bootstrap-osd/ceph.keyring"
-                    else
-                      "${stateDirectory}/keyring";
-                  owner = user;
-                  group = group;
-                  mode = "0400";
+                cephfs = {
+                  generations = builtins.concatMap (
+                    {
+                      key,
+                      keyring,
+                      type,
+                      name,
+                      ...
+                    }:
+                    [
+                      {
+                        generator = "mustache";
+                        arguments = {
+                          name = keyring;
+                          renew = true;
+                          listing = {
+                            type = "map";
+                            value = {
+                              CEPH_DAEMON_KEY = "cluster/${key}";
+                            };
+                          };
+                          template =
+                            let
+                              entity =
+                                if type == "mon" then
+                                  "mon."
+                                else if type == "osd" then
+                                  "client.bootstrap-osd"
+                                else
+                                  "${type}.${name}";
+                              caps =
+                                if type == "mon" then
+                                  ''
+                                    caps mon = "allow *"
+                                  ''
+                                else if type == "mgr" then
+                                  ''
+                                    caps osd = "allow *"
+                                    caps mds = "allow *"
+                                    caps mon = "allow profile mgr"
+                                  ''
+                                else if type == "osd" then
+                                  ''
+                                    caps mon = "profile bootstrap-osd"
+                                  ''
+                                else if type == "mds" then
+                                  ''
+                                    caps mds = "allow *"
+                                    caps osd = "allow *"
+                                    caps mon = "allow profile mds"
+                                  ''
+                                else
+                                  "";
+                            in
+                            ''
+                              [${entity}]
+                              key = {{{CEPH_DAEMON_KEY}}}
+                              ${caps}
+                            '';
+                        };
+                      }
+                    ]
+                  ) daemons;
                 };
               }
-            ) daemons
-          );
+            ];
 
-          toh.meta.cryl.machine = [
-            {
-              cephfs = {
-                generations = builtins.concatMap (
-                  {
-                    key,
-                    keyring,
-                    type,
-                    name,
-                    ...
-                  }:
-                  [
-                    {
-                      generator = "mustache";
-                      arguments = {
-                        name = keyring;
-                        renew = true;
-                        listing = {
-                          type = "map";
-                          value = {
-                            CEPH_DAEMON_KEY = "cluster/${key}";
-                          };
-                        };
-                        template =
-                          let
-                            entity =
-                              if type == "mon" then
-                                "mon."
-                              else if type == "osd" then
-                                "client.bootstrap-osd"
-                              else
-                                "${type}.${name}";
-                            caps =
-                              if type == "mon" then
-                                ''
-                                  caps mon = "allow *"
-                                ''
-                              else if type == "mgr" then
-                                ''
-                                  caps osd = "allow *"
-                                  caps mds = "allow *"
-                                  caps mon = "allow profile mgr"
-                                ''
-                              else if type == "osd" then
-                                ''
-                                  caps mon = "profile bootstrap-osd"
-                                ''
-                              else if type == "mds" then
-                                ''
-                                  caps mds = "allow *"
-                                  caps osd = "allow *"
-                                  caps mon = "allow profile mds"
-                                ''
-                              else
-                                "";
-                          in
-                          ''
-                            [${entity}]
-                            key = {{{CEPH_DAEMON_KEY}}}
-                            ${caps}
-                          '';
-                      };
-                    }
-                  ]
-                ) daemons;
-              };
-            }
-          ];
+            toh.meta.cryl.cluster = [
+              {
+                cephfs = {
+                  generations = builtins.concatMap (
+                    { key, ... }:
+                    [
+                      {
+                        generator = "ceph-key";
+                        arguments.name = key;
+                      }
+                    ]
+                  ) daemons;
+                };
+              }
+            ];
 
-          toh.meta.cryl.cluster = [
-            {
-              cephfs = {
-                generations = builtins.concatMap (
-                  { key, ... }:
-                  [
-                    {
-                      generator = "ceph-key";
-                      arguments.name = key;
-                    }
-                  ]
-                ) daemons;
-              };
-            }
-          ];
-
-          toh.services.cephfs.installAdminKeyring = true;
-        };
+            toh.services.cephfs.installAdminKeyring = true;
+          })
+        ];
       };
   };
 }

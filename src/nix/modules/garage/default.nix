@@ -43,6 +43,8 @@
           garage = {
             enable = lib.mkEnableOption "Garage S3 storage";
 
+            createUserGroup = lib.mkEnableOption "garage user and group";
+
             capacityInMB = lib.mkOption {
               type = lib.types.ints.unsigned;
               default = 1024;
@@ -64,6 +66,14 @@
         };
 
         config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.${group} = { };
+
+            users.users.${owner} = {
+              inherit group;
+              isSystemUser = true;
+            };
+          })
           (lib.mkIf anyMachines {
             toh.meta.s3 = {
               protocol = "s3";

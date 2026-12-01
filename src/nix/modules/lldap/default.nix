@@ -39,6 +39,8 @@
           lldap = {
             enable = lib.mkEnableOption "LLDAP";
 
+            createUserGroup = lib.mkEnableOption "LLDAP user and group creation";
+
             retrySeconds = lib.mkOption {
               type = lib.types.ints.positive;
               default = 5;
@@ -53,6 +55,14 @@
         };
 
         config = lib.mkMerge [
+          (lib.mkIf cfg.createUserGroup {
+            users.groups.${group} = { };
+
+            users.users.${owner} = {
+              group = group;
+              isSystemUser = true;
+            };
+          })
           (lib.mkIf anyMachines {
             toh.meta.ldap = {
               host = proxyAttrs.host;
