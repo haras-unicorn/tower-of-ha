@@ -317,33 +317,48 @@
               ];
           };
 
-        httpConnectionManager = {
-          name = "envoy.filters.network.http_connection_manager";
-          typed_config = {
-            "@type" =
-              "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager";
-            stat_prefix = "https";
+        makeHttpConnectionManager =
+          {
+            name,
+            routeConfig,
+            settings ? { },
+          }:
+          {
+            name = "envoy.filters.network.http_connection_manager";
+            typed_config = {
+              "@type" =
+                "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager";
+              stat_prefix = name;
+              route_config = routeConfig // {
+                inherit name;
+              };
+              http_filters = [
+                {
+                  name = "envoy.filters.http.router";
+                  typed_config."@type" = "type.googleapis.com/envoy.extensions.filters.http.router.v3.Router";
+                }
+              ];
+            }
+            // settings;
+          };
+
+        httpConnectionManager = makeHttpConnectionManager {
+          name = "https";
+          settings = {
             # NOTE: the host header may name the port, even the default one,
             # so the virtual hosts match only what comes before the colon
             strip_any_host_port = true;
             upgrade_configs = [ { upgrade_type = "websocket"; } ];
-            route_config = {
-              name = "https";
-              virtual_hosts = builtins.map makeVirtualHost proxiedHttpServiceNames;
-              request_headers_to_add = [
-                {
-                  header = {
-                    key = "x-forwarded-proto";
-                    value = "https";
-                  };
-                  append_action = "OVERWRITE_IF_EXISTS_OR_ADD";
-                }
-              ];
-            };
-            http_filters = [
+          };
+          routeConfig = {
+            virtual_hosts = builtins.map makeVirtualHost proxiedHttpServiceNames;
+            request_headers_to_add = [
               {
-                name = "envoy.filters.http.router";
-                typed_config."@type" = "type.googleapis.com/envoy.extensions.filters.http.router.v3.Router";
+                header = {
+                  key = "x-forwarded-proto";
+                  value = "https";
+                };
+                append_action = "OVERWRITE_IF_EXISTS_OR_ADD";
               }
             ];
           };
@@ -426,42 +441,30 @@
           filter_chains = [
             {
               filters = [
-                {
-                  name = "envoy.filters.network.http_connection_manager";
-                  typed_config = {
-                    "@type" =
-                      "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager";
-                    stat_prefix = "stats";
-                    route_config = {
-                      name = "stats";
-                      virtual_hosts = [
-                        {
-                          name = "stats";
-                          domains = [ "*" ];
-                          routes = [
-                            {
-                              match.path = statsPath;
-                              route.cluster = adminClusterName;
-                            }
-                            {
-                              match.path = config.toh.meta.proxy.health.path;
-                              route = {
-                                cluster = adminClusterName;
-                                prefix_rewrite = "/ready";
-                              };
-                            }
-                          ];
-                        }
-                      ];
-                    };
-                    http_filters = [
+                (makeHttpConnectionManager {
+                  name = "stats";
+                  routeConfig = {
+                    virtual_hosts = [
                       {
-                        name = "envoy.filters.http.router";
-                        typed_config."@type" = "type.googleapis.com/envoy.extensions.filters.http.router.v3.Router";
+                        name = "stats";
+                        domains = [ "*" ];
+                        routes = [
+                          {
+                            match.path = statsPath;
+                            route.cluster = adminClusterName;
+                          }
+                          {
+                            match.path = config.toh.meta.proxy.health.path;
+                            route = {
+                              cluster = adminClusterName;
+                              prefix_rewrite = "/ready";
+                            };
+                          }
+                        ];
                       }
                     ];
                   };
-                }
+                })
               ];
             }
           ];

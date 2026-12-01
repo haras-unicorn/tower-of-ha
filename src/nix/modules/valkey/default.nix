@@ -314,46 +314,34 @@
 
             # NOTE: the users of Valkey itself replicate, fail over and run the
             # health check, which needs the commands denied to apps
-            toh.services.valkey.users.${selfLib.valkey.users.master} = {
-              user = valkeyUser;
-              group = valkeyGroup;
-              installSecrets = true;
-              prefix = "all";
-              database = "all";
-              permissions = [ selfLib.kv.permissions.all ];
-              denied = [ ];
-            };
-
-            toh.services.valkey.users.${selfLib.valkey.users.sentinel} = {
-              user = valkeyUser;
-              group = valkeyGroup;
-              installSecrets = true;
-              prefix = "all";
-              database = "all";
-              permissions = [ selfLib.kv.permissions.all ];
-              denied = [ ];
-            };
-
-            toh.services.valkey.users.${selfLib.valkey.users.superuser} = {
-              user = valkeyUser;
-              group = valkeyGroup;
-              installSecrets = true;
-              prefix = "all";
-              database = "all";
-              permissions = [ selfLib.kv.permissions.all ];
-              denied = [ ];
-            };
-
-            toh.services.valkey.users.${selfLib.valkey.users.default} = {
-              user = valkeyUser;
-              group = valkeyGroup;
-              generateSecrets = true;
-              prefix = "none";
-              database = "none";
-              permissions = [ selfLib.kv.permissions.health ];
-              denied = [ ];
-              password = null;
-            };
+            toh.services.valkey.users =
+              lib.genAttrs
+                [
+                  selfLib.valkey.users.master
+                  selfLib.valkey.users.sentinel
+                  selfLib.valkey.users.superuser
+                ]
+                (_: {
+                  user = valkeyUser;
+                  group = valkeyGroup;
+                  installSecrets = true;
+                  prefix = "all";
+                  database = "all";
+                  permissions = [ selfLib.kv.permissions.all ];
+                  denied = [ ];
+                })
+              // {
+                ${selfLib.valkey.users.default} = {
+                  user = valkeyUser;
+                  group = valkeyGroup;
+                  generateSecrets = true;
+                  prefix = "none";
+                  database = "none";
+                  permissions = [ selfLib.kv.permissions.health ];
+                  denied = [ ];
+                  password = null;
+                };
+              };
 
             toh.services.valkey.createUserGroup = true;
 
