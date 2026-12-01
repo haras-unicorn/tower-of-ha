@@ -27,6 +27,7 @@ ignoreWords:
   - hostnames
   - pkgs
   - nixfmt
+  - deadnix
   - nixpkgs
   - nscd
   - resolv
