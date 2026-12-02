@@ -29,8 +29,8 @@
         adminPort = 3903;
         rpcPort = 3901;
 
-        owner = selfLib.garage.user;
-        group = selfLib.garage.group;
+        owner = selfLib.services.garage.user;
+        group = selfLib.services.garage.group;
 
         rpcSecret = config.toh.meta.sops.secrets."garage-rpc-secret".path;
 

@@ -456,7 +456,7 @@
             toh.meta.ldap.apps.${name} = {
               user = owner;
               group = group;
-              permissions = [ selfLib.ldap.permissions.passwordChange ];
+              permissions = [ selfLib.capabilities.ldap.permissions.passwordChange ];
             };
 
             toh.meta.email.apps.${name} = {
@@ -469,10 +469,10 @@
               group = group;
               database = port;
               permissions = [
-                selfLib.kv.permissions.read
-                selfLib.kv.permissions.write
-                selfLib.kv.permissions.connection
-                selfLib.kv.permissions.keyspace
+                selfLib.capabilities.kv.permissions.read
+                selfLib.capabilities.kv.permissions.write
+                selfLib.capabilities.kv.permissions.connection
+                selfLib.capabilities.kv.permissions.keyspace
               ];
             };
 

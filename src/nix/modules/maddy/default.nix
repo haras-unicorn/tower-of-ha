@@ -78,7 +78,7 @@
           })
           (lib.mkIf anyMachines {
             toh.meta.email = {
-              admin = selfLib.email.makeAddress {
+              admin = selfLib.capabilities.email.makeAddress {
                 name = "maddy";
                 host = config.toh.meta.email.domain;
               };
@@ -353,7 +353,7 @@
             toh.meta.ldap.apps.maddy = {
               user = owner;
               group = group;
-              permissions = [ selfLib.ldap.permissions.readOnly ];
+              permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];
             };
 
             toh.meta.database.apps.maddy = {

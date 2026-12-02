@@ -382,10 +382,10 @@
             database = httpPort;
             prefix = "all";
             permissions = [
-              selfLib.kv.permissions.read
-              selfLib.kv.permissions.write
-              selfLib.kv.permissions.connection
-              selfLib.kv.permissions.keyspace
+              selfLib.capabilities.kv.permissions.read
+              selfLib.capabilities.kv.permissions.write
+              selfLib.capabilities.kv.permissions.connection
+              selfLib.capabilities.kv.permissions.keyspace
             ];
           };
 
@@ -395,10 +395,10 @@
             database = httpPort + 1;
             prefix = "all";
             permissions = [
-              selfLib.kv.permissions.read
-              selfLib.kv.permissions.write
-              selfLib.kv.permissions.connection
-              selfLib.kv.permissions.keyspace
+              selfLib.capabilities.kv.permissions.read
+              selfLib.capabilities.kv.permissions.write
+              selfLib.capabilities.kv.permissions.connection
+              selfLib.capabilities.kv.permissions.keyspace
             ];
           };
 
@@ -408,10 +408,10 @@
             database = httpPort + 2;
             prefix = "all";
             permissions = [
-              selfLib.kv.permissions.read
-              selfLib.kv.permissions.write
-              selfLib.kv.permissions.connection
-              selfLib.kv.permissions.keyspace
+              selfLib.capabilities.kv.permissions.read
+              selfLib.capabilities.kv.permissions.write
+              selfLib.capabilities.kv.permissions.connection
+              selfLib.capabilities.kv.permissions.keyspace
             ];
           };
 

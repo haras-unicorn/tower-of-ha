@@ -39,27 +39,27 @@
               (selfLib.users.module {
                 service = "valkey";
                 osUsers = config.users.users;
-                certs = selfLib.valkey.certs;
+                certs = selfLib.services.valkey.certs;
                 files = {
                   password = {
-                    file = selfLib.valkey.password;
+                    file = selfLib.services.valkey.password;
                     description = "Path to user valkey password file";
                     type = lib.types.nullOr lib.types.path;
                   };
                   url = {
-                    file = selfLib.valkey.url;
+                    file = selfLib.services.valkey.url;
                     description = "Path to user valkey URL file";
                   };
                   ca = {
-                    file = selfLib.valkey.certs.ca;
+                    file = selfLib.services.valkey.certs.ca;
                     description = "Path to user valkey root certificate";
                   };
                   crt = {
-                    file = selfLib.valkey.certs.crt;
+                    file = selfLib.services.valkey.certs.crt;
                     description = "Path to user valkey certificate";
                   };
                   key = {
-                    file = selfLib.valkey.certs.key;
+                    file = selfLib.services.valkey.certs.key;
                     description = "Path to user valkey key";
                   };
                 };
@@ -107,7 +107,7 @@
                       description = "Database for ACL user";
                     };
                     permissions = lib.mkOption {
-                      type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.kv.permissions));
+                      type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.capabilities.kv.permissions));
                       default = null;
                       description = "Permissions for ACL user";
                     };
@@ -115,7 +115,7 @@
                       type = lib.types.listOf (
                         lib.types.enum (
                           builtins.attrValues (
-                            builtins.removeAttrs selfLib.kv.permissions [
+                            builtins.removeAttrs selfLib.capabilities.kv.permissions [
                               "all"
                               "none"
                               "health"
@@ -123,7 +123,7 @@
                           )
                         )
                       );
-                      default = [ selfLib.kv.permissions.dangerous ];
+                      default = [ selfLib.capabilities.kv.permissions.dangerous ];
                       description = ''
                         Command categories denied to the ACL user after its
                         permissions; the default keeps it from flushing every

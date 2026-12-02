@@ -14,17 +14,17 @@
             directories = {
               cluster = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.directories.cluster;
+                default = selfLib.capabilities.secrets.directories.cluster;
                 description = "Secrets cluster directory";
               };
               machines = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.directories.machines;
+                default = selfLib.capabilities.secrets.directories.machines;
                 description = "Secrets machines directory";
               };
               external = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.directories.external;
+                default = selfLib.capabilities.secrets.directories.external;
                 description = "Secrets external directory";
               };
             };
@@ -32,32 +32,32 @@
             keys = {
               mount = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.keys.mount;
+                default = selfLib.capabilities.secrets.keys.mount;
                 description = "Secrets mount";
               };
               cluster = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.keys.cluster;
+                default = selfLib.capabilities.secrets.keys.cluster;
                 description = "Secrets cluster key folder";
               };
               machines = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.keys.machines;
+                default = selfLib.capabilities.secrets.keys.machines;
                 description = "Secrets machines key folder";
               };
               external = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.keys.external;
+                default = selfLib.capabilities.secrets.keys.external;
                 description = "Secrets external key folder";
               };
               root = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.keys.root;
+                default = selfLib.capabilities.secrets.keys.root;
                 description = "Secrets root key folder";
               };
               age = lib.mkOption {
                 type = lib.types.str;
-                default = selfLib.secrets.keys.age;
+                default = selfLib.capabilities.secrets.keys.age;
                 description = "Secrets age key";
               };
             };

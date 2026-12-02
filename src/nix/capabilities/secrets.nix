@@ -1,5 +1,5 @@
 {
-  self.lib.secrets = {
+  self.lib.capabilities.secrets = {
     directories = {
       cluster = "$out/cluster";
       machines = "$out/machines";

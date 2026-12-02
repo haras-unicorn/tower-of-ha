@@ -171,9 +171,7 @@ From the human's read.
   `toh.meta.<capability>` holds today, a `lib.nix` per implementation that
   registers it in `self.lib.implementations`, where the capabilities and
   contracts take their tags from, the helper that sets the options of a service
-  from its capability, and the config of `meta/proxy.nix` as a helper. The
-  values of `self.lib` that belong to one service, like `lib/garage.nix`, move
-  into its `lib.nix`, under `self.lib.services`.
+  from its capability, and the config of `meta/proxy.nix` as a helper.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name

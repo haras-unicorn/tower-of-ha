@@ -16,7 +16,7 @@
 
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
 
-        superusers = builtins.attrValues selfLib.patroni.superusers;
+        superusers = builtins.attrValues selfLib.services.patroni.superusers;
 
         sans = [
           proxyAttrs.host
@@ -36,7 +36,7 @@
               {
                 inherit isSuperuser;
 
-                isCliUser = !isSuperuser || name == selfLib.patroni.superusers.superuser;
+                isCliUser = !isSuperuser || name == selfLib.services.patroni.superusers.superuser;
 
                 owner = if isSuperuser then config.services.patroni.user else value.user;
                 group = if isSuperuser then config.services.patroni.group else value.group;
@@ -53,31 +53,31 @@
               (selfLib.users.module {
                 service = "patroni";
                 osUsers = config.users.users;
-                certs = selfLib.patroni.certs;
+                certs = selfLib.services.patroni.certs;
                 rootUsers = superusers;
                 files = {
                   password = {
-                    file = selfLib.patroni.password;
+                    file = selfLib.services.patroni.password;
                     description = "Path to user Patroni environment file";
                   };
                   env = {
-                    file = selfLib.patroni.env;
+                    file = selfLib.services.patroni.env;
                     description = "Path to user Patroni environment file";
                   };
                   url = {
-                    file = selfLib.patroni.url;
+                    file = selfLib.services.patroni.url;
                     description = "Path to user Patroni URL file";
                   };
                   ca = {
-                    file = selfLib.patroni.certs.ca;
+                    file = selfLib.services.patroni.certs.ca;
                     description = "Path to user Patroni root certificate";
                   };
                   crt = {
-                    file = selfLib.patroni.certs.crt;
+                    file = selfLib.services.patroni.certs.crt;
                     description = "Path to user Patroni certificate";
                   };
                   key = {
-                    file = selfLib.patroni.certs.key;
+                    file = selfLib.services.patroni.certs.key;
                     description = "Path to user Patroni key";
                   };
                 };
@@ -116,7 +116,7 @@
             extraTextFile = ./users.nu;
             extraTextVariables = {
               TOH_PATRONI_USERS = builtins.toJSON config.toh.services.patroni.users;
-              TOH_PATRONI_SUPERUSERS = builtins.toJSON (builtins.attrValues selfLib.patroni.superusers);
+              TOH_PATRONI_SUPERUSERS = builtins.toJSON (builtins.attrValues selfLib.services.patroni.superusers);
             };
           };
 

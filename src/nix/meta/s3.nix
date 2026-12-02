@@ -12,7 +12,7 @@
         options.toh.meta = {
           s3 = {
             protocol = lib.mkOption {
-              type = lib.types.enum selfLib.s3.protocols;
+              type = lib.types.enum selfLib.capabilities.s3.protocols;
               description = "S3 protocol";
             };
 

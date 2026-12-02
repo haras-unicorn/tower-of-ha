@@ -124,7 +124,7 @@
                       passwordFile = cfg.users.${name}.password;
                     in
                     ''alter user ${name} with password '(open --raw "${passwordFile}")';''
-                  ) selfLib.patroni.superusers
+                  ) selfLib.services.patroni.superusers
                 );
               in
               {
@@ -138,7 +138,8 @@
                     "
                   }
                 '';
-                TOH_DATABASE_INIT_DATABASE_ENV_FILE = cfg.users.${selfLib.patroni.superusers.superuser}.env;
+                TOH_DATABASE_INIT_DATABASE_ENV_FILE =
+                  cfg.users.${selfLib.services.patroni.superusers.superuser}.env;
                 TOH_DATABASE_INIT_SQL_SCRIPTS = "${builtins.toJSON sqlScripts}";
                 TOH_DATABASE_INIT_NUSHELL_SCRIPTS = "${builtins.toJSON nushellScripts}";
                 TOH_DATABASE_INIT_SYSTEMD_UNITS = "${builtins.toJSON systemdUnits}";
@@ -168,7 +169,7 @@
             after = [ "patroni-initialization.service" ];
           };
 
-          toh.services.patroni.users.${selfLib.patroni.superusers.superuser}.installSecrets = true;
+          toh.services.patroni.users.${selfLib.services.patroni.superusers.superuser}.installSecrets = true;
         };
       };
   };

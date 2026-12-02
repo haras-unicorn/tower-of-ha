@@ -1,5 +1,5 @@
 {
-  self.lib.kv = {
+  self.lib.capabilities.kv = {
     protocols = [
       "redis"
       "rediss"

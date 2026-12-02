@@ -1,5 +1,5 @@
 {
-  self.lib.patroni = {
+  self.lib.services.patroni = {
     env = "user.env";
     url = "user.url";
     password = "user.txt";

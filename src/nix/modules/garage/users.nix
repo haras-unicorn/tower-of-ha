@@ -28,14 +28,14 @@
               selfLib.users.module {
                 service = "garage";
                 osUsers = config.users.users;
-                certs = selfLib.garage.certs;
+                certs = selfLib.services.garage.certs;
                 files = {
                   keyId = {
-                    file = selfLib.garage.certs.keyId;
+                    file = selfLib.services.garage.certs.keyId;
                     description = "Path to S3 key id file";
                   };
                   secretKey = {
-                    file = selfLib.garage.certs.secretKey;
+                    file = selfLib.services.garage.certs.secretKey;
                     description = "Path to S3 secret key file";
                   };
                 };
@@ -79,13 +79,13 @@
               })
               (lib.mkIf (generateSecrets && runsGarage) {
                 "garage-init-key-${name}-id" = {
-                  owner = selfLib.garage.user;
-                  group = selfLib.garage.group;
+                  owner = selfLib.services.garage.user;
+                  group = selfLib.services.garage.group;
                   mode = "0400";
                 };
                 "garage-init-key-${name}-secret" = {
-                  owner = selfLib.garage.user;
-                  group = selfLib.garage.group;
+                  owner = selfLib.services.garage.user;
+                  group = selfLib.services.garage.group;
                   mode = "0400";
                 };
               })

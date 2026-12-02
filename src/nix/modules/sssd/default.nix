@@ -137,7 +137,7 @@
           toh.meta.ldap.apps.${name} = {
             user = "root";
             group = "root";
-            permissions = [ selfLib.ldap.permissions.readOnly ];
+            permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];
           };
         };
       };

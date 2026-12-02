@@ -124,7 +124,7 @@ These stop the stack from being used at all.
   `mount`) do not exist.
 - **DNS zones by the last two labels (read).** `tohLib.dns.routeToIp` puts
   `test.co.uk` into zone `co.uk`, and the unit tests expect it
-  (`src/nix/lib/dns.nix`).
+  (`src/nix/capabilities/dns.nix` since 2026-12-02).
 
 ### Patterns to replace
 

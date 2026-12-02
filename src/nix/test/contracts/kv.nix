@@ -96,11 +96,11 @@
                   # NOTE: with channels, so the ACL and not the missing
                   # permission is what refuses the channel of another app
                   permissions = [
-                    selfLib.kv.permissions.read
-                    selfLib.kv.permissions.write
-                    selfLib.kv.permissions.keyspace
-                    selfLib.kv.permissions.connection
-                    selfLib.kv.permissions.pubsub
+                    selfLib.capabilities.kv.permissions.read
+                    selfLib.capabilities.kv.permissions.write
+                    selfLib.capabilities.kv.permissions.keyspace
+                    selfLib.capabilities.kv.permissions.connection
+                    selfLib.capabilities.kv.permissions.pubsub
                   ];
                 };
 

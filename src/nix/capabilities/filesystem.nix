@@ -1,5 +1,5 @@
 {
-  self.lib.filesystem = {
+  self.lib.capabilities.filesystem = {
     types = [
       "cephfs"
     ];

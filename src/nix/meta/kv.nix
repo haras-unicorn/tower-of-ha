@@ -12,7 +12,7 @@
         options.toh.meta = {
           kv = {
             protocol = lib.mkOption {
-              type = lib.types.enum selfLib.kv.protocols;
+              type = lib.types.enum selfLib.capabilities.kv.protocols;
               description = "KV store protocol";
             };
 
@@ -87,12 +87,12 @@
                       };
 
                       permissions = lib.mkOption {
-                        type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.kv.permissions));
+                        type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.capabilities.kv.permissions));
                         default = [
-                          selfLib.kv.permissions.read
-                          selfLib.kv.permissions.write
-                          selfLib.kv.permissions.keyspace
-                          selfLib.kv.permissions.connection
+                          selfLib.capabilities.kv.permissions.read
+                          selfLib.capabilities.kv.permissions.write
+                          selfLib.capabilities.kv.permissions.keyspace
+                          selfLib.capabilities.kv.permissions.connection
                         ];
                         description = "Permissions for ACL user";
                       };

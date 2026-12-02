@@ -13,8 +13,8 @@
       let
         cfg = config.toh.services.openbao;
 
-        user = selfLib.openbao.user;
-        group = selfLib.openbao.group;
+        user = selfLib.services.openbao.user;
+        group = selfLib.services.openbao.group;
 
         mountKey = config.toh.meta.secrets.keys.mount;
         machinesKey = config.toh.meta.secrets.keys.machines;

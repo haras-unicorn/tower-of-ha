@@ -52,7 +52,7 @@
                 {
                   exporter = "copy";
                   arguments = {
-                    to = selfLib.secrets.directories.external;
+                    to = selfLib.capabilities.secrets.directories.external;
                     listing.type = "flat";
                   };
                 }
@@ -74,7 +74,7 @@
                 {
                   importer = "copy";
                   arguments = {
-                    from = selfLib.secrets.directories.external;
+                    from = selfLib.capabilities.secrets.directories.external;
                     listing.type = "flat";
                   };
                 }
@@ -96,7 +96,7 @@
                 {
                   exporter = "copy";
                   arguments = {
-                    to = selfLib.secrets.directories.cluster;
+                    to = selfLib.capabilities.secrets.directories.cluster;
                     listing.type = "flat";
                   };
                 }
@@ -135,7 +135,7 @@
                     {
                       importer = "copy";
                       arguments = {
-                        from = selfLib.secrets.directories.external;
+                        from = selfLib.capabilities.secrets.directories.external;
                         listing.type = "flat";
                       };
                     }
@@ -148,7 +148,7 @@
                     {
                       importer = "copy";
                       arguments = {
-                        from = selfLib.secrets.directories.cluster;
+                        from = selfLib.capabilities.secrets.directories.cluster;
                         listing.type = "flat";
                       };
                     }
@@ -168,7 +168,7 @@
                     {
                       exporter = "copy";
                       arguments = {
-                        to = "${selfLib.secrets.directories.machines}/${config.toh.meta.machine.name}";
+                        to = "${selfLib.capabilities.secrets.directories.machines}/${config.toh.meta.machine.name}";
                         listing.type = "flat";
                       };
                     }
@@ -181,7 +181,7 @@
                     {
                       exporter = "copy";
                       arguments = {
-                        to = selfLib.secrets.directories.cluster;
+                        to = selfLib.capabilities.secrets.directories.cluster;
                         listing.type = "flat";
                       };
                     }
@@ -253,10 +253,10 @@
             toh.meta.secrets.files = {
               age = config.sops.age.keyFile;
               sops = config.sops.defaultSopsFile;
-              token = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.secrets.files.token}";
-              response = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.secrets.files.response}";
-              metadata = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.secrets.files.metadata}";
-              root = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.secrets.files.root}";
+              token = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.token}";
+              response = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.response}";
+              metadata = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.metadata}";
+              root = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.root}";
             };
           };
       };

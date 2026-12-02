@@ -12,7 +12,7 @@
         options.toh.meta = {
           database = {
             protocol = lib.mkOption {
-              type = lib.types.enum selfLib.database.protocols;
+              type = lib.types.enum selfLib.capabilities.database.protocols;
               description = "Database protocol";
             };
 

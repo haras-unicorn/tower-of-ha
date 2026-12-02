@@ -159,9 +159,9 @@
                         "hostssl ${database} ${user} ${subnetCidr} scram-sha-256"
                       ];
                     in
-                    makeSuperuserAcl selfLib.patroni.superusers.superuser false
-                    ++ makeSuperuserAcl selfLib.patroni.superusers.replication true
-                    ++ makeSuperuserAcl selfLib.patroni.superusers.rewind false
+                    makeSuperuserAcl selfLib.services.patroni.superusers.superuser false
+                    ++ makeSuperuserAcl selfLib.services.patroni.superusers.replication true
+                    ++ makeSuperuserAcl selfLib.services.patroni.superusers.rewind false
                     ++ makeSubnetAclForDatabaseAndUser "all" "all";
 
                   parameters = {
@@ -183,7 +183,7 @@
                         sslkey = config.toh.services.patroni.users.${user}.key;
                         sslrootcert = config.toh.services.patroni.users.${user}.ca;
                       };
-                    }) selfLib.patroni.superusers
+                    }) selfLib.services.patroni.superusers
                   );
                 };
               };
@@ -265,7 +265,7 @@
               builtins.map (name: {
                 inherit name;
                 value.installSecrets = true;
-              }) (builtins.attrValues selfLib.patroni.superusers)
+              }) (builtins.attrValues selfLib.services.patroni.superusers)
             );
 
             toh.programs.pki.generateCa = true;

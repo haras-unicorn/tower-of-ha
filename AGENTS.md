@@ -23,6 +23,8 @@ flake-parts module.
   for example). The design's anatomy of services and programs, and its
   capabilities and implementations, are the shape these folders and `meta` are
   moving to.
+- `src/nix/capabilities/`: one file per capability, with its values in
+  `self.lib.capabilities.<name>`.
 - `src/nix/programs/`: one folder per program, something a machine or a person
   runs that is no process of the cluster, already in the shape of the anatomy.
   Its `lib.nix` holds its values in `self.lib.programs.<name>`.

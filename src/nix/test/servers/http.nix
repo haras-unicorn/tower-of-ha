@@ -102,7 +102,7 @@ in
           toh.test.dns.zones = lib.mkMerge (
             builtins.map (
               { name, value }:
-              selfLib.dns.routeToIp value.domains machines."http-${name}".toh.meta.network.ip
+              selfLib.capabilities.dns.routeToIp value.domains machines."http-${name}".toh.meta.network.ip
             ) servers
           );
 

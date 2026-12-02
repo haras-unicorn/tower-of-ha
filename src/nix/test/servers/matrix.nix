@@ -49,7 +49,9 @@ in
         lib.mkMerge [
           {
             toh.test.dns.enable = true;
-            toh.test.dns.zones = selfLib.dns.routeToIp [ cfg.domain ] machines.matrix.toh.meta.network.ip;
+            toh.test.dns.zones = selfLib.capabilities.dns.routeToIp [
+              cfg.domain
+            ] machines.matrix.toh.meta.network.ip;
 
             toh.test.commands.prefix = lib.mkBefore ''
               matrix.wait_for_unit("matrix-synapse.service", timeout=120)

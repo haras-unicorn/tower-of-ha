@@ -45,9 +45,9 @@
               groups = builtins.filter (permission: permission != null) (
                 builtins.map (
                   permission:
-                  if permission == selfLib.ldap.permissions.readOnly then
+                  if permission == selfLib.capabilities.ldap.permissions.readOnly then
                     "lldap_strict_readonly"
-                  else if permission == selfLib.ldap.permissions.passwordChange then
+                  else if permission == selfLib.capabilities.ldap.permissions.passwordChange then
                     "lldap_password_manager"
                   else
                     builtins.throw "Case not handled for permission '${permission}'"

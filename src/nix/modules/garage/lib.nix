@@ -1,5 +1,5 @@
 {
-  self.lib.garage = {
+  self.lib.services.garage = {
     certs = {
       root = "/etc/garage/certs";
       user = "~/.garage/certs";

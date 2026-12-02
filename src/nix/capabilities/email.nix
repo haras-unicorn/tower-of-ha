@@ -1,5 +1,5 @@
 {
-  self.lib.email = {
+  self.lib.capabilities.email = {
     makeAddress =
       {
         name,

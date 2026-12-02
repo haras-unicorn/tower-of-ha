@@ -13,8 +13,8 @@
       let
         cfg = config.toh.services.openbao;
 
-        user = selfLib.openbao.user;
-        group = selfLib.openbao.group;
+        user = selfLib.services.openbao.user;
+        group = selfLib.services.openbao.group;
 
         anyMachines = selfLib.cluster.anyServiceMachines config "openbao";
 

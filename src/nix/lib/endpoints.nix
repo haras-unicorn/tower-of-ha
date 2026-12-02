@@ -18,7 +18,7 @@ let
     "smtp"
     "imap"
   ]
-  ++ selfLib.database.protocols;
+  ++ selfLib.capabilities.database.protocols;
 in
 {
   self.lib.endpoints = {
@@ -115,7 +115,7 @@ in
             };
             parameters = query;
           }
-        else if builtins.elem attrs.protocol selfLib.database.protocols then
+        else if builtins.elem attrs.protocol selfLib.capabilities.database.protocols then
           {
             user,
             password,

@@ -1,7 +1,7 @@
 { selfLib, lib, ... }:
 
 {
-  self.lib.dns.routeToIp =
+  self.lib.capabilities.dns.routeToIp =
     domains: ip:
     builtins.mapAttrs
       (
@@ -24,7 +24,7 @@
 
   self.unitTests.dns =
     let
-      routeToIp = selfLib.dns.routeToIp;
+      routeToIp = selfLib.capabilities.dns.routeToIp;
     in
     {
       test-empty-domains = {

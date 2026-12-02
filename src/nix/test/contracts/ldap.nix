@@ -94,7 +94,7 @@
                   };
               in
               {
-                toh.meta.ldap.apps.${app}.permissions = [ selfLib.ldap.permissions.readOnly ];
+                toh.meta.ldap.apps.${app}.permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];
 
                 toh.programs.pki.installCa = true;
 

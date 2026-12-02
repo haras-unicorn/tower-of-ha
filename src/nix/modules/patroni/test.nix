@@ -63,7 +63,7 @@
         module =
           { config, pkgs, ... }:
           let
-            env = config.toh.services.patroni.users.${selfLib.patroni.superusers.superuser}.env;
+            env = config.toh.services.patroni.users.${selfLib.services.patroni.superusers.superuser}.env;
             unitScript = pkgs.writeText "init-check.nu" ''
               open --raw "${env}" | from toml | load-env
               psql -d postgres --set=ON_ERROR_STOP=on -c "insert into init_runs (kind) values ('systemd')"

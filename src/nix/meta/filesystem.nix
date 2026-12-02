@@ -9,7 +9,7 @@
         options.toh.meta = {
           filesystem = {
             type = lib.mkOption {
-              type = lib.types.enum selfLib.filesystem.types;
+              type = lib.types.enum selfLib.capabilities.filesystem.types;
               description = "Filesystem type";
             };
 

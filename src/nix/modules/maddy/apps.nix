@@ -28,7 +28,7 @@
             { name, ldapUser, ... }:
             {
               ${name} = {
-                address = selfLib.email.makeAddress {
+                address = selfLib.capabilities.email.makeAddress {
                   inherit name;
                   host = config.toh.meta.email.domain;
                 };

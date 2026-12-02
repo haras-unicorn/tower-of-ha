@@ -50,8 +50,8 @@
         valkeyUser = "valkey";
         valkeyGroup = "valkey";
 
-        master = config.toh.services.valkey.users.${selfLib.valkey.users.master};
-        sentinel = config.toh.services.valkey.users.${selfLib.valkey.users.sentinel};
+        master = config.toh.services.valkey.users.${selfLib.services.valkey.users.master};
+        sentinel = config.toh.services.valkey.users.${selfLib.services.valkey.users.sentinel};
 
         # NOTE: an app uses its port, which no other app of the cluster has, as
         # its database, so there is a database for every port
@@ -150,7 +150,7 @@
                   appendOnly = true;
                   appendFsync = "everysec";
                   masterAuthFile = master.password;
-                  masterUser = selfLib.valkey.users.master;
+                  masterUser = selfLib.services.valkey.users.master;
                   settings = {
                     protected-mode = false;
                     tls-port = valkeyPort;
@@ -180,7 +180,7 @@
                   sentinelMasterPort = valkeyPort;
                   sentinelMasterQuorum = quorum;
                   sentinelAuthPassFile = sentinel.password;
-                  sentinelAuthUser = selfLib.valkey.users.sentinel;
+                  sentinelAuthUser = selfLib.services.valkey.users.sentinel;
                   save = [ ];
                   settings = {
                     protected-mode = false;
@@ -219,7 +219,7 @@
                 TOH_VALKEY_PRIMARY_SENTINELS = builtins.toJSON (
                   builtins.map (machine: machine.meta.network.ip) otherMachines
                 );
-                TOH_VALKEY_PRIMARY_USER = selfLib.valkey.users.sentinel;
+                TOH_VALKEY_PRIMARY_USER = selfLib.services.valkey.users.sentinel;
                 TOH_VALKEY_PRIMARY_PASSWORD = sentinel.password;
                 TOH_VALKEY_PRIMARY_CA = sentinel.ca;
                 TOH_VALKEY_PRIMARY_SERVER_CONF = serverConf;
@@ -269,7 +269,7 @@
                       + pkgs.writeShellScript "redis-valkey-sentinel-user" ''
                         conf=/run/redis-valkey-sentinel/nixos.conf
                         echo "sentinel failover-timeout ${bootstrapPrimaryName} ${builtins.toString cfg.sentinel.failoverTimeout}" >> "$conf"
-                        echo "sentinel sentinel-user ${selfLib.valkey.users.sentinel}" >> "$conf"
+                        echo "sentinel sentinel-user ${selfLib.services.valkey.users.sentinel}" >> "$conf"
                         echo "sentinel sentinel-pass @SENTINEL_PASS@" >> "$conf"
                         ${lib.getExe pkgs.replace-secret} '@SENTINEL_PASS@' ${lib.escapeShellArg sentinel.password} "$conf"
                       ''
@@ -317,9 +317,9 @@
             toh.services.valkey.users =
               lib.genAttrs
                 [
-                  selfLib.valkey.users.master
-                  selfLib.valkey.users.sentinel
-                  selfLib.valkey.users.superuser
+                  selfLib.services.valkey.users.master
+                  selfLib.services.valkey.users.sentinel
+                  selfLib.services.valkey.users.superuser
                 ]
                 (_: {
                   user = valkeyUser;
@@ -327,17 +327,17 @@
                   installSecrets = true;
                   prefix = "all";
                   database = "all";
-                  permissions = [ selfLib.kv.permissions.all ];
+                  permissions = [ selfLib.capabilities.kv.permissions.all ];
                   denied = [ ];
                 })
               // {
-                ${selfLib.valkey.users.default} = {
+                ${selfLib.services.valkey.users.default} = {
                   user = valkeyUser;
                   group = valkeyGroup;
                   generateSecrets = true;
                   prefix = "none";
                   database = "none";
-                  permissions = [ selfLib.kv.permissions.health ];
+                  permissions = [ selfLib.capabilities.kv.permissions.health ];
                   denied = [ ];
                   password = null;
                 };

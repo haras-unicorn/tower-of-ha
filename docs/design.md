@@ -632,14 +632,15 @@ toh.capabilities.database.enable = true;
   instead of each implementation adding one to `implementationModules`.
 - **`self.lib` mirrors the options.** `self.lib.services.<name>`,
   `self.lib.programs.<name>` and `self.lib.capabilities.<capability>` hold the
-  values and helpers of one service, program or capability, like
-  `lib/patroni.nix` today. `self.lib.implementations.<name>` holds what makes
-  one an implementation: the capabilities it implements and the submodule of its
-  options. A capability goes over `self.lib.implementations` and nothing else,
-  so nothing is found by a naming convention. The helpers that belong to none of
-  them, like `self.lib.systemd` or `self.lib.users`, stay at the top. The
-  helpers for endpoints moved from `self.lib.services` to `self.lib.endpoints`
-  to make room, and for the same reason `toh.meta.services` was renamed to
+  values and helpers of one service, program or capability, like the names of
+  the superusers of Patroni in `self.lib.services.patroni`.
+  `self.lib.implementations.<name>` holds what makes one an implementation: the
+  capabilities it implements and the submodule of its options. A capability goes
+  over `self.lib.implementations` and nothing else, so nothing is found by a
+  naming convention. The helpers that belong to none of them, like
+  `self.lib.systemd` or `self.lib.users`, stay at the top. The helpers for
+  endpoints moved from `self.lib.services` to `self.lib.endpoints` to make room,
+  and for the same reason `toh.meta.services` was renamed to
   `toh.meta.backends`, the name proxies use for what they forward to, next to
   `toh.meta.proxies`, where clients reach it.
 - **A capability module only declares options.** It has no config. What one does
@@ -647,10 +648,9 @@ toh.capabilities.database.enable = true;
   `self.lib` that the implementations call.
 - **One file per capability.** `src/nix/capabilities/<capability>.nix` holds its
   options and its own values in `self.lib.capabilities.<capability>`, like
-  `selfLib.database.protocols` from `lib/database.nix`. The rest of `meta`, like
-  the machine, the network, the cluster and the secrets, stays in
-  `src/nix/meta/` for now. How it splits is decided once the capabilities are
-  out of it.
+  `selfLib.capabilities.database.protocols`. The rest of `meta`, like the
+  machine, the network, the cluster and the secrets, stays in `src/nix/meta/`
+  for now. How it splits is decided once the capabilities are out of it.
 - **Ports.** A port that clients connect to is an option of the capability. A
   port that only the implementation uses is an option of the implementation.
 

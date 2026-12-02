@@ -44,8 +44,8 @@
         runDirectory = "openbao";
         storageSettingsPath = "/run/${runDirectory}/storage.json";
 
-        user = selfLib.openbao.user;
-        group = selfLib.openbao.group;
+        user = selfLib.services.openbao.user;
+        group = selfLib.services.openbao.group;
       in
       {
         options.toh.services = {
@@ -60,7 +60,7 @@
           (lib.mkIf cfg.createUserGroup {
             users.groups.${group} = { };
 
-            users.users.${selfLib.openbao.user} = {
+            users.users.${selfLib.services.openbao.user} = {
               inherit group;
               isSystemUser = true;
             };

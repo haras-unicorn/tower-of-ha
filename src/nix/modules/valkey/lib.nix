@@ -1,5 +1,5 @@
 {
-  self.lib.valkey = {
+  self.lib.services.valkey = {
     env = "user.env";
     url = "user.url";
     password = "user.txt";

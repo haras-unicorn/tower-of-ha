@@ -1,5 +1,5 @@
 {
-  self.lib.database.protocols = [
+  self.lib.capabilities.database.protocols = [
     "postgresql"
     "mysql"
     "sqlite"

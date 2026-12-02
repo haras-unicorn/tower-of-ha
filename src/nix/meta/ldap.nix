@@ -131,7 +131,9 @@
                         description = "LDAP password owner linux group";
                       };
                       permissions = lib.mkOption {
-                        type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.ldap.permissions));
+                        type = lib.types.listOf (
+                          lib.types.enum (builtins.attrValues selfLib.capabilities.ldap.permissions)
+                        );
                         description = "LDAP permissions for the user";
                       };
                     };

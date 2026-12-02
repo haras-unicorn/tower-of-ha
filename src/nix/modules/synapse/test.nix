@@ -186,7 +186,7 @@ in
 
       # NOTE: the outside server finds the cluster at the proxy of one node,
       # which forwards to the main process wherever it runs
-      toh.test.dns.zones = selfLib.dns.routeToIp [ chat.host ] first.toh.meta.network.ip;
+      toh.test.dns.zones = selfLib.capabilities.dns.routeToIp [ chat.host ] first.toh.meta.network.ip;
 
       defaults =
         { pkgs, ... }:
