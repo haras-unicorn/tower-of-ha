@@ -18,11 +18,13 @@ flake-parts module.
   under `self.unitTests`.
 - `src/nix/meta/`: the `toh.meta.*` options, which describe a machine, the
   cluster and the capabilities services offer each other.
-- `src/nix/modules/`: one folder per service. `default.nix` is the module,
-  `test.nix` its NixOS test, and other files are its assets (Nushell scripts,
-  for example). The design's anatomy of services and programs, and its
-  capabilities and implementations, are the shape these folders and `meta` are
-  moving to.
+- `src/nix/services/`: one folder per service. `default.nix` is the module,
+  `test.nix` its NixOS test, `lib.nix` its values in `self.lib.services.<name>`,
+  and other files are its parts and assets (Nushell scripts, for example). The
+  design's anatomy of services and programs, and its capabilities and
+  implementations, are the shape these folders and `meta` are moving to.
+- `src/nix/modules/`: the CLI and the backups, until they move into
+  `src/nix/programs/cli/`.
 - `src/nix/capabilities/`: one file per capability, with its values in
   `self.lib.capabilities.<name>`.
 - `src/nix/programs/`: one folder per program, something a machine or a person

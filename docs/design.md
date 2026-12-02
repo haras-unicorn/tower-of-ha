@@ -513,8 +513,8 @@ drift apart (invariant 6).
 
 ### Anatomy of services and programs
 
-**Decided** on 2026-12-01. The code follows it in later chunks; until then the
-modules are still in `src/nix/modules/`.
+**Decided** on 2026-12-01. The code follows it in later chunks. The services
+moved into `src/nix/services/` on 2026-12-02; their files follow later.
 
 The NixOS modules of ToH are services and programs, one folder each, in
 `src/nix/services/<name>/` and `src/nix/programs/<name>/`, and the capabilities
@@ -743,7 +743,7 @@ module into `toh.meta.proxy` on 2026-11-18, so Envoy can serve the same ones.
 With Patroni, the database contract looks like this:
 
 ```nix
-# src/nix/modules/patroni/test.nix
+# src/nix/services/patroni/test.nix
 self.lib.test.testModules.contracts-database-patroni =
   selfLib.test.contract.implementation {
     capability = "database";
