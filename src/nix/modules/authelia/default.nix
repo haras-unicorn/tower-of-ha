@@ -387,7 +387,7 @@
                         length = 64;
                       };
                     }
-                    (selfLib.pki.tlsLeaf {
+                    (selfLib.programs.pki.tlsLeaf {
                       name = "authelia-jwks";
                       commonName = "authelia";
                       sans = [

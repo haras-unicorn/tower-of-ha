@@ -373,7 +373,7 @@ in
           {
             http = {
               generations = [
-                (selfLib.pki.tlsLeaf {
+                (selfLib.programs.pki.tlsLeaf {
                   name = "http";
                   commonName = "toh";
                   sans = [
@@ -388,7 +388,7 @@ in
           }
         ];
 
-        toh.pki.generateCa = lib.mkIf cfg.ssl true;
+        toh.programs.pki.generateCa = lib.mkIf cfg.ssl true;
       };
     };
 }

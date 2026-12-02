@@ -96,7 +96,7 @@
               {
                 toh.meta.ldap.apps.${app}.permissions = [ selfLib.ldap.permissions.readOnly ];
 
-                toh.pki.installCa = true;
+                toh.programs.pki.installCa = true;
 
                 environment.systemPackages = [
                   (asApp "contract-ldap" "ldapsearch -LLL -o ldif_wrap=no -b ${ldap.baseDistinguishedName}")

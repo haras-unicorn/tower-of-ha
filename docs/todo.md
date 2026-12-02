@@ -174,6 +174,16 @@ From the human's read.
   from its capability, and the config of `meta/proxy.nix` as a helper. The
   values of `self.lib` that belong to one service, like `lib/garage.nix`, move
   into its `lib.nix`, under `self.lib.services`.
+- **Names of the NixOS modules.** The modules of the flake are an attribute set,
+  so the tests import them in the order of their names, and that is the order of
+  lists like `environment.systemPackages`. So a module that moves keeps its name
+  until the fourth pass, when the tests are built again anyway: `pki`, `pki-ca`
+  and `pki-build-on-activation` become `programs-pki` and its parts then.
+- `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
+  `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
+  parked), so it stays a file of its own. `build.nix` holds the script of the
+  program, in Bash; in Nushell as `script.nu` it changes every test, so it moves
+  in the fourth pass.
 - `src/nix/overlays/flake-root.nix`: haraspkgs has `flake-root`, and the dev
   shell already uses that one. The CLI uses this one, so dropping it rebuilds
   every test.
@@ -398,7 +408,7 @@ Service work that fits no step so far.
   capability (`toh.meta.email`).
 - `src/nix/modules/patroni/default.nix`: make the configuration store (etcd)
   configurable.
-- `src/nix/modules/pki/default.nix`: use hex once cryl supports it. That is a
+- `src/nix/programs/pki/default.nix`: use hex once cryl supports it. That is a
   cryl issue first.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from

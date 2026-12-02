@@ -119,7 +119,7 @@
 
             toh.meta.metrics.targets.alertmanager.port = cfg.port;
 
-            toh.pki.installCa = true;
+            toh.programs.pki.installCa = true;
           })
         ];
       };

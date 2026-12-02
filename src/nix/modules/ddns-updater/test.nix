@@ -55,7 +55,7 @@ let
         ];
 
         containers.machine = {
-          toh.pki.installCa = true;
+          toh.programs.pki.installCa = true;
           toh.meta.domains.machineSecret = domainSecret;
           toh.services.ddns-updater = {
             enable = true;

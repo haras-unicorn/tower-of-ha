@@ -152,7 +152,7 @@
             }:
             lib.mkMerge [
               (lib.mkIf installSecrets (
-                selfLib.pki.sopsSecrets {
+                selfLib.programs.pki.sopsSecrets {
                   name = "patroni-${user}";
                   ca = "patroni-${user}-ca";
                   attrs = { inherit owner group; };
@@ -220,7 +220,7 @@
                           to = "patroni-${user}-pass";
                         };
                       }
-                      (selfLib.pki.tlsLeaf {
+                      (selfLib.programs.pki.tlsLeaf {
                         name = "patroni-${user}";
                         commonName = user;
                         inherit sans;
@@ -340,7 +340,7 @@
                         name = "patroni-${user}-pass";
                       };
                     }
-                    (selfLib.pki.tlsLeaf {
+                    (selfLib.programs.pki.tlsLeaf {
                       name = "patroni-${user}";
                       commonName = dbUser;
                       inherit sans;
@@ -356,7 +356,7 @@
             { installSecrets, ... }: lib.mkIf installSecrets true
           );
 
-          toh.pki.generateCa = mergeByUser ({ generateSecrets, ... }: lib.mkIf generateSecrets true);
+          toh.programs.pki.generateCa = mergeByUser ({ generateSecrets, ... }: lib.mkIf generateSecrets true);
         };
       };
   };

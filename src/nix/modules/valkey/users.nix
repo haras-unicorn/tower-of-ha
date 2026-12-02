@@ -168,7 +168,7 @@
                 ...
               }:
               lib.mkIf installSecrets (
-                selfLib.pki.sopsSecrets {
+                selfLib.programs.pki.sopsSecrets {
                   name = "valkey-${user}";
                   ca = "valkey-${user}-ca";
                   attrs = { inherit owner group; };
@@ -315,7 +315,7 @@
                           to = "valkey-${user}-pass";
                         };
                       }
-                      (selfLib.pki.tlsLeaf {
+                      (selfLib.programs.pki.tlsLeaf {
                         name = "valkey-${user}";
                         commonName = user;
                         inherit sans;
@@ -365,7 +365,7 @@
                         name = "valkey-${user}-pass";
                       };
                     }
-                    (selfLib.pki.tlsLeaf {
+                    (selfLib.programs.pki.tlsLeaf {
                       name = "valkey-${user}";
                       commonName = user;
                       inherit sans;
@@ -381,7 +381,7 @@
             { installSecrets, ... }: lib.mkIf installSecrets true
           );
 
-          toh.pki.generateCa = mergeByUser ({ generateSecrets, ... }: lib.mkIf generateSecrets true);
+          toh.programs.pki.generateCa = mergeByUser ({ generateSecrets, ... }: lib.mkIf generateSecrets true);
         };
       };
   };

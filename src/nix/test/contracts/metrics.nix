@@ -46,7 +46,7 @@
 
                 toh.meta.metrics.targets.${app} = { inherit port; };
 
-                toh.pki.installCa = true;
+                toh.programs.pki.installCa = true;
 
                 environment.systemPackages = [
                   pkgs.curl

@@ -124,7 +124,7 @@
                   group = app;
                 };
 
-                toh.pki.installCa = true;
+                toh.programs.pki.installCa = true;
 
                 environment.systemPackages = [ client ];
               };

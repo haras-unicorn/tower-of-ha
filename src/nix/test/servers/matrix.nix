@@ -186,7 +186,7 @@ in
         # off from this server, where a refused one sends them on to 8448
         networking.firewall.rejectPackets = true;
 
-        toh.pki.installCa = true;
+        toh.programs.pki.installCa = true;
 
         toh.meta.sops.secrets = {
           "matrix-public" = {
@@ -210,7 +210,7 @@ in
           {
             matrix = {
               generations = [
-                (selfLib.pki.tlsLeaf {
+                (selfLib.programs.pki.tlsLeaf {
                   name = "matrix";
                   commonName = cfg.domain;
                   sans = [

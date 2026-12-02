@@ -103,7 +103,7 @@
               {
                 toh.meta.git.apps.${app} = { };
 
-                toh.pki.installCa = true;
+                toh.programs.pki.installCa = true;
 
                 environment.systemPackages = [ contract ];
               };

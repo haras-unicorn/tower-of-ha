@@ -133,7 +133,7 @@
             };
           };
 
-          toh.meta.sops.secrets = selfLib.pki.sopsSecrets {
+          toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
             name = "etcd";
             ca = "etcd-ca-public";
             attrs = {
@@ -146,7 +146,7 @@
             {
               etcd = {
                 generations = [
-                  (selfLib.pki.tlsLeaf {
+                  (selfLib.programs.pki.tlsLeaf {
                     name = "etcd";
                     commonName = "toh";
                     sans = [
@@ -161,7 +161,7 @@
             }
           ];
 
-          toh.pki.generateCa = true;
+          toh.programs.pki.generateCa = true;
         };
       };
   };

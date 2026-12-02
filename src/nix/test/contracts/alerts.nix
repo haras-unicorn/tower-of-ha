@@ -37,7 +37,7 @@
                   summary = "The alerts contract always fires this";
                 };
 
-                toh.pki.installCa = true;
+                toh.programs.pki.installCa = true;
 
                 environment.systemPackages = [
                   pkgs.curl

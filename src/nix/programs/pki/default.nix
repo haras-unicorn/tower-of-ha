@@ -9,10 +9,10 @@
         ...
       }:
       let
-        cfg = config.toh.pki;
+        cfg = config.toh.programs.pki;
       in
       {
-        options.toh = {
+        options.toh.programs = {
           pki = {
             installCa = lib.mkEnableOption "ToH PKI SSL CA installation";
             generateCa = lib.mkEnableOption "ToH PKI SSL CA generation";
@@ -26,7 +26,7 @@
             ];
           }
           (lib.mkIf cfg.installCa {
-            toh.pki.generateCa = true;
+            toh.programs.pki.generateCa = true;
 
             security.pki.certificatePaths = [ config.toh.meta.sops.secrets."openssl-ca-public".path ];
             security.pki.buildWithService = true;

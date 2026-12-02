@@ -234,7 +234,7 @@
             }
           ];
 
-          toh.pki.installCa = true;
+          toh.programs.pki.installCa = true;
         };
       };
   };

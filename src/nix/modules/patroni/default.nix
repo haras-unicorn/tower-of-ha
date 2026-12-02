@@ -29,7 +29,7 @@
 
         leaf =
           name:
-          selfLib.pki.tlsLeaf {
+          selfLib.programs.pki.tlsLeaf {
             inherit name;
             commonName = proxyAttrs.host;
             sans = [
@@ -233,16 +233,16 @@
             };
 
             toh.meta.sops.secrets = lib.mkMerge [
-              (selfLib.pki.sopsSecrets {
+              (selfLib.programs.pki.sopsSecrets {
                 name = "patroni-etcd";
                 ca = "patroni-etcd-ca";
                 attrs = { inherit owner group; };
               })
-              (selfLib.pki.sopsSecrets {
+              (selfLib.programs.pki.sopsSecrets {
                 name = "patroni-restapi";
                 attrs = { inherit owner group; };
               })
-              (selfLib.pki.sopsSecrets {
+              (selfLib.programs.pki.sopsSecrets {
                 name = "patroni-ssl";
                 ca = "patroni-ssl-ca";
                 attrs = { inherit owner group; };
@@ -268,7 +268,7 @@
               }) (builtins.attrValues selfLib.patroni.superusers)
             );
 
-            toh.pki.generateCa = true;
+            toh.programs.pki.generateCa = true;
           })
         ];
       };

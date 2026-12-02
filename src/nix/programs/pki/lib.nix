@@ -76,7 +76,7 @@ let
     };
 in
 {
-  self.lib.pki = {
+  self.lib.programs.pki = {
     inherit tlsLeaf sopsSecrets;
   };
 

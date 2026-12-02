@@ -256,7 +256,7 @@ in
                 };
               };
 
-              toh.pki.installCa = true;
+              toh.programs.pki.installCa = true;
 
               environment.systemPackages = [ contract ];
             };
@@ -361,7 +361,7 @@ in
           client =
             { pkgs, ... }:
             {
-              toh.pki.installCa = true;
+              toh.programs.pki.installCa = true;
               environment.systemPackages = [ pkgs.curl ];
             };
 

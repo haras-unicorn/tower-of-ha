@@ -217,13 +217,13 @@
               after = [ "sops-install-secrets.service" ];
             };
 
-            systemd.services.build-ca-bundle-and-p11-kit-trust = lib.mkIf config.toh.pki.installCa (
+            systemd.services.build-ca-bundle-and-p11-kit-trust = lib.mkIf config.toh.programs.pki.installCa (
               selfLib.systemd.dependsOn [ "sops-install-secrets.service" ]
             );
 
             systemd.targets.toh-secrets-initialized = lib.mkMerge [
               (selfLib.systemd.boundTo [ "sops-install-secrets.service" ])
-              (lib.mkIf config.toh.pki.installCa (
+              (lib.mkIf config.toh.programs.pki.installCa (
                 selfLib.systemd.boundTo [ "build-ca-bundle-and-p11-kit-trust.service" ]
               ))
               (lib.mkIf config.toh.services.openbao.secrets.enable {

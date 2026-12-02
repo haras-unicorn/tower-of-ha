@@ -120,7 +120,7 @@
             )
           );
 
-          toh.meta.sops.secrets = selfLib.pki.sopsSecrets {
+          toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
             name = secretsName;
             ca = caSecret;
           };
@@ -129,7 +129,7 @@
             {
               lease = {
                 generations = [
-                  (selfLib.pki.tlsLeaf {
+                  (selfLib.programs.pki.tlsLeaf {
                     name = secretsName;
                     commonName = "${config.toh.meta.machine.name}-lease";
                     sans = [ config.toh.meta.network.ip ];
@@ -139,7 +139,7 @@
             }
           ];
 
-          toh.pki.generateCa = true;
+          toh.programs.pki.generateCa = true;
         };
       };
   };

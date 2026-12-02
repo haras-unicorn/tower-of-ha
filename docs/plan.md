@@ -1174,7 +1174,7 @@ live only in the test modules, so invariant 6 does not hold yet.
   `nixpkgs.overlays` in a machine means tests and containers cannot use a
   read-only `pkgs`. Probably goes with the CLI structure in step 10.
 - **Drop the CA module copy (bonus, much later).** Since step 1,
-  `src/nix/modules/pki/ca.nix` is a copy of nixpkgs' `security/ca.nix` with one
+  `src/nix/programs/pki/ca.nix` is a copy of nixpkgs' `security/ca.nix` with one
   change, because `security.pki.caBundle` is read-only and every nixpkgs module
   reads its CA certificates from it. The copy has to follow nixpkgs. Keeping it
   is acceptable; a way around it that is not worse would be nicer. The Ceph

@@ -345,7 +345,7 @@
 
             toh.services.valkey.createUserGroup = true;
 
-            toh.pki.installCa = true;
+            toh.programs.pki.installCa = true;
           })
         ];
       };

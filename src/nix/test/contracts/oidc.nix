@@ -95,7 +95,7 @@
               {
                 toh.meta.oidc.apps.${app}.redirectUris = [ redirectUri ];
 
-                toh.pki.installCa = true;
+                toh.programs.pki.installCa = true;
 
                 environment.systemPackages = [ contract ];
               };

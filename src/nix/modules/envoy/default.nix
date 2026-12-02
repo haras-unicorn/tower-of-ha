@@ -646,7 +646,7 @@
             {
               envoy = {
                 generations = [
-                  (selfLib.pki.tlsLeaf {
+                  (selfLib.programs.pki.tlsLeaf {
                     name = "envoy";
                     commonName = "toh";
                     sans = [
@@ -662,7 +662,7 @@
             }
           ];
 
-          toh.pki.installCa = true;
+          toh.programs.pki.installCa = true;
 
           toh.meta.metrics.targets.envoy = {
             port = cfg.statsPort;

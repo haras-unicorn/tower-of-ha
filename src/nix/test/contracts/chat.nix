@@ -115,7 +115,7 @@
         {
           toh.meta.chat.apps.${app} = { };
 
-          toh.pki.installCa = true;
+          toh.programs.pki.installCa = true;
 
           systemd.tmpfiles.rules = [ "d ${stateDirectory} 0700 ${app} ${app} -" ];
 
