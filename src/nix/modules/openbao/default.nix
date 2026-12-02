@@ -125,8 +125,10 @@
               };
             };
 
-            # NOTE: for init we need one that forwards
-            # even before initialization and unseal
+            # NOTE: a second address, for the init, whose health check also
+            # passes while OpenBao is sealed or not initialized yet, since the
+            # init has to reach it then and the address above only leads to
+            # one that is ready
             toh.meta.services.secrets-init = {
               endpoint.http = {
                 inherit port;

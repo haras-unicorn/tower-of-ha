@@ -145,7 +145,8 @@
               };
           };
 
-          # NOTE: running as root because we need to be able to run other services from this
+          # NOTE: as root, because it starts the units that apps name for the
+          # init of their database
           systemd.services.patroni-initialization = {
             description = "patroni Initialization";
             wantedBy = [ "patroni.service" ];

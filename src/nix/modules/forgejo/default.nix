@@ -74,8 +74,9 @@
               user = owner;
               group = group;
 
-              # NOTE: might seem weird but this just means
-              # were the ones managing secrets and not nixpkgs
+              # NOTE: with the wizard on, nixpkgs makes no config and no
+              # secrets of its own; config.nix makes both from the secrets of
+              # the cluster, and its INSTALL_LOCK keeps the wizard from showing
               useWizard = true;
             };
 

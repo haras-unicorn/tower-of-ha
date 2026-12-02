@@ -53,8 +53,8 @@
         master = config.toh.services.valkey.users.${selfLib.valkey.users.master};
         sentinel = config.toh.services.valkey.users.${selfLib.valkey.users.sentinel};
 
-        # NOTE: reasoning is that i could use the same database as the app ports
-        # since those are cluster-wide unique per-app but shared per-app per-host
+        # NOTE: an app uses its port, which no other app of the cluster has, as
+        # its database, so there is a database for every port
         maxDatabases = 65535;
       in
       {
@@ -139,7 +139,7 @@
                   enable = true;
                   user = valkeyUser;
                   group = valkeyGroup;
-                  # NOTE: only tls enabled
+                  # NOTE: no plain port, only the TLS one
                   port = 0;
                   bind = config.toh.meta.network.ip;
                   databases = maxDatabases;
@@ -170,7 +170,7 @@
                   enable = true;
                   user = valkeyUser;
                   group = valkeyGroup;
-                  # NOTE: only tls enabled
+                  # NOTE: no plain port, only the TLS one
                   port = 0;
                   bind = config.toh.meta.network.ip;
                   databases = maxDatabases;

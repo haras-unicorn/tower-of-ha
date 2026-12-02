@@ -38,10 +38,10 @@
                   service = "${serviceName}.service";
                   key = "cephfs-${type}-key";
                   keyring = "cephfs-${type}-keyring";
-                  # NOTE: https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/network-filesystems/ceph.nix
-                  # id gladly user the service config themselves
-                  # but that would cause infinite recursion here
-                  # because we are using this in a systemd.service mkMerge
+                  # NOTE: the same paths, user and group that the ceph module
+                  # of nixpkgs gives its daemons, written out again, because
+                  # reading them from the config of its units would recurse
+                  # forever: these daemons feed the same systemd.services
                   stateDirectory =
                     "/var/lib/ceph/"
                     + (if type == "rgw" then "radosgw" else type)

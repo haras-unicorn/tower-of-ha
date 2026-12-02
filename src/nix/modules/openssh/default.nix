@@ -38,10 +38,12 @@
           services.openssh.settings.KbdInteractiveAuthentication = false;
           services.openssh.settings.AddressFamily = "inet";
           services.openssh.settings.HostKey = "/etc/ssh/ssh_host_toh";
-          # NOTE: a bit hacky but the "official" options are too static
+          # NOTE: the authorized keys and known hosts are secrets of the
+          # deployment that cryl makes, so they go into files of their own,
+          # the two secrets below, and not into the options of nixpkgs, which
+          # write them into the store when the machine is built
           services.openssh.authorizedKeysFiles = [ "%h/.ssh/toh_authorized_keys" ];
 
-          # NOTE: a bit hacky but the "official" options are too static
           programs.ssh.extraConfig = ''
             AddressFamily inet
             UserKnownHostsFile %d/.ssh/known_hosts %d/.ssh/known_hosts2 %d/.ssh/toh_known_hosts
@@ -51,14 +53,12 @@
           systemd.tmpfiles.rules = [
             "d ${config.toh.meta.user.home}/.ssh 0700 ${user} ${user} - -"
           ];
-          # NOTE: a bit hacky but the "official" options are too static
           toh.meta.sops.secrets."ssh-authorized-keys" = {
             path = "${config.toh.meta.user.home}/.ssh/toh_authorized_keys";
             owner = user;
             group = user;
             public = true;
           };
-          # NOTE: a bit hacky but the "official" options are too static
           toh.meta.sops.secrets."ssh-known-hosts" = {
             path = "${config.toh.meta.user.home}/.ssh/toh_known_hosts";
             owner = user;

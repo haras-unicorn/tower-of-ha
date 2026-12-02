@@ -87,7 +87,9 @@
                 chpass_provider = "none";
                 sudo_provider = "none";
 
-                # NOTE: this is technically a standard but might not be
+                # NOTE: LLDAP names the members of a group by their DN, which
+                # SSSD reads only with rfc2307bis; its default, rfc2307,
+                # expects their names
                 ldap_schema = "rfc2307bis";
                 enumerate = true;
                 cache_credentials = true;

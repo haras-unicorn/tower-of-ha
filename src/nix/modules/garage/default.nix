@@ -96,7 +96,8 @@
 
               extraEnvironment = {
                 GARAGE_CONFIG_FILE = "/run/secrets/garage.toml";
-                # NOTE: the layout version thing is very verbose
+                # NOTE: the layout version module of Garage logs so much below
+                # error that it buries the rest of the log
                 RUST_LOG = "garage=warn,garage_rpc::layout::version=error";
               };
 

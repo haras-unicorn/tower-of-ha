@@ -176,6 +176,12 @@ the tree only with searches.
 - **`NOTE` comments.** About 310 of them. The coding style wants one next to
   every deviation, so those stay; a `NOTE` that is really something to do moves
   here, and one that only says what the code does goes.
+- **`NOTE` comments in scripts.** The comments of the Nushell scripts and of the
+  Python in test strings are part of what the tests build, so the audit of the
+  second pass left them for the fourth. Three need words: `chronyd/test.nix`
+  labels its stops "expected stop", "unexpected stop" and "failure" and says
+  nothing more, `openbao/init.nu` sets `HOME` "for some reason", and
+  `openbao/secrets.nu` only says "symlink to /nix/store in tests".
 - **Mustache in Nushell.** `cli/version.nu`, `garage/init.nu` and
   `patroni/init.nu` put values in quoted strings, not raw strings, and five
   places use double braces, which escape HTML.
@@ -257,6 +263,14 @@ From the human's read.
 - `src/nix/modules/cephfs/mounts.nix`: every machine with a mount gets the
   CephFS admin keyring, so any app machine can read and change the whole
   filesystem. The filesystem contract runs on that today.
+
+## Step 12: Workflow tests
+
+- `src/nix/modules/etcd/default.nix`: every member starts with
+  `initialClusterState = "new"`, which etcd reads only while a member has no
+  data yet. A machine added to a running cluster would then make a cluster of
+  its own instead of joining; it needs `existing`, and the cluster has to add it
+  as a member first. The test of adding a machine will show it.
 
 ## Step 2 leftovers
 

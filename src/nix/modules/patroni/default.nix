@@ -189,7 +189,8 @@
               };
             };
 
-            # NOTE: for the socket and proper permissions
+            # NOTE: Postgres puts its socket here, and under Patroni it runs as
+            # patroni, so the directory has to belong to patroni
             systemd.tmpfiles.rules = [
               "d /run/postgresql 0755 patroni patroni -"
             ];

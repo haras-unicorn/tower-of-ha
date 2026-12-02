@@ -1,5 +1,5 @@
-# NOTE: do not enable NTS because time can be so far off sometimes
-# that it registers certs as invalid
+# NOTE: no NTS, because a clock can be so far off that every certificate looks
+# invalid to it, and then it could not get the time that would fix it
 
 { selfLib, ... }:
 
@@ -24,7 +24,6 @@
 
         subnet = config.toh.meta.network.subnet;
 
-        # NOTE: the well-known NTP port
         ntpPort = 123;
       in
       {

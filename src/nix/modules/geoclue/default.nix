@@ -26,11 +26,14 @@
         };
 
         config = lib.mkIf cfg.enable {
-          # NOTE: https://github.com/NixOS/nixpkgs/issues/329522
+          # NOTE: geoclue finds no location without avahi, and the module of
+          # nixpkgs does not turn it on, see
+          # https://github.com/NixOS/nixpkgs/issues/329522
           services.avahi.enable = true;
           services.geoclue2.enable = true;
           services.geoclue2.enableStatic = true;
-          # NOTE: disable the generated one from nixpkgs
+          # NOTE: the static location comes from a secret of the machine, in
+          # place of the file that nixpkgs makes from its options
           environment.etc.geolocation.enable = lib.mkForce false;
 
           location.provider = "geoclue2";

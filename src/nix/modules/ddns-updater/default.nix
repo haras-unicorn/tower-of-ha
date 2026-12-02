@@ -75,8 +75,6 @@
             CONFIG_FILEPATH = config.toh.meta.sops.secrets."ddns-updater-settings".path;
             LISTENING_ADDRESS = ":${builtins.toString httpPort}";
             HEALTH_SERVER_ADDRESS = ":${builtins.toString healthPort}";
-            # NOTE: keeping this here for easier debug later
-            # GODEBUG = "netdns=go+2";
             # NOTE: bit of a hack to actually use the configured google server
             # or the test DNS server
             RESOLVER_ADDRESS = "${builtins.head config.networking.nameservers}:53";

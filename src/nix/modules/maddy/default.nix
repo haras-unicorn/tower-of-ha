@@ -22,7 +22,8 @@
         envDirectory = "maddy-secrets";
         env = "/run/${envDirectory}/secrets.env";
 
-        # NOTE: because proxy is on 25 statically
+        # NOTE: not 25, which the proxy takes for mail submission on the
+        # same machines
         smtpPort = 30025;
         submissionPort = 587;
         imapPort = 143;

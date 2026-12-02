@@ -74,7 +74,10 @@
               user = owner;
               group = group;
 
-              # NOTE: https://www.authelia.com/configuration/identity-providers/openid-connect/provider/#key
+              # NOTE: Authelia takes the keys of its OpenID Connect provider only
+              # inside its config, so this config reads them from the secret
+              # files with the template filter of Authelia, see
+              # https://www.authelia.com/configuration/identity-providers/openid-connect/provider/#key
               settingsFiles = [
                 (pkgs.writeText "authelia-config-jwks.yaml" ''
                   identity_providers:
@@ -187,7 +190,8 @@
                 };
 
                 session = {
-                  # NOTE: can't be a TLD
+                  # NOTE: Authelia refuses a top-level domain here, so the
+                  # service domain has to be below one
                   cookies = [
                     {
                       domain = config.toh.meta.domains.service;
@@ -210,7 +214,8 @@
               secrets.manual = true;
 
               environmentVariables = {
-                # NOTE: https://www.authelia.com/configuration/identity-providers/openid-connect/provider/#key
+                # NOTE: the template filter that the config of the keys above
+                # needs
                 X_AUTHELIA_CONFIG_FILTERS = "template";
                 AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE = ldapConfig.users.authelia.password;
                 AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE =

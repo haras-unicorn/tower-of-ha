@@ -83,7 +83,9 @@
             advertiseClientUrls = [ "https://${config.toh.meta.network.ip}:${clientPortString}" ];
             listenPeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
             initialCluster = initialCluster;
-            # NOTE: etcd is smart enough to know that it should try joining an existing cluster first
+            # NOTE: etcd reads this only while a member has no data yet, so a
+            # member that restarts stays in its cluster; a machine added to a
+            # running cluster would need existing, see the to-do list
             initialClusterState = "new";
             initialAdvertisePeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
             initialClusterToken = "toh";
