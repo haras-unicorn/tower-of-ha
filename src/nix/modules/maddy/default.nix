@@ -319,7 +319,7 @@
               imapPort
             ];
 
-            toh.meta.services.maddy-imap = {
+            toh.meta.backends.maddy-imap = {
               endpoint.tcp = {
                 port = imapPort;
                 layer7Protocol = "imap";
@@ -329,7 +329,7 @@
               };
             };
 
-            toh.meta.services.maddy-smtp = {
+            toh.meta.backends.maddy-smtp = {
               endpoint.tcp = {
                 port = smtpPort;
                 layer7Protocol = "smtp";
@@ -339,7 +339,7 @@
               };
             };
 
-            toh.meta.services.maddy-submission = {
+            toh.meta.backends.maddy-submission = {
               endpoint.submit = {
                 port = submissionPort;
               };

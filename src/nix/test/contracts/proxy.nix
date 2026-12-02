@@ -231,7 +231,7 @@ in
                 '';
               };
 
-              toh.meta.services = {
+              toh.meta.backends = {
                 ${app}.endpoint.https.port = defaultPort;
 
                 "${app}-prefix" = makeRoute {
@@ -339,7 +339,7 @@ in
                 '';
               };
 
-              toh.meta.services.${app} = {
+              toh.meta.backends.${app} = {
                 endpoint.${protocol} = {
                   port = backendPort;
                 }

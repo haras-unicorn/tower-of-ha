@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.meta-services = {
+  self.nixosModules.meta-backends = {
     flake = true;
     value =
       {
@@ -369,7 +369,7 @@
             type = lib.types.listOf lib.types.str;
           };
 
-          services = lib.mkOption {
+          backends = lib.mkOption {
             description = "Service registration for proxying via DNS + reverse proxy";
             default = { };
             type = lib.types.attrsOf (

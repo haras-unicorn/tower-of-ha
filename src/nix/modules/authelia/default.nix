@@ -445,7 +445,7 @@
               }
             ];
 
-            toh.meta.services.authelia = {
+            toh.meta.backends.authelia = {
               endpoint.http.port = port;
               health.endpoint.http = {
                 inherit port;

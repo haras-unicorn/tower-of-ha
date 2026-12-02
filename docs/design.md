@@ -407,10 +407,10 @@ There is no equivalent for a real deployment yet.
 
 A service module turns on the NixOS service and declares what it offers:
 
-- `toh.meta.services.<name>`: the endpoint (protocol, port) and health check.
+- `toh.meta.backends.<name>`: the endpoint (protocol, port) and health check.
 - `toh.meta.proxies.<name>`: where clients reach it through the proxy. The
   `toh.meta.proxy` module works this out for every service, from
-  `toh.meta.services` and the ports in `toh.meta.proxy.ports`, and the machines
+  `toh.meta.backends` and the ports in `toh.meta.proxy.ports`, and the machines
   that set `toh.meta.proxy.enable` become `toh.meta.relays`. A proxy module only
   turns that flag on and serves what meta says.
 - Capability options such as `toh.meta.database`, `toh.meta.kv`, `toh.meta.s3`,
@@ -639,7 +639,7 @@ toh.capabilities.database.enable = true;
   so nothing is found by a naming convention. The helpers that belong to none of
   them, like `self.lib.systemd` or `self.lib.users`, stay at the top. The
   helpers for endpoints moved from `self.lib.services` to `self.lib.endpoints`
-  to make room. For the same reason `toh.meta.services` becomes
+  to make room, and for the same reason `toh.meta.services` was renamed to
   `toh.meta.backends`, the name proxies use for what they forward to, next to
   `toh.meta.proxies`, where clients reach it.
 - **A capability module only declares options.** It has no config. What one does

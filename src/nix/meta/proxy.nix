@@ -17,7 +17,7 @@
         ) config.toh.meta.cluster.machineList;
 
         serviceNamesToMachineServices = lib.zipAttrs (
-          builtins.map (machine: machine.meta.services) config.toh.meta.cluster.machineList
+          builtins.map (machine: machine.meta.backends) config.toh.meta.cluster.machineList
         );
 
         # NOTE: a service with a route has no address of its own, it answers

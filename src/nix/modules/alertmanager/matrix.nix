@@ -148,7 +148,7 @@
 
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
-          toh.meta.services.${name} = {
+          toh.meta.backends.${name} = {
             endpoint.http.port = cfg.port;
             health.endpoint.http = {
               inherit (cfg) port;

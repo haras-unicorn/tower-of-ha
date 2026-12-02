@@ -210,7 +210,7 @@
 
             programs.rust-motd.settings.service_status.Patroni = "patroni";
 
-            toh.meta.services.patroni = {
+            toh.meta.backends.patroni = {
               endpoint.https = {
                 port = patroniPort;
               };
@@ -220,7 +220,7 @@
               };
             };
 
-            toh.meta.services.postgresql = {
+            toh.meta.backends.postgresql = {
               endpoint.tcp = {
                 port = postgresPort;
                 layer7Protocol = "postgresql";

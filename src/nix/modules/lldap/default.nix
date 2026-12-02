@@ -145,7 +145,7 @@
               ldapPort
             ];
 
-            toh.meta.services.lldap = {
+            toh.meta.backends.lldap = {
               endpoint.http.port = httpPort;
               health.endpoint.http = {
                 port = httpPort;
@@ -153,7 +153,7 @@
               };
             };
 
-            toh.meta.services.ldap = {
+            toh.meta.backends.ldap = {
               endpoint.tcp = {
                 port = ldapPort;
                 layer7Protocol = "ldaps";

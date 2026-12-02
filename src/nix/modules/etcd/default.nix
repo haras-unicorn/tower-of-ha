@@ -121,7 +121,7 @@
             };
           };
 
-          toh.meta.services.etcd = {
+          toh.meta.backends.etcd = {
             endpoint.tcp = {
               port = clientPort;
               layer7Protocol = "https";

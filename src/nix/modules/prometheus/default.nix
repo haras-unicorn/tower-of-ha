@@ -213,7 +213,7 @@
               cfg.thanos.queryHttpPort
             ];
 
-            toh.meta.services.thanos-query = {
+            toh.meta.backends.thanos-query = {
               endpoint.http.port = cfg.thanos.queryHttpPort;
               health.endpoint.http = {
                 port = cfg.thanos.queryHttpPort;

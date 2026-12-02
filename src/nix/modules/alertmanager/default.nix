@@ -109,7 +109,7 @@
               allowedUDPPorts = [ clusterPort ];
             };
 
-            toh.meta.services.alertmanager = {
+            toh.meta.backends.alertmanager = {
               endpoint.http.port = cfg.port;
               health.endpoint.http = {
                 port = cfg.port;

@@ -172,7 +172,7 @@
               cfg.replicationPort
             ];
 
-            toh.meta.services.synapse = {
+            toh.meta.backends.synapse = {
               endpoint.http = {
                 port = cfg.port;
               };
@@ -189,7 +189,7 @@
             # accepts connections, which only the lease holder does; it is plain
             # behind the proxy, like every other backend until the proxy
             # enforces TLS (invariant 4)
-            toh.meta.services.synapse-replication = {
+            toh.meta.backends.synapse-replication = {
               endpoint.tcp = {
                 port = cfg.replicationPort;
                 layer7Protocol = "http";

@@ -34,7 +34,7 @@
         );
 
         serviceNamesToMachineServices = lib.zipAttrs (
-          builtins.map (machine: machine.meta.services) config.toh.meta.cluster.machineList
+          builtins.map (machine: machine.meta.backends) config.toh.meta.cluster.machineList
         );
 
         servicesOf =

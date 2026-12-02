@@ -128,7 +128,7 @@
 
           networking.firewall.allowedTCPPorts = [ cfg.worker.port ];
 
-          toh.meta.services.synapse-worker = {
+          toh.meta.backends.synapse-worker = {
             endpoint.http = {
               port = cfg.worker.port;
               route = {

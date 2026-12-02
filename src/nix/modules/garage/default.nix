@@ -196,7 +196,7 @@
 
             programs.rust-motd.settings.service_status.Garage = "garage";
 
-            toh.meta.services.garage = {
+            toh.meta.backends.garage = {
               endpoint.tcp = {
                 port = s3Port;
                 layer7Protocol = "s3";
@@ -207,7 +207,7 @@
               };
             };
 
-            toh.meta.services.garage-web = {
+            toh.meta.backends.garage-web = {
               endpoint.http = {
                 port = webPort;
               };

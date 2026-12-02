@@ -103,7 +103,7 @@
             healthPort
           ];
 
-          toh.meta.services.ddns-updater = {
+          toh.meta.backends.ddns-updater = {
             endpoint.http.port = httpPort;
           };
 

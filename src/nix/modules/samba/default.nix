@@ -162,7 +162,7 @@
               requires = services;
             };
 
-            toh.meta.services.samba = {
+            toh.meta.backends.samba = {
               endpoint.tcp = {
                 port = 445;
                 layer7Protocol = "smb";

@@ -386,7 +386,7 @@ Service work that fits no step so far.
   backends by locality: this machine first, then the rack, the datacenter, the
   region and other regions. Envoy has locality-weighted load balancing built in.
 - `src/nix/meta/time.nix`: Envoy can proxy UDP, which HAProxy could not, so once
-  Envoy carries UDP, check whether time can use `toh.meta.services` and the
+  Envoy carries UDP, check whether time can use `toh.meta.backends` and the
   proxy and drop its own meta.
 - `src/nix/modules/coredns/default.nix`: sort the hosts of a service by locality
   (machine, rack, datacenter, region, other regions) and set a low TTL, so

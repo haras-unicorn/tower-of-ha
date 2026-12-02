@@ -286,7 +286,7 @@
 
             programs.rust-motd.settings.service_status.Valkey = "redis-valkey";
 
-            toh.meta.services.valkey = {
+            toh.meta.backends.valkey = {
               endpoint.tcp = {
                 port = valkeyPort;
                 layer7Protocol = "redis";

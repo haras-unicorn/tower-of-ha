@@ -115,7 +115,7 @@
               port
             ];
 
-            toh.meta.services.secrets = {
+            toh.meta.backends.secrets = {
               endpoint.http = {
                 inherit port;
               };
@@ -129,7 +129,7 @@
             # passes while OpenBao is sealed or not initialized yet, since the
             # init has to reach it then and the address above only leads to
             # one that is ready
-            toh.meta.services.secrets-init = {
+            toh.meta.backends.secrets-init = {
               endpoint.http = {
                 inherit port;
               };

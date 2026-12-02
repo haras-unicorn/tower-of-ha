@@ -109,7 +109,7 @@
               sshPort
             ];
 
-            toh.meta.services.forgejo = {
+            toh.meta.backends.forgejo = {
               endpoint.http = {
                 port = httpPort;
               };
@@ -119,7 +119,7 @@
               };
             };
 
-            toh.meta.services.git = {
+            toh.meta.backends.git = {
               endpoint.tcp = {
                 port = sshPort;
                 sslTermination = "passthrough";
