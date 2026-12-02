@@ -185,13 +185,19 @@ From the human's read.
   empty part, which only adds empty lines, and the rendered text of a part is
   named after the attribute of its package, which needs `attr` next to `name`.
   Both go in the fourth pass.
-- `src/nix/overlays/flake-root.nix`: haraspkgs has `flake-root`, and the dev
-  shell already uses that one. The CLI uses this one, so dropping it rebuilds
-  every test.
-- `src/nix/overlays/nushell.nix`: `writeNushellApplication` duplicates the one
-  of haraspkgs. `makeNushellLib` is not used yet, but it is the start of the
-  shared Nushell library, so it stays here for now; it belongs in haraspkgs
-  later, together with a way for a Nushell application to find its libraries.
+- **No overlays of our own.** ToH ships no packages, so it should have no
+  overlays. What is left in `src/nix/overlays/` comes from haraspkgs instead:
+  `flake-root` and `writeNushellApplication` are the same packages there, and
+  `mustacheRenderer` goes into haraspkgs in its next release. Once that release
+  is out, update haraspkgs, take all three from there, and drop
+  `src/nix/overlays/`, the `tohPackages` namespace in `src/nix/namespace.nix`
+  and the `meta-overlays` module that hands it to the machines; the machines
+  then only get the overlay of haraspkgs itself, for `harasPackages`. It goes in
+  the fourth pass, because dropping our `flake-root` rebuilds every test and a
+  new haraspkgs may change its other helpers too. `makeNushellLib` is not used
+  yet, but it is the start of the shared Nushell library of the fourth pass, so
+  it moves with that library, and belongs in haraspkgs later, together with a
+  way for a Nushell application to find its libraries.
 
 ## NixOS 26.11
 
