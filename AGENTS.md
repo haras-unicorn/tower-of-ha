@@ -23,20 +23,17 @@ flake-parts module.
   and other files are its parts and assets (Nushell scripts, for example). The
   design's anatomy of services and programs, and its capabilities and
   implementations, are the shape these folders and `meta` are moving to.
-- `src/nix/modules/`: the CLI and the backups, until they move into
-  `src/nix/programs/cli/`.
 - `src/nix/capabilities/`: one file per capability, with its values in
   `self.lib.capabilities.<name>`.
 - `src/nix/programs/`: one folder per program, something a machine or a person
-  runs that is no process of the cluster, already in the shape of the anatomy.
-  Its `lib.nix` holds its values in `self.lib.programs.<name>`.
+  runs that is no process of the cluster, like the `toh` CLI. Its `lib.nix`
+  holds its values in `self.lib.programs.<name>`.
 - `src/nix/overlays/`: packages and package helpers under `pkgs.tohPackages`.
 - `src/nix/test/`: shared helpers and modules for the NixOS tests. Under
   `contracts/`, one contract test per capability; each implementation plugs
   itself in from its own `test.nix` (see the design's contract shape). Under
   `servers/`, the helper servers that stand in for what is outside the cluster,
   like DNS, NTP or another Matrix server.
-- `src/nix/cli/`: the base of the `toh` CLI.
 - `src/nix/dev/`: the dev shell and the scripts of its commands.
 - `docs/`: the mdbook.
 

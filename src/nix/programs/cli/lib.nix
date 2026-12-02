@@ -1,4 +1,9 @@
-{ selfLib, ... }:
+{
+  self,
+  selfLib,
+  lib,
+  ...
+}:
 
 {
   self.lib.programs.cli = {
@@ -15,5 +20,16 @@
         # in it, and the tests stay as they were only with its empty lines
         parts = [ { } ] ++ parts;
       };
+
+    /**
+      The part of the CLI that every machine and the flake package have, with
+      the scripts in `toh/`.
+    */
+    parts.toh = {
+      textDir = ./toh;
+      textVariables = {
+        TOH_VERSION = lib.trim (builtins.readFile "${self}/VERSION.txt");
+      };
+    };
   };
 }

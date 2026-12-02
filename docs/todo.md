@@ -180,7 +180,12 @@ From the human's read.
   parked), so it stays a file of its own. `build.nix` holds the script of the
   program, in Bash; in Nushell as `script.nu` it changes every test, so it moves
   in the fourth pass.
-- `src/nix/lib/nushell.nix` and `src/nix/modules/cli/lib.nix`: two leftovers of
+- `src/nix/programs/cli/`: the scripts of the CLI are in `toh/` and `nixos/`,
+  one folder per part, because a part reads every `.nu` file of its folder. They
+  become the one `script.nu` of the anatomy in the fourth pass, since joining
+  them changes the text of the CLI. `backup.nix` stays a file of its own until
+  step 10.
+- `src/nix/lib/nushell.nix` and `src/nix/programs/cli/lib.nix`: two leftovers of
   the overlays keep the text of every script as it was. The CLI starts with an
   empty part, which only adds empty lines, and the rendered text of a part is
   named after the attribute of its package, which needs `attr` next to `name`.
@@ -215,9 +220,10 @@ From the human's read.
 
 ## Step 10: CLI
 
-- `src/nix/modules/backup/`: the backup and restore commands are unfinished and
-  have no test; their `NOTE` says to ignore them. They are commands of the CLI,
-  so they fold into it and get written for real in step 10.2.
+- `src/nix/programs/cli/backup.nix`: the backup and restore commands are
+  unfinished and have no test; their `NOTE` says to ignore them. They are
+  commands of the CLI, so they moved into its folder and get written for real in
+  step 10.2.
 
 ## Step 11: ACL
 
