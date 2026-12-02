@@ -1068,7 +1068,12 @@ as it is; the new helpers are added next to it.
 
 **Decided** on 2026-12-01: the modules take the shape of the
 [anatomy](./design.md#anatomy-of-services-and-programs) of the design. Its moves
-go into the pass their cost fits, like every other finding.
+go into the pass their cost fits, like every other finding. Changed on
+2026-12-02: the anatomy and the
+[capabilities](./design.md#capabilities-and-implementations) get a pass of their
+own, the third, and the magic values move there from the second, because they
+become options of the new shape. So the findings are fixed in four passes now,
+and the move to NixOS 26.11 is pass 5.
 
 1. **Review (M).** The human reads all the code and writes down what is weird or
    wrong, under step 9 in the [to-do list](./todo.md); the agent's own read of
@@ -1076,22 +1081,32 @@ go into the pass their cost fits, like every other finding.
    too; the ones meant for later steps stay where they are.
 2. **Changes that keep every test (L).** Everything that leaves the derivation
    of every test as it was: the repeated Nix (apps, users, certificates, unit
-   ordering, `user-group.nix`), magic values as options with the same defaults,
-   a check for port clashes, unused arguments, and the Python of the faults as
-   an asset that renders to the same text. `dev check` runs `deadnix`, and the
-   dev shell gets `ruff` for editing that Python. One chunk per group of
+   ordering, `user-group.nix`), unused arguments, and the Python of the faults
+   as an asset that renders to the same text. `dev check` runs `deadnix`, and
+   the dev shell gets `ruff` for editing that Python. One chunk per group of
    findings. Done when `dev test --compare` against the commit before the step
    finds no test whose derivation changed. Changed on 2026-12-01: this was a
    sweep that builds no test again, but the store is garbage collected every
    night, so such a sweep proves nothing, while comparing derivations does not
    need the store at all.
-3. **Changes that rebuild tests (M).** What changes the derivations of tests but
+3. **Shape (L).** The modules move into the
+   [anatomy](./design.md#anatomy-of-services-and-programs) and get
+   [capabilities](./design.md#capabilities-and-implementations): the services
+   and programs into their folders with a `lib.nix` each, the capabilities out
+   of `meta` into `toh.capability.<capability>`, the packages built from the
+   config as options with `toh.overlays` gone, and the tests turning on
+   capabilities instead of services. Then the magic values as options with the
+   same defaults, at the level the design gives them, and a check for port
+   clashes. Like the second pass, it leaves the derivation of every test as it
+   was, and it is done when `dev test --compare` against the commit before the
+   step says so.
+4. **Changes that rebuild tests (M).** What changes the derivations of tests but
    not what they do: a shared Nushell library that the scripts `use`, found
    through `NU_LIB_DIRS` in the dev shell and `--include-path` in the built
    apps, the retries and errors of the scripts moved into it, the mustache
    values in raw strings, and the small bugs whose fix changes a script, like
    the passwords in `psql -c`. Done when a sweep of tier 2 passes.
-4. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
+5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.
 

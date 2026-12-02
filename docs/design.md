@@ -517,15 +517,19 @@ drift apart (invariant 6).
 modules are still in `src/nix/modules/`.
 
 The NixOS modules of ToH are services and programs, one folder each, in
-`src/nix/services/<name>/` and `src/nix/programs/<name>/`. A folder is laid out
-the same way as every other folder of its kind, so the name of a file says what
-is in it.
+`src/nix/services/<name>/` and `src/nix/programs/<name>/`, and the capabilities
+they implement, one file each in `src/nix/capabilities/` (see
+[capabilities and implementations](#capabilities-and-implementations)). A folder
+is laid out the same way as every other folder of its kind, so the name of a
+file says what is in it.
 
 **A service** runs processes on the machines of the cluster. Every file of its
 folder has one of these names, which mean the same in every service:
 
-- `default.nix`: the service itself. Its `enable` and tunables, its user and
-  group, all of its processes (the workers of Synapse are Synapse, as the
+- `lib.nix`: what `self.lib` knows about the service, like the paths of its
+  secrets and the names of its superusers, and the submodule of its options.
+- `default.nix`: the service itself. Its `toh.services.<name>` option, its user
+  and group, all of its processes (the workers of Synapse are Synapse, as the
   daemons of Ceph are Ceph), its ports, its readiness target, what it declares
   in `toh.meta`, and the capabilities it uses as an app.
 - `init.nix`: what sets the service up on top of its processes: the config files
@@ -564,7 +568,9 @@ For the files of today that means:
 cluster, like the builder of the CA bundle (`pki`) and the CLI (`cli`). The
 backups are commands of the CLI, so `backup` folds into `cli`. Its folder has:
 
-- `default.nix`: its options and its package.
+- `lib.nix`: what `self.lib` knows about the program and the submodule of its
+  options, when it has any.
+- `default.nix`: its `toh.programs.<name>` option and its package.
 - `script.nu`: its script. A program has one; the CLI already joins its commands
   into one script.
 - `test.nix`: its tests.
@@ -579,6 +585,65 @@ config of the machine leads the module system into infinite recursion. So
 `toh.overlays` goes away: a module builds such a package in the config and
 reaches it through the config, and a service adds its part to the CLI through an
 option of the CLI.
+
+### Capabilities and implementations
+
+**Decided** on 2026-12-02. The code follows it in later chunks. The names of the
+options are decided; the names inside `self.lib` are only proposed.
+
+A deployment turns on capabilities and picks who implements them, so an
+implementation can be swapped without touching anything else. Each level sets
+the one below it, as `services.<name>` in NixOS sets `systemd.services.<name>`:
+
+```nix
+# the shared module, the same on every machine
+toh.capability.database.implementation = "patroni";
+
+# the module of a machine that serves the database
+toh.capability.database.enable = true;
+```
+
+- **`toh.capability.<capability>`** holds everything about a capability.
+  `enable` is set per machine and says that the machine serves it; the cluster
+  view finds the machines of a capability through it. `implementation` is the
+  same on every machine and picks who serves it. Next to them are the options
+  that any implementation needs, like the ports that clients connect to, and
+  what is in `toh.meta.<capability>` today: the protocol, host and port, and the
+  apps and instances.
+- **`implementation`** is the name of an implementation, or an `attrTag` with
+  its options, like `implementation.patroni = { connectTimeout = 10; }`. A name
+  is the same as its tag with every option at its default, for deployments that
+  do not tune it.
+- **`toh.services.<name>`** and **`toh.programs.<name>`** hold the options of
+  the implementation itself: `enable` and the same submodule that is its tag. A
+  service looks at its capability first. When the capability is on and picks the
+  service, the service turns itself on and sets its own options from the tag, as
+  defaults, so a value set on the service directly wins. Then it sets NixOS from
+  its own options. So Patroni also runs on its own, through
+  `toh.services.patroni`, and a service that implements no capability, like
+  journald, only has that option. A helper in `self.lib` does the first step, so
+  no service writes it out.
+- **An implementation is whole in its folder.** Its `lib.nix` holds what
+  `self.lib` knows about it (like `lib/patroni.nix` today) and the submodule of
+  its options, and names the capabilities it implements. A capability builds its
+  tags from what the lib names, so it lists no implementation. The contract
+  tests take their tags from the same place, instead of each implementation
+  adding one to `implementationModules`.
+- **A capability module only declares options.** It has no config. What one does
+  today, like the proxy addresses in `meta/proxy.nix`, becomes a helper in
+  `self.lib` that the implementations call.
+- **One file per capability.** `src/nix/capabilities/<capability>.nix` holds its
+  options and its own values in `self.lib`, like `selfLib.database.protocols`
+  from `lib/database.nix`. The rest of `meta`, like the machine, the network,
+  the cluster and the secrets, stays in `src/nix/meta/` for now. How it splits
+  is decided once the capabilities are out of it.
+- **Ports.** A port that clients connect to is an option of the capability. A
+  port that only the implementation uses is an option of the implementation.
+
+Later, one option turns all of it on: `toh.enable`, with `defaultCapabilities`
+and `defaultImplementations`, both on by default, which turn on every capability
+and pick the default implementation of each. That should be enough for most
+deployments.
 
 ### Secrets flow
 
@@ -633,12 +698,15 @@ module into `toh.meta.proxy` on 2026-11-18, so Envoy can serve the same ones.
   picks one implementation and could pass it options. The tags come from an
   internal option, `implementationModules`, an `attrsOf deferredModule` with one
   submodule of options per implementation. The contract does not know any
-  implementation.
+  implementation. Changed on 2026-12-02: the tags come from `self.lib`, as for
+  the [capabilities](#capabilities-and-implementations).
 - **An implementation plugs itself in** with a test module next to its service,
-  in its `test.nix`. That module adds its tag to `implementationModules`, and
-  when a test picks that tag, sets up the servers: its own service and whatever
-  it depends on. For now every implementation submodule is empty, because every
-  option there would need its own tests.
+  in its `test.nix` (in its `contract.nix` since the
+  [anatomy](#anatomy-of-services-and-programs) of 2026-12-01). That module adds
+  its tag to `implementationModules`, and when a test picks that tag, sets up
+  the servers: its own service and whatever it depends on. For now every
+  implementation submodule is empty, because every option there would need its
+  own tests.
 - **A separate client** checks the capability. It runs nothing of the
   implementation and knows only `toh.meta.*`: it registers an app, gets its
   connection details back, connects and uses the capability. It does not wait on

@@ -201,6 +201,14 @@ From the human's read.
   parts, `valkey-primary`) as options, with `toh.overlays` gone. This replaces
   folding `users.nix` and `apps.nix` into `default.nix`, since the anatomy keeps
   them as parts.
+- **Capabilities.** Bring the modules into the shape of
+  [capabilities and implementations](./design.md#capabilities-and-implementations):
+  `toh.capability.<capability>` in `src/nix/capabilities/`, with what
+  `toh.meta.<capability>` holds today, a `lib.nix` per implementation that the
+  capabilities and contracts take their tags from, the helper that sets the
+  options of a service from its capability, and the config of `meta/proxy.nix`
+  as a helper. The values of `self.lib` that belong to one service, like
+  `lib/garage.nix`, move into its `lib.nix`.
 - `src/nix/dev/docs.nix`: the `docs` package, and `dev docs` and
   `dev check-links` that build it, are not needed now, and the book may not stay
   in that form. They go; the pages in `docs/` stay.
