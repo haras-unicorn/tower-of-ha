@@ -1,21 +1,20 @@
-{ selfLib, ... }:
-
 {
   self.nixosModules.services-maddy-users = {
     flake = true;
     value =
       {
         config,
+        pkgs,
         ...
       }:
       {
         config = {
-          toh.overlays.cli-maddy = selfLib.cli.makeOverlay {
-            extraRuntimeInputs = pkgs: [
+          toh.programs.cli.parts.maddy = {
+            runtimeInputs = [
               pkgs.himalaya
             ];
-            extraTextFile = ./users.nu;
-            extraTextVariables = {
+            textFile = ./users.nu;
+            textVariables = {
               TOH_MADDY_USERS = builtins.toJSON config.toh.meta.ldap.users;
             };
           };

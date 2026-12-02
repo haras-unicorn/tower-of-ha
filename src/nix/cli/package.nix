@@ -1,8 +1,10 @@
+{ selfLib, ... }:
+
 {
   perSystem =
     { lib, pkgs, ... }:
     let
-      package = pkgs.tohPackages.cli;
+      package = selfLib.programs.cli.makePackage pkgs [ selfLib.programs.cli.parts.toh ];
 
       cliApp = {
         type = "app";

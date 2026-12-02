@@ -70,6 +70,25 @@
               )
             ) (lib.attrsToList mounts)
           );
+
+        cephfsMountWatch = selfLib.nushell.makeApplication pkgs {
+          name = "cephfs-mount-watch";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.util-linux
+            pkgs.systemd
+            pkgs.procps
+          ];
+          textFile = ./mount-watch.nu;
+          textVariables = {
+            TOH_CEPHFS_MOUNT_WATCH_MOUNTS = builtins.toJSON watchedMounts;
+            TOH_CEPHFS_MOUNT_WATCH_INTERVAL = builtins.toString cfg.mountWatch.interval;
+            TOH_CEPHFS_MOUNT_WATCH_TIMEOUT = builtins.toString cfg.mountWatch.timeout;
+            TOH_CEPHFS_MOUNT_WATCH_STOP_TIMEOUT = builtins.toString cfg.mountWatch.stopTimeout;
+            TOH_CEPHFS_MOUNT_WATCH_FUSE = builtins.toJSON (cfg.mountDriver == "fuse");
+            TOH_CEPHFS_FUSE_EXIT_TIMEOUT = builtins.toString cfg.fuseExitTimeout;
+          };
+        };
       in
       {
         options.toh.services.cephfs = {
@@ -153,37 +172,14 @@
             ]
           );
 
-          toh.overlays = lib.mkIf anyMounts (
-            selfLib.cli.makeOverlays {
-              name = "cephfs-mount-watch";
-              runtimeInputs = (
-                pkgs: [
-                  pkgs.coreutils
-                  pkgs.util-linux
-                  pkgs.systemd
-                  pkgs.procps
-                ]
-              );
-              textFile = ./mount-watch.nu;
-              textVariables = {
-                TOH_CEPHFS_MOUNT_WATCH_MOUNTS = builtins.toJSON watchedMounts;
-                TOH_CEPHFS_MOUNT_WATCH_INTERVAL = builtins.toString cfg.mountWatch.interval;
-                TOH_CEPHFS_MOUNT_WATCH_TIMEOUT = builtins.toString cfg.mountWatch.timeout;
-                TOH_CEPHFS_MOUNT_WATCH_STOP_TIMEOUT = builtins.toString cfg.mountWatch.stopTimeout;
-                TOH_CEPHFS_MOUNT_WATCH_FUSE = builtins.toJSON (cfg.mountDriver == "fuse");
-                TOH_CEPHFS_FUSE_EXIT_TIMEOUT = builtins.toString cfg.fuseExitTimeout;
-              };
-            }
-          );
-
           systemd.services = lib.mkMerge [
             (lib.mkIf anyMounts {
               ceph-mount-watch = {
                 description = "Mount CephFS again where its client is gone";
                 wantedBy = [ "multi-user.target" ];
                 serviceConfig = {
-                  ExecStart = "${pkgs.tohPackages.cephfs-mount-watch}/bin/cephfs-mount-watch";
-                  ExecStop = "${pkgs.tohPackages.cephfs-mount-watch}/bin/cephfs-mount-watch stop";
+                  ExecStart = "${cephfsMountWatch}/bin/cephfs-mount-watch";
+                  ExecStop = "${cephfsMountWatch}/bin/cephfs-mount-watch stop";
                   # NOTE: the stop waits for the mounts and then for every
                   # ceph-fuse in turn, and gets one interval more for the rest
                   TimeoutStopSec =

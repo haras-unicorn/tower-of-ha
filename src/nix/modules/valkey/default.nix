@@ -56,6 +56,33 @@
         # NOTE: an app uses its port, which no other app of the cluster has, as
         # its database, so there is a database for every port
         maxDatabases = 65535;
+
+        valkeyPrimary = selfLib.nushell.makeApplication pkgs {
+          name = "valkey-primary";
+          runtimeInputs = [
+            pkgs.valkey
+            pkgs.coreutils
+          ];
+          textFile = ./primary.nu;
+          textVariables = {
+            TOH_VALKEY_PRIMARY_NAME = bootstrapPrimaryName;
+            TOH_VALKEY_PRIMARY_OWN_IP = config.toh.meta.network.ip;
+            TOH_VALKEY_PRIMARY_BOOTSTRAP_IP = bootstrapPrimaryIp;
+            TOH_VALKEY_PRIMARY_PORT = builtins.toString valkeyPort;
+            TOH_VALKEY_PRIMARY_SENTINEL_PORT = builtins.toString sentinelPort;
+            TOH_VALKEY_PRIMARY_SENTINELS = builtins.toJSON (
+              builtins.map (machine: machine.meta.network.ip) otherMachines
+            );
+            TOH_VALKEY_PRIMARY_USER = selfLib.services.valkey.users.sentinel;
+            TOH_VALKEY_PRIMARY_PASSWORD = sentinel.password;
+            TOH_VALKEY_PRIMARY_CA = sentinel.ca;
+            TOH_VALKEY_PRIMARY_SERVER_CONF = serverConf;
+            TOH_VALKEY_PRIMARY_SENTINEL_CONF = sentinelConf;
+            TOH_VALKEY_PRIMARY_REMEMBERED = rememberedView;
+            TOH_VALKEY_PRIMARY_BOOTSTRAPPED = "/var/lib/redis-valkey/toh-bootstrapped";
+            TOH_VALKEY_PRIMARY_TIMEOUT = builtins.toString cfg.sentinel.askTimeout;
+          };
+        };
       in
       {
         options.toh.services = {
@@ -201,35 +228,6 @@
               sentinelPort
             ];
 
-            toh.overlays = selfLib.cli.makeOverlays {
-              name = "valkey-primary";
-              runtimeInputs = (
-                pkgs: [
-                  pkgs.valkey
-                  pkgs.coreutils
-                ]
-              );
-              textFile = ./primary.nu;
-              textVariables = {
-                TOH_VALKEY_PRIMARY_NAME = bootstrapPrimaryName;
-                TOH_VALKEY_PRIMARY_OWN_IP = config.toh.meta.network.ip;
-                TOH_VALKEY_PRIMARY_BOOTSTRAP_IP = bootstrapPrimaryIp;
-                TOH_VALKEY_PRIMARY_PORT = builtins.toString valkeyPort;
-                TOH_VALKEY_PRIMARY_SENTINEL_PORT = builtins.toString sentinelPort;
-                TOH_VALKEY_PRIMARY_SENTINELS = builtins.toJSON (
-                  builtins.map (machine: machine.meta.network.ip) otherMachines
-                );
-                TOH_VALKEY_PRIMARY_USER = selfLib.services.valkey.users.sentinel;
-                TOH_VALKEY_PRIMARY_PASSWORD = sentinel.password;
-                TOH_VALKEY_PRIMARY_CA = sentinel.ca;
-                TOH_VALKEY_PRIMARY_SERVER_CONF = serverConf;
-                TOH_VALKEY_PRIMARY_SENTINEL_CONF = sentinelConf;
-                TOH_VALKEY_PRIMARY_REMEMBERED = rememberedView;
-                TOH_VALKEY_PRIMARY_BOOTSTRAPPED = "/var/lib/redis-valkey/toh-bootstrapped";
-                TOH_VALKEY_PRIMARY_TIMEOUT = builtins.toString cfg.sentinel.askTimeout;
-              };
-            };
-
             systemd.services.redis-valkey =
               selfLib.systemd.follows [
                 "toh-network-online.target"
@@ -237,7 +235,7 @@
               ]
               // {
                 serviceConfig.ExecStartPre = lib.mkAfter [
-                  "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary server"
+                  "+${valkeyPrimary}/bin/valkey-primary server"
                 ];
               };
 
@@ -253,7 +251,7 @@
                   # back at the bootstrap primary before every start, so the view
                   # the sentinel saved is kept before that
                   (lib.mkBefore [
-                    "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary remember"
+                    "+${valkeyPrimary}/bin/valkey-primary remember"
                   ])
                   # NOTE: sentinels ask each other whether the primary is down, and
                   # the default user of the ACL may only ping, so without a user of
@@ -274,7 +272,7 @@
                         ${lib.getExe pkgs.replace-secret} '@SENTINEL_PASS@' ${lib.escapeShellArg sentinel.password} "$conf"
                       ''
                     )
-                    "+${pkgs.tohPackages.valkey-primary}/bin/valkey-primary sentinel"
+                    "+${valkeyPrimary}/bin/valkey-primary sentinel"
                   ])
                 ];
               };

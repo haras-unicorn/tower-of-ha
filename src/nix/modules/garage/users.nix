@@ -7,6 +7,7 @@
       {
         lib,
         config,
+        pkgs,
         ...
       }:
       let
@@ -45,10 +46,10 @@
         };
 
         config = {
-          toh.overlays.cli-s3-users = selfLib.cli.makeOverlay {
-            extraRuntimeInputs = (final: [ final.s3cmd ]);
-            extraTextFile = ./users.nu;
-            extraTextVariables = {
+          toh.programs.cli.parts.s3-users = {
+            runtimeInputs = [ pkgs.s3cmd ];
+            textFile = ./users.nu;
+            textVariables = {
               TOH_S3_USERS = builtins.toJSON cfg.users;
             };
           };

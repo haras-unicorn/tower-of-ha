@@ -7,6 +7,7 @@
       {
         lib,
         config,
+        pkgs,
         ...
       }:
       let
@@ -26,9 +27,9 @@
         };
 
         config = lib.mkIf cfg.enable {
-          toh.overlays.cli-openssh = selfLib.cli.makeOverlay {
-            extraRuntimeInputs = pkgs: [ pkgs.openssh ];
-            extraTextFile = ./cli.nu;
+          toh.programs.cli.parts.openssh = {
+            runtimeInputs = [ pkgs.openssh ];
+            textFile = ./cli.nu;
           };
 
           services.openssh.enable = true;

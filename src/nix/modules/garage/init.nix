@@ -12,6 +12,18 @@
       }:
       let
         cfg = config.toh.services.garage;
+
+        garageInit = selfLib.nushell.makeApplication pkgs {
+          name = "garage-init";
+          runtimeInputs = [ pkgs.garage ];
+          textFile = ./init.nu;
+          textVariables = {
+            TOH_GARAGE_INIT_KEYS = builtins.toJSON cfg.init.keys;
+            TOH_GARAGE_INIT_BUCKETS = builtins.toJSON cfg.init.buckets;
+            TOH_GARAGE_INIT_LAYOUT_VERSION = "1";
+            TOH_GARAGE_INIT_CAPACITY = "${builtins.toString cfg.capacityInMB}MB";
+          };
+        };
       in
       {
         options.toh.services = {
@@ -63,24 +75,12 @@
         };
 
         config = lib.mkIf cfg.init.enable {
-          toh.overlays = selfLib.cli.makeOverlays {
-            name = "garage-init";
-            runtimeInputs = (pkgs: [ pkgs.garage ]);
-            textFile = ./init.nu;
-            textVariables = {
-              TOH_GARAGE_INIT_KEYS = builtins.toJSON cfg.init.keys;
-              TOH_GARAGE_INIT_BUCKETS = builtins.toJSON cfg.init.buckets;
-              TOH_GARAGE_INIT_LAYOUT_VERSION = "1";
-              TOH_GARAGE_INIT_CAPACITY = "${builtins.toString cfg.capacityInMB}MB";
-            };
-          };
-
           systemd.services.garage-initialization = {
             description = "Garage cluster and bucket initialization";
             wantedBy = [ "garage.service" ];
             bindsTo = [ "garage.service" ];
             after = [ "garage.service" ];
-            path = [ pkgs.tohPackages.garage-init ];
+            path = [ garageInit ];
             script = "garage-init";
             serviceConfig = {
               Type = "oneshot";

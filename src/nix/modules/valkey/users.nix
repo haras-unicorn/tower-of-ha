@@ -7,6 +7,7 @@
       {
         lib,
         config,
+        pkgs,
         ...
       }:
       let
@@ -138,10 +139,10 @@
         };
 
         config = {
-          toh.overlays.cli-valkey-users = selfLib.cli.makeOverlay {
-            extraRuntimeInputs = (final: [ final.valkey ]);
-            extraTextFile = ./users.nu;
-            extraTextVariables = {
+          toh.programs.cli.parts.valkey-users = {
+            runtimeInputs = [ pkgs.valkey ];
+            textFile = ./users.nu;
+            textVariables = {
               TOH_VALKEY_USERS = builtins.toJSON cfg.users;
             };
           };

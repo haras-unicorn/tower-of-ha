@@ -52,6 +52,27 @@
             }
           }
         '';
+
+        corednsRelays = selfLib.nushell.makeApplication pkgs {
+          name = "coredns-relays";
+          runtimeInputs = [
+            pkgs.curl
+            pkgs.coreutils
+            pkgs.systemd
+          ];
+          textFile = ./relays.nu;
+          textVariables = {
+            TOH_COREDNS_RELAYS_ALL = builtins.toJSON config.toh.meta.relays;
+            TOH_COREDNS_RELAYS_OWN_IP = config.toh.meta.network.ip;
+            TOH_COREDNS_RELAYS_ZONES = builtins.toJSON relayZones;
+            TOH_COREDNS_RELAYS_DIRECTORY = relaysDirectory;
+            TOH_COREDNS_RELAYS_HEALTH_PORT = builtins.toString config.toh.meta.proxy.health.port;
+            TOH_COREDNS_RELAYS_HEALTH_PATH = config.toh.meta.proxy.health.path;
+            TOH_COREDNS_RELAYS_INTERVAL = builtins.toString cfg.relays.interval;
+            TOH_COREDNS_RELAYS_TIMEOUT = builtins.toString cfg.relays.timeout;
+            TOH_COREDNS_RELAYS_TTL = builtins.toString cfg.relays.ttl;
+          };
+        };
       in
       {
         options.toh.services = {
@@ -113,29 +134,6 @@
             networking.firewall.allowedUDPPorts = [ 53 ];
             networking.firewall.allowedTCPPorts = [ 53 ];
 
-            toh.overlays = selfLib.cli.makeOverlays {
-              name = "coredns-relays";
-              runtimeInputs = (
-                pkgs: [
-                  pkgs.curl
-                  pkgs.coreutils
-                  pkgs.systemd
-                ]
-              );
-              textFile = ./relays.nu;
-              textVariables = {
-                TOH_COREDNS_RELAYS_ALL = builtins.toJSON config.toh.meta.relays;
-                TOH_COREDNS_RELAYS_OWN_IP = config.toh.meta.network.ip;
-                TOH_COREDNS_RELAYS_ZONES = builtins.toJSON relayZones;
-                TOH_COREDNS_RELAYS_DIRECTORY = relaysDirectory;
-                TOH_COREDNS_RELAYS_HEALTH_PORT = builtins.toString config.toh.meta.proxy.health.port;
-                TOH_COREDNS_RELAYS_HEALTH_PATH = config.toh.meta.proxy.health.path;
-                TOH_COREDNS_RELAYS_INTERVAL = builtins.toString cfg.relays.interval;
-                TOH_COREDNS_RELAYS_TIMEOUT = builtins.toString cfg.relays.timeout;
-                TOH_COREDNS_RELAYS_TTL = builtins.toString cfg.relays.ttl;
-              };
-            };
-
             systemd.services.coredns-relays = {
               description = "Zones of the relays that are up, for CoreDNS";
               wantedBy = [ "coredns.service" ];
@@ -145,7 +143,7 @@
               serviceConfig = {
                 Type = "notify";
                 NotifyAccess = "all";
-                ExecStart = "${pkgs.tohPackages.coredns-relays}/bin/coredns-relays";
+                ExecStart = "${corednsRelays}/bin/coredns-relays";
                 Restart = "always";
                 # NOTE: a user of its own and not a dynamic one, because systemd
                 # hides the kept runtime directory of a dynamic user from other

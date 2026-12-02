@@ -1,11 +1,10 @@
-{ selfLib, ... }:
-
 {
   self.nixosModules.programs-cli-cli = {
     flake = true;
     value =
       {
         config,
+        pkgs,
         ...
       }:
       let
@@ -36,16 +35,15 @@
         ) config.toh.meta.cluster.machines;
       in
       {
-        toh.overlays.cli-nixos = selfLib.cli.makeOverlay {
-          deps = [ "flake-root" ];
-          extraRuntimeInputs = pkgs: [
+        toh.programs.cli.parts.nixos = {
+          runtimeInputs = [
             pkgs.gum
             pkgs.openbao
             pkgs.tohPackages.flake-root
             pkgs.openssh
           ];
-          extraTextDir = ./.;
-          extraTextVariables = builtins.mapAttrs (_: builtins.toJSON) {
+          textDir = ./.;
+          textVariables = builtins.mapAttrs (_: builtins.toJSON) {
             TOH_SOURCE = config.toh.meta.source;
             TOH_CLUSTER = cluster;
             TOH_SECRETS = config.toh.meta.secrets;

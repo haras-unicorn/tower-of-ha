@@ -20,6 +20,20 @@
 
         hours = 2;
         refreshHours = hours / 2;
+
+        openbaoToken = selfLib.nushell.makeApplication pkgs {
+          name = "openbao-token";
+          runtimeInputs = [ pkgs.openbao ];
+          textFile = ./token.nu;
+          textVariables = {
+            TOH_OPENBAO_TOKEN_PATH = config.toh.meta.secrets.files.token;
+            TOH_OPENBAO_RESPONSE_PATH = config.toh.meta.secrets.files.response;
+            TOH_OPENBAO_MACHINE_USERNAME = config.toh.meta.machine.name;
+            TOH_OPENBAO_MACHINE_PASSWORD_PATH =
+              config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
+            TOH_OPENBAO_ADDRESS = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
+          };
+        };
       in
       {
         options.toh.services = {
@@ -36,20 +50,6 @@
         };
 
         config = lib.mkIf cfg.token.enable {
-          toh.overlays = selfLib.cli.makeOverlays {
-            name = "openbao-token";
-            runtimeInputs = pkgs: [ pkgs.openbao ];
-            textFile = ./token.nu;
-            textVariables = {
-              TOH_OPENBAO_TOKEN_PATH = config.toh.meta.secrets.files.token;
-              TOH_OPENBAO_RESPONSE_PATH = config.toh.meta.secrets.files.response;
-              TOH_OPENBAO_MACHINE_USERNAME = config.toh.meta.machine.name;
-              TOH_OPENBAO_MACHINE_PASSWORD_PATH =
-                config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
-              TOH_OPENBAO_ADDRESS = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
-            };
-          };
-
           systemd.services.openbao-fetch-token = {
             description = "Fetch a two hour token from OpenBao";
             wantedBy = [
@@ -62,7 +62,7 @@
               "toh-time-synchronized.target"
               "toh-name-service-online.target"
             ];
-            path = [ pkgs.tohPackages.openbao-token ];
+            path = [ openbaoToken ];
             script = "openbao-token ${builtins.toString hours}";
             serviceConfig = {
               Type = "oneshot";

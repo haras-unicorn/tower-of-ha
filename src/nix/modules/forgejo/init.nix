@@ -27,6 +27,38 @@
         runnerMachines = builtins.filter (
           machine: machine.config.toh.services.forgejo.runner.enable
         ) config.toh.meta.cluster.machineList;
+
+        forgejoAuth = selfLib.nushell.makeApplication pkgs {
+          name = "forgejo-auth";
+          runtimeInputs = [
+            forgejoCfg.package
+          ];
+          textFile = ./auth.nu;
+          textVariables = {
+            TOH_FORGEJO_CONFIG = configFile;
+            TOH_FORGEJO_OAUTH_BASE_URL = oidcConfig.baseUrl;
+            TOH_FORGEJO_OAUTH_CLIENT_SECRET = oidcClient.clientSecret;
+          };
+        };
+
+        forgejoActions = selfLib.nushell.makeApplication pkgs {
+          name = "forgejo-actions";
+          runtimeInputs = [
+            forgejoCfg.package
+            pkgs.usql
+          ];
+          textFile = ./actions.nu;
+          textVariables = {
+            TOH_FORGEJO_CONFIG = configFile;
+            TOH_FORGEJO_DB_INSTANCE = builtins.toJSON dbInstance;
+            TOH_FORGEJO_RUNNERS = builtins.toJSON (
+              builtins.map (machine: {
+                name = machine.name;
+                secret = config.toh.meta.sops.secrets."forgejo-runner-machine-${machine.name}-secret".path;
+              }) runnerMachines
+            );
+          };
+        };
       in
       {
         options.toh.services = {
@@ -40,39 +72,6 @@
         };
 
         config = lib.mkIf cfg.init.enable {
-          toh.overlays = lib.mkMerge [
-            (selfLib.cli.makeOverlays {
-              name = "forgejo-auth";
-              runtimeInputs = _: [
-                forgejoCfg.package
-              ];
-              textFile = ./auth.nu;
-              textVariables = {
-                TOH_FORGEJO_CONFIG = configFile;
-                TOH_FORGEJO_OAUTH_BASE_URL = oidcConfig.baseUrl;
-                TOH_FORGEJO_OAUTH_CLIENT_SECRET = oidcClient.clientSecret;
-              };
-            })
-            (selfLib.cli.makeOverlays {
-              name = "forgejo-actions";
-              runtimeInputs = _: [
-                forgejoCfg.package
-                pkgs.usql
-              ];
-              textFile = ./actions.nu;
-              textVariables = {
-                TOH_FORGEJO_CONFIG = configFile;
-                TOH_FORGEJO_DB_INSTANCE = builtins.toJSON dbInstance;
-                TOH_FORGEJO_RUNNERS = builtins.toJSON (
-                  builtins.map (machine: {
-                    name = machine.name;
-                    secret = config.toh.meta.sops.secrets."forgejo-runner-machine-${machine.name}-secret".path;
-                  }) runnerMachines
-                );
-              };
-            })
-          ];
-
           # NOTE: Forgejo reads its login sources only when it starts, so one
           # that started before the source existed answers its callback with
           # "no provider"; the source goes in through the database before
@@ -84,7 +83,7 @@
           };
 
           systemd.services.forgejo-auth = {
-            path = [ pkgs.tohPackages.forgejo-auth ];
+            path = [ forgejoAuth ];
             script = "forgejo-auth";
             serviceConfig = {
               Type = "oneshot";
@@ -97,7 +96,7 @@
           };
 
           systemd.services.forgejo-actions = selfLib.systemd.dependsOn [ "forgejo.service" ] // {
-            path = [ pkgs.tohPackages.forgejo-actions ];
+            path = [ forgejoActions ];
             script = "forgejo-actions";
             serviceConfig = {
               Type = "oneshot";

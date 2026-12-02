@@ -1,5 +1,3 @@
-{ selfLib, ... }:
-
 {
   self.nixosModules.services-lldap-admin = {
     flake = true;
@@ -7,6 +5,7 @@
       {
         lib,
         config,
+        pkgs,
         ...
       }:
       let
@@ -19,13 +18,13 @@
       {
         imports = [
           {
-            toh.overlays.cli-lldap-admin = selfLib.cli.makeOverlay {
-              extraRuntimeInputs = final: [
-                final.openldap
-                final.lldap
-                final.curl
+            toh.programs.cli.parts.lldap-admin = {
+              runtimeInputs = [
+                pkgs.openldap
+                pkgs.lldap
+                pkgs.curl
               ];
-              extraTextFile = ./admin.nu;
+              textFile = ./admin.nu;
             };
           }
         ];

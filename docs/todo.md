@@ -161,10 +161,8 @@ From the human's read.
 - **Anatomy.** Bring the modules into the shape of the
   [anatomy](./design.md#anatomy-of-services-and-programs): `src/nix/services/`
   and `src/nix/programs/`, the files and scripts renamed and folded as listed
-  there, and the packages built from the config of a machine (the CLI and its
-  parts, `valkey-primary`) as options, with `toh.overlays` gone. This replaces
-  folding `users.nix` and `apps.nix` into `default.nix`, since the anatomy keeps
-  them as parts.
+  there. This replaces folding `users.nix` and `apps.nix` into `default.nix`,
+  since the anatomy keeps them as parts.
 - **Capabilities.** Bring the modules into the shape of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
   `toh.capabilities.<capability>` in `src/nix/capabilities/`, with what

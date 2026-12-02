@@ -60,6 +60,38 @@
             capabilities = ["create", "read", "update", "delete", "list", "sudo"]
           }
         '';
+
+        openbaoInit = selfLib.nushell.makeApplication pkgs {
+          name = "openbao-init";
+          runtimeInputs = [
+            pkgs.openbao
+            pkgs.sops
+          ];
+          textFile = ./init.nu;
+          textVariables = {
+            TOH_OPENBAO_KEYS_MOUNT = mountKey;
+            TOH_OPENBAO_MACHINES_KEY = machinesKey;
+            TOH_OPENBAO_ROOT_KEY = rootKey;
+            TOH_OPENBAO_AGE_KEY_PATH = config.toh.meta.sops.secrets.${config.toh.meta.secrets.keys.age}.path;
+            TOH_OPENBAO_ROOT_FAIL_PATH = config.toh.meta.secrets.files.root;
+            TOH_OPENBAO_SOPS_FILE = config.toh.meta.secrets.files.sops;
+            TOH_OPENBAO_MACHINE_ACL_TEMPLATE_FILE = builtins.toString machineAclTemplate;
+            TOH_OPENBAO_ADMIN_ACL_FILE = builtins.toString adminAcl;
+            TOH_OPENBAO_ADDRESS =
+              selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets-init.endpoint
+                { };
+            TOH_OPENBAO_MACHINE_NAME = config.toh.meta.machine.name;
+            TOH_OPENBAO_MACHINE_PASSWORDS = builtins.toJSON (
+              builtins.listToAttrs (
+                builtins.map (machine: {
+                  name = machine.name;
+                  value = builtins.toString config.toh.meta.sops.secrets."openbao-machine-${machine.name}-pass".path;
+                }) config.toh.meta.cluster.machineList
+              )
+            );
+            TOH_OPENBAO_ADMIN_PASSWORD = config.toh.meta.sops.secrets."openbao-admin-pass".path;
+          };
+        };
       in
       {
         options.toh.services = {
@@ -73,38 +105,6 @@
         };
 
         config = lib.mkIf cfg.init.enable {
-          toh.overlays = selfLib.cli.makeOverlays {
-            name = "openbao-init";
-            runtimeInputs = pkgs: [
-              pkgs.openbao
-              pkgs.sops
-            ];
-            textFile = ./init.nu;
-            textVariables = {
-              TOH_OPENBAO_KEYS_MOUNT = mountKey;
-              TOH_OPENBAO_MACHINES_KEY = machinesKey;
-              TOH_OPENBAO_ROOT_KEY = rootKey;
-              TOH_OPENBAO_AGE_KEY_PATH = config.toh.meta.sops.secrets.${config.toh.meta.secrets.keys.age}.path;
-              TOH_OPENBAO_ROOT_FAIL_PATH = config.toh.meta.secrets.files.root;
-              TOH_OPENBAO_SOPS_FILE = config.toh.meta.secrets.files.sops;
-              TOH_OPENBAO_MACHINE_ACL_TEMPLATE_FILE = builtins.toString machineAclTemplate;
-              TOH_OPENBAO_ADMIN_ACL_FILE = builtins.toString adminAcl;
-              TOH_OPENBAO_ADDRESS =
-                selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets-init.endpoint
-                  { };
-              TOH_OPENBAO_MACHINE_NAME = config.toh.meta.machine.name;
-              TOH_OPENBAO_MACHINE_PASSWORDS = builtins.toJSON (
-                builtins.listToAttrs (
-                  builtins.map (machine: {
-                    name = machine.name;
-                    value = builtins.toString config.toh.meta.sops.secrets."openbao-machine-${machine.name}-pass".path;
-                  }) config.toh.meta.cluster.machineList
-                )
-              );
-              TOH_OPENBAO_ADMIN_PASSWORD = config.toh.meta.sops.secrets."openbao-admin-pass".path;
-            };
-          };
-
           systemd.services.openbao-initialization = {
             description = "ToH OpenBao initialization";
             wantedBy = [ "multi-user.target" ];
@@ -116,7 +116,7 @@
               "toh-secrets-initialized.target"
               "openbao.service"
             ];
-            path = [ pkgs.tohPackages.openbao-init ];
+            path = [ openbaoInit ];
             script = "openbao-init";
             serviceConfig = {
               Type = "oneshot";

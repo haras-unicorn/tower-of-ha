@@ -475,7 +475,7 @@ below follows them.
     composed with the graph helpers of haraspkgs. Changed on 2026-12-01:
     `toh.overlays` goes away, and what modules build from the config of a
     machine comes from NixOS options, see the
-    [anatomy](#anatomy-of-services-and-programs).
+    [anatomy](#anatomy-of-services-and-programs). **Done** on 2026-12-02.
 - The NixOS modules become `self.nixosModules` with `flake = true`, so a
   deployment can import them. `nixosModules.default` imports all of them.
 - Tests become `self.nixosTests` (containers). Unit tests become
@@ -579,12 +579,12 @@ backups are commands of the CLI, so `backup` folds into `cli`. Its folder has:
 general package, because a user can change every package through the config of
 `pkgs`. What modules build from the config of a machine is no general package,
 only scripts that make ToH work, like the CLI, the users commands that services
-add to it, or `valkey-primary`. Today they come through the NixOS option
-`toh.overlays`, which is hard to manage, and an overlay that depends on the
+add to it, or `valkey-primary`. They came through the NixOS option
+`toh.overlays`, which was hard to manage, and an overlay that depends on the
 config of the machine leads the module system into infinite recursion. So
-`toh.overlays` goes away: a module builds such a package in the config and
-reaches it through the config, and a service adds its part to the CLI through an
-option of the CLI.
+`toh.overlays` went away on 2026-12-02: a module builds such a package where it
+uses it, with `self.lib.nushell.makeApplication`, and a service adds its part to
+the CLI through `toh.programs.cli.parts`.
 
 ### Capabilities and implementations
 

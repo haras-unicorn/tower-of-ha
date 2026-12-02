@@ -56,6 +56,24 @@
             token = "{{{TOH_FORGEJO_RUNNER_SECRET}}}";
           };
         };
+
+        forgejoRunner = selfLib.nushell.makeApplication pkgs {
+          name = "forgejo-runner";
+          runtimeInputs = [
+            pkgs.usql
+            pkgs.tohPackages.mustacheRenderer
+          ];
+          textFile = ./runner.nu;
+          textVariables = {
+            TOH_FORGEJO_RUNNER_CONFIG_TEMPLATE = configTemplate;
+            TOH_FORGEJO_RUNNER_CONFIG_PATH = configFile;
+            TOH_FORGEJO_RUNNER_SECRET = secretPath;
+            TOH_FORGEJO_RUNNER_MACHINE_NAME = machineName;
+            TOH_FORGEJO_RUNNER_USER = owner;
+            TOH_FORGEJO_RUNNER_GROUP = group;
+            TOH_FORGEJO_RUNNER_DB_INSTANCE = builtins.toJSON dbInstance;
+          };
+        };
       in
       {
         options.toh.services.forgejo = {
@@ -83,30 +101,12 @@
         };
 
         config = lib.mkIf cfg.enable {
-          toh.overlays = selfLib.cli.makeOverlays {
-            name = "forgejo-runner";
-            runtimeInputs = pkgs: [
-              pkgs.usql
-              pkgs.tohPackages.mustacheRenderer
-            ];
-            textFile = ./runner.nu;
-            textVariables = {
-              TOH_FORGEJO_RUNNER_CONFIG_TEMPLATE = configTemplate;
-              TOH_FORGEJO_RUNNER_CONFIG_PATH = configFile;
-              TOH_FORGEJO_RUNNER_SECRET = secretPath;
-              TOH_FORGEJO_RUNNER_MACHINE_NAME = machineName;
-              TOH_FORGEJO_RUNNER_USER = owner;
-              TOH_FORGEJO_RUNNER_GROUP = group;
-              TOH_FORGEJO_RUNNER_DB_INSTANCE = builtins.toJSON dbInstance;
-            };
-          };
-
           systemd.tmpfiles.rules = [
             "d /run/forgejo-runner-config 0750 ${owner} ${group} -"
           ];
 
           systemd.services.forgejo-runner-config = {
-            path = [ pkgs.tohPackages.forgejo-runner ];
+            path = [ forgejoRunner ];
             script = "forgejo-runner";
             serviceConfig = {
               Type = "oneshot";

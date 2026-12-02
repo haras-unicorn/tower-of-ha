@@ -7,6 +7,7 @@
       {
         lib,
         config,
+        pkgs,
         ...
       }:
       let
@@ -109,12 +110,12 @@
         };
 
         config = {
-          toh.overlays.cli-patroni-user = selfLib.cli.makeOverlay {
-            extraRuntimeInputs = pkgs: [
+          toh.programs.cli.parts.patroni-user = {
+            runtimeInputs = [
               pkgs.postgresql
             ];
-            extraTextFile = ./users.nu;
-            extraTextVariables = {
+            textFile = ./users.nu;
+            textVariables = {
               TOH_PATRONI_USERS = builtins.toJSON config.toh.services.patroni.users;
               TOH_PATRONI_SUPERUSERS = builtins.toJSON (builtins.attrValues selfLib.services.patroni.superusers);
             };
