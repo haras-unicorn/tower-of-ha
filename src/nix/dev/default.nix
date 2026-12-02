@@ -138,6 +138,7 @@
           pkgs.markdownlint-cli
           pkgs.marksman
           pkgs.treefmt
+          pkgs.ast-grep
         ];
       in
       {
