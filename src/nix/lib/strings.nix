@@ -10,8 +10,10 @@
         )
       );
 
-    # NOTE: only for ASCII text, because nix has no way to get at the bytes
-    # of other characters
+    /**
+      The text as lowercase hex, two digits per character. Only for ASCII
+      text, because Nix has no way to get at the bytes of other characters.
+    */
     toHex =
       string:
       lib.concatMapStrings (

@@ -17,10 +17,12 @@ in
   self.lib.test.contract = {
     inherit app clientModule;
 
-    # NOTE: python that makes the faults of the test once on every server of
-    # the contract, see fault_each in src/nix/test/faults.nix; write and
-    # holds are python lambdas from a value to a command of the client, and
-    # reader names the machine that runs holds instead of the client
+    /**
+      The Python that makes the faults of the test once on every server of
+      the contract, see fault_each in src/nix/test/faults.nix. write and holds
+      are Python lambdas from a value to a command of the client, and reader
+      names the machine that runs holds instead of the client.
+    */
     failover =
       {
         cfg,

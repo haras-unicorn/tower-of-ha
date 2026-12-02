@@ -54,7 +54,9 @@
           };
         }
         (lib.mkIf cfg.enable (
-          # NOTE: check virtualisation.vlans from man configuration.nix
+          # NOTE: the test framework gives the machine with node number n the
+          # address 192.168.<vlan>.<n> on each of its virtualisation.vlans, so
+          # the subnet and addresses here have to be the same ones
           let
             vlan = 1;
             vlanString = builtins.toString vlan;

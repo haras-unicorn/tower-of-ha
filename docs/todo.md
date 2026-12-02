@@ -23,6 +23,9 @@ Found while fixing the tests, not `TODO` comments.
 - `src/nix/modules/forgejo/apps.nu` and `auth.nu`: the Forgejo CLI takes
   passwords and the OAuth client secret only as arguments, so they show up in
   the process list of the Forgejo machine while the init runs.
+- `src/nix/test/secrets.nix`: cryl only reads the VM nodes of a test, through
+  their `.config`, so it gets every machine with a `.config` that points back at
+  it. Once cryl supports containers, drop that shim. That is a cryl issue first.
 
 ## Step 7: Behavior and invariant tests
 

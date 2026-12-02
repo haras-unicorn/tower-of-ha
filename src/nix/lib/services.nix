@@ -32,13 +32,18 @@ in
       "passthrough"
     ];
 
-    # NOTE: only HTTP and HTTPS endpoints can have a route, the endpoints of
-    # every other protocol have no such attribute
+    /**
+      The route of a service, or null. Only HTTP and HTTPS endpoints can have
+      a route; the endpoints of every other protocol have no such attribute.
+    */
     routeOf = service: (selfLib.services.endpoint.toAttrs service.endpoint).route or null;
 
-    # NOTE: the order a proxy has to try the routes in, so that every proxy
-    # implementation sorts the same way; priority comes first and the name
-    # only breaks a tie, so the result does not depend on the machines
+    /**
+      The routes of all services, in the order a proxy has to try them, so
+      that every proxy implementation sorts the same way. Priority comes first
+      and the name only breaks a tie, so the result does not depend on the
+      machines.
+    */
     routes =
       serviceNamesToMachineServices:
       lib.sort (a: b: a.priority < b.priority || (a.priority == b.priority && a.name < b.name)) (
