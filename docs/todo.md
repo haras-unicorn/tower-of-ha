@@ -167,12 +167,13 @@ From the human's read.
   them as parts.
 - **Capabilities.** Bring the modules into the shape of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
-  `toh.capability.<capability>` in `src/nix/capabilities/`, with what
-  `toh.meta.<capability>` holds today, a `lib.nix` per implementation that the
-  capabilities and contracts take their tags from, the helper that sets the
-  options of a service from its capability, and the config of `meta/proxy.nix`
-  as a helper. The values of `self.lib` that belong to one service, like
-  `lib/garage.nix`, move into its `lib.nix`.
+  `toh.capabilities.<capability>` in `src/nix/capabilities/`, with what
+  `toh.meta.<capability>` holds today, a `lib.nix` per implementation that
+  registers it in `self.lib.implementations`, where the capabilities and
+  contracts take their tags from, the helper that sets the options of a service
+  from its capability, and the config of `meta/proxy.nix` as a helper. The
+  values of `self.lib` that belong to one service, like `lib/garage.nix`, move
+  into its `lib.nix`, under `self.lib.services`.
 - `src/nix/overlays/flake-root.nix`: haraspkgs has `flake-root`, and the dev
   shell already uses that one. The CLI uses this one, so dropping it rebuilds
   every test.

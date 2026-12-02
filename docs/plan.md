@@ -1105,7 +1105,7 @@ and the move to NixOS 26.11 is pass 5.
    [anatomy](./design.md#anatomy-of-services-and-programs) and get
    [capabilities](./design.md#capabilities-and-implementations): the services
    and programs into their folders with a `lib.nix` each, the capabilities out
-   of `meta` into `toh.capability.<capability>`, the packages built from the
+   of `meta` into `toh.capabilities.<capability>`, the packages built from the
    config as options with `toh.overlays` gone, and the tests turning on
    capabilities instead of services. Then the magic values as options with the
    same defaults, at the level the design gives them, and a check for port

@@ -588,8 +588,10 @@ option of the CLI.
 
 ### Capabilities and implementations
 
-**Decided** on 2026-12-02. The code follows it in later chunks. The names of the
-options are decided; the names inside `self.lib` are only proposed.
+**Decided** on 2026-12-02. The code follows it in later chunks. Changed the same
+day: the options are `toh.capabilities`, plural like `toh.services` and
+`toh.programs`, and the names inside `self.lib` are decided too, with
+`self.lib.implementations` added.
 
 A deployment turns on capabilities and picks who implements them, so an
 implementation can be swapped without touching anything else. Each level sets
@@ -597,13 +599,13 @@ the one below it, as `services.<name>` in NixOS sets `systemd.services.<name>`:
 
 ```nix
 # the shared module, the same on every machine
-toh.capability.database.implementation = "patroni";
+toh.capabilities.database.implementation = "patroni";
 
 # the module of a machine that serves the database
-toh.capability.database.enable = true;
+toh.capabilities.database.enable = true;
 ```
 
-- **`toh.capability.<capability>`** holds everything about a capability.
+- **`toh.capabilities.<capability>`** holds everything about a capability.
   `enable` is set per machine and says that the machine serves it; the cluster
   view finds the machines of a capability through it. `implementation` is the
   same on every machine and picks who serves it. Next to them are the options
@@ -624,19 +626,31 @@ toh.capability.database.enable = true;
   journald, only has that option. A helper in `self.lib` does the first step, so
   no service writes it out.
 - **An implementation is whole in its folder.** Its `lib.nix` holds what
-  `self.lib` knows about it (like `lib/patroni.nix` today) and the submodule of
-  its options, and names the capabilities it implements. A capability builds its
-  tags from what the lib names, so it lists no implementation. The contract
-  tests take their tags from the same place, instead of each implementation
-  adding one to `implementationModules`.
+  `self.lib` knows about it and registers it as an implementation. A capability
+  builds its tags from the implementations that name it, so it lists no
+  implementation. The contract tests take their tags from the same place,
+  instead of each implementation adding one to `implementationModules`.
+- **`self.lib` mirrors the options.** `self.lib.services.<name>`,
+  `self.lib.programs.<name>` and `self.lib.capabilities.<capability>` hold the
+  values and helpers of one service, program or capability, like
+  `lib/patroni.nix` today. `self.lib.implementations.<name>` holds what makes
+  one an implementation: the capabilities it implements and the submodule of its
+  options. A capability goes over `self.lib.implementations` and nothing else,
+  so nothing is found by a naming convention. The helpers that belong to none of
+  them, like `self.lib.systemd` or `self.lib.users`, stay at the top. The
+  helpers for endpoints that are in `self.lib.services` today move to
+  `self.lib.endpoints` to make room. For the same reason `toh.meta.services`
+  becomes `toh.meta.backends`, the name proxies use for what they forward to,
+  next to `toh.meta.proxies`, where clients reach it.
 - **A capability module only declares options.** It has no config. What one does
   today, like the proxy addresses in `meta/proxy.nix`, becomes a helper in
   `self.lib` that the implementations call.
 - **One file per capability.** `src/nix/capabilities/<capability>.nix` holds its
-  options and its own values in `self.lib`, like `selfLib.database.protocols`
-  from `lib/database.nix`. The rest of `meta`, like the machine, the network,
-  the cluster and the secrets, stays in `src/nix/meta/` for now. How it splits
-  is decided once the capabilities are out of it.
+  options and its own values in `self.lib.capabilities.<capability>`, like
+  `selfLib.database.protocols` from `lib/database.nix`. The rest of `meta`, like
+  the machine, the network, the cluster and the secrets, stays in
+  `src/nix/meta/` for now. How it splits is decided once the capabilities are
+  out of it.
 - **Ports.** A port that clients connect to is an option of the capability. A
   port that only the implementation uses is an option of the implementation.
 
