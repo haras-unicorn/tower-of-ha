@@ -89,33 +89,10 @@ the tree only with searches.
 
 ### Repeated code
 
-- **The apps glue.** The `apps.nix` of Authelia, Forgejo, Garage, LLDAP,
-  Patroni, Samba, Synapse and Valkey each define the same `appAttrsToList`,
-  `clusterApps`, `machineApps`, `mergeByClusterApps` and `mergeByMachineApps`.
-  One helper in `self.lib` that takes the capability and the service.
-- **The users glue.** `patroni/users.nix`, `valkey/users.nix` and
-  `garage/users.nix` repeat where the secrets of a user go (the `certs` path
-  with `~`), the options of a user (`user`, `group`, `installSecrets`,
-  `generateSecrets`, and paths with their `defaultText`), the sops secrets of
-  the CA, certificate, key, URL and password, and the cryl copy, leaf and URL.
-  `valkey/apps.nix` also hands every ACL field through twice, once per flag. One
-  shared submodule and a few helpers.
-- **Certificates.** The cryl `tls-leaf` block is written out 13 times, always
-  with `organization = "ToH"`, `localhost` and `127.0.0.1`, and the same names
-  for the config, request and CA. The sops secrets of the CA, the public and the
-  private part repeat the same way. A helper for each.
-- **Unit ordering.** `requires`, `after` and `wantedBy` with the same list of
-  targets, in 14 files. `src/nix/test/targets.nix` is 240 lines of one pattern
-  that a list of target names could make.
-- **`user-group.nix`.** Nine files of 28 lines that differ only in the names.
 - **Retries in Nushell.** About 30 copies of the same loop
   (`for attempt in 1..$max_attempts`, `complete`, print, sleep) in 8 scripts,
   and the same `make error` and `handle error` pair, with a `try` around every
   step. One shared Nushell module with a `retry` command.
-- `src/nix/modules/valkey/default.nix`: the users `master`, `sentinel` and
-  `valkey` are three copies of one block.
-- `src/nix/modules/envoy/default.nix`: the stats listener repeats the HTTP
-  connection manager and router of the main listener.
 - `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
   `fault_freeze` each build the same line of a pid and its `/proc` fields.
 
@@ -133,12 +110,13 @@ the tree only with searches.
   `self.lib.test` and use them from there.
 - **Init scripts.** Attempts, delays and timeouts are flag defaults of the
   Nushell scripts, not options.
-- `src/nix/modules/valkey/default.nix`: `maxDatabases = 65535` with a `NOTE` in
-  the first person that does not say why, and the path of
-  `TOH_VALKEY_PRIMARY_BOOTSTRAPPED` written inline.
-- `src/nix/modules/envoy/default.nix`: `envoy-bin` with the `NOTE` "for now
-  because the envoy package is acting weird". Find out what, then say it or go
-  back to `envoy`.
+- `src/nix/modules/valkey/default.nix`: the path of
+  `TOH_VALKEY_PRIMARY_BOOTSTRAPPED` is written inline.
+- `src/nix/modules/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
+  the directory names the members of a group by their DN, which LLDAP does. That
+  is a hidden dependency on the implementation of the directory. The capability
+  could say which schema its implementation serves, and SSSD read it from there;
+  it may not be fixable if every implementation needs its own SSSD settings.
 
 ### Small bugs
 
@@ -160,22 +138,6 @@ the tree only with searches.
 
 ### Style
 
-- **Unused arguments.** About 15 modules take `pkgs`, `config` or `lib` and
-  never use them, for example `garage/users.nix`, `valkey/apps.nix`,
-  `meta/database.nix` and `meta/s3.nix`. `nil` does not report them; `deadnix`
-  does, so `dev check` could run it.
-- **Flake modules.** About 97 files set `self.nixosModules.<name>.flake` and
-  `self.nixosModules.<name>.value` as two lines, which is hard on the eyes; one
-  `self.nixosModules.<name> = { flake = true; value = ...; }` reads better, as
-  the human did in `src/nix/meta/domains.nix`. The same goes for the overlays
-  and the test modules that are written the same way.
-- **`TODO` comments.** The 16 `TODO` comments in the code all have an entry in
-  this list already, so the comments go and the entries lose their line numbers;
-  the introduction of this page then says that the list, and not the code, holds
-  them.
-- **`NOTE` comments.** About 310 of them. The coding style wants one next to
-  every deviation, so those stay; a `NOTE` that is really something to do moves
-  here, and one that only says what the code does goes.
 - **`NOTE` comments in scripts.** The comments of the Nushell scripts and of the
   Python in test strings are part of what the tests build, so the audit of the
   second pass left them for the fourth. Three need words: `chronyd/test.nix`
@@ -193,13 +155,6 @@ the tree only with searches.
 
 From the human's read.
 
-- `src/nix/test/`: it is hard to tell which files are fake services, which are
-  tests and which are general helpers. The fake services (like `dns.nix`,
-  `ntp.nix`, `s3.nix`, `http.nix`, `matrix.nix` and `ddns.nix`) go into a folder
-  next to `contracts/`, and the top of `src/nix/test/` keeps only the general
-  helpers.
-- `src/nix/test/contracts/vpn.nix` and `vpn/`: nested more than they need to be.
-  Fold them into `mesh.nix` and `relay.nix` right in `contracts/`.
 - **Contract implementations.** Each service plugs into its contract from its
   `test.nix`, next to its own service tests. The part that plugs into the
   contract gets a file of its own.
@@ -218,18 +173,9 @@ From the human's read.
   options of a service from its capability, and the config of `meta/proxy.nix`
   as a helper. The values of `self.lib` that belong to one service, like
   `lib/garage.nix`, move into its `lib.nix`.
-- `src/nix/dev/docs.nix`: the `docs` package, and `dev docs` and
-  `dev check-links` that build it, are not needed now, and the book may not stay
-  in that form. They go; the pages in `docs/` stay.
-- `src/nix/overlays/default.nix`: sets the same namespace as
-  `src/nix/namespace.nix`. One of them goes.
 - `src/nix/overlays/flake-root.nix`: haraspkgs has `flake-root`, and the dev
   shell already uses that one. The CLI uses this one, so dropping it rebuilds
   every test.
-- `src/nix/overlays/mustache/`: `renderMustacheTemplate` is not used. The
-  `mustacheRenderer` that the Forgejo runner and OpenBao use may be what
-  haraspkgs already has. It is not: it renders at runtime, from secret files,
-  and the one of haraspkgs renders while building, so it stays.
 - `src/nix/overlays/nushell.nix`: `writeNushellApplication` duplicates the one
   of haraspkgs. `makeNushellLib` is not used yet, but it is the start of the
   shared Nushell library, so it stays here for now; it belongs in haraspkgs

@@ -75,8 +75,8 @@
             CONFIG_FILEPATH = config.toh.meta.sops.secrets."ddns-updater-settings".path;
             LISTENING_ADDRESS = ":${builtins.toString httpPort}";
             HEALTH_SERVER_ADDRESS = ":${builtins.toString healthPort}";
-            # NOTE: bit of a hack to actually use the configured google server
-            # or the test DNS server
+            # NOTE: ddns-updater does not read /etc/resolv.conf and finds no
+            # name without this, so it gets the first nameserver of the machine
             RESOLVER_ADDRESS = "${builtins.head config.networking.nameservers}:53";
             PERIOD = cfg.period;
             UPDATE_COOLDOWN_PERIOD = cfg.cooldown;

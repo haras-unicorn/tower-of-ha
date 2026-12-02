@@ -588,7 +588,8 @@
 
           services.envoy = {
             enable = true;
-            # NOTE: for now because the envoy package is acting weird
+            # NOTE: the envoy package is not in the binary cache and builds
+            # from source, which takes very long; envoy-bin is the upstream build
             package = pkgs.envoy-bin;
             # NOTE: the check at build time loads the certificates, which exist
             # only on the machine

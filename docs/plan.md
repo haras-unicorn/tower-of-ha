@@ -1087,6 +1087,20 @@ and the move to NixOS 26.11 is pass 5.
    derivation changed. Changed on 2026-12-01: this was a sweep that builds no
    test again, but the store is garbage collected every night, so such a sweep
    proves nothing, while comparing derivations does not need the store at all.
+   **Done** on 2026-12-02: helpers in `self.lib` for the apps and users of a
+   service, leaf certificates and the ordering of units, `user-group.nix` folded
+   into each service, one block for the Valkey superusers and one connection
+   manager for Envoy, `deadnix` in `dev check`, each flake module as one
+   attribute set, the `TODO` comments out of the code, an audit of the `NOTE`
+   comments, the helper servers and the VPN layouts moved, and the docs package,
+   the second namespace and the unused template renderer dropped. The compare
+   before the moves and the audit found every test as it was, and those only
+   move files and change comments outside the strings of the tests. Left for the
+   fourth pass, because they change a script or the Python of a test: the
+   retries, the `/proc` helper of the faults, the `NOTE` comments in scripts,
+   and `flake-root` and `writeNushellApplication` from haraspkgs. The small bugs
+   that change no script go with the shape, since the files they are in move
+   there.
 3. **Shape (L).** The modules move into the
    [anatomy](./design.md#anatomy-of-services-and-programs) and get
    [capabilities](./design.md#capabilities-and-implementations): the services
