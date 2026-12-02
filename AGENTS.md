@@ -26,7 +26,9 @@ flake-parts module.
 - `src/nix/overlays/`: packages and package helpers under `pkgs.tohPackages`.
 - `src/nix/test/`: shared helpers and modules for the NixOS tests. Under
   `contracts/`, one contract test per capability; each implementation plugs
-  itself in from its own `test.nix` (see the design's contract shape).
+  itself in from its own `test.nix` (see the design's contract shape). Under
+  `servers/`, the helper servers that stand in for what is outside the cluster,
+  like DNS, NTP or another Matrix server.
 - `src/nix/cli/`: the base of the `toh` CLI.
 - `src/nix/dev/`: the dev shell and the scripts of its commands.
 - `docs/`: the mdbook.
