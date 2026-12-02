@@ -219,7 +219,8 @@ From the human's read.
   every test.
 - `src/nix/overlays/mustache/`: `renderMustacheTemplate` is not used. The
   `mustacheRenderer` that the Forgejo runner and OpenBao use may be what
-  haraspkgs already has.
+  haraspkgs already has. It is not: it renders at runtime, from secret files,
+  and the one of haraspkgs renders while building, so it stays.
 - `src/nix/overlays/nushell.nix`: `writeNushellApplication` duplicates the one
   of haraspkgs. `makeNushellLib` is not used yet, but it is the start of the
   shared Nushell library, so it stays here for now; it belongs in haraspkgs
