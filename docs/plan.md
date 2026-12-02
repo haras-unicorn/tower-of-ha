@@ -1081,14 +1081,12 @@ and the move to NixOS 26.11 is pass 5.
    too; the ones meant for later steps stay where they are.
 2. **Changes that keep every test (L).** Everything that leaves the derivation
    of every test as it was: the repeated Nix (apps, users, certificates, unit
-   ordering, `user-group.nix`), unused arguments, and the Python of the faults
-   as an asset that renders to the same text. `dev check` runs `deadnix`, and
-   the dev shell gets `ruff` for editing that Python. One chunk per group of
-   findings. Done when `dev test --compare` against the commit before the step
-   finds no test whose derivation changed. Changed on 2026-12-01: this was a
-   sweep that builds no test again, but the store is garbage collected every
-   night, so such a sweep proves nothing, while comparing derivations does not
-   need the store at all.
+   ordering, `user-group.nix`), and unused arguments, which `dev check` finds
+   with `deadnix`. One chunk per group of findings. Done when
+   `dev test --compare` against the commit before the step finds no test whose
+   derivation changed. Changed on 2026-12-01: this was a sweep that builds no
+   test again, but the store is garbage collected every night, so such a sweep
+   proves nothing, while comparing derivations does not need the store at all.
 3. **Shape (L).** The modules move into the
    [anatomy](./design.md#anatomy-of-services-and-programs) and get
    [capabilities](./design.md#capabilities-and-implementations): the services
@@ -1105,7 +1103,12 @@ and the move to NixOS 26.11 is pass 5.
    through `NU_LIB_DIRS` in the dev shell and `--include-path` in the built
    apps, the retries and errors of the scripts moved into it, the mustache
    values in raw strings, and the small bugs whose fix changes a script, like
-   the passwords in `psql -c`. Done when a sweep of tier 2 passes.
+   the passwords in `psql -c`. Also the Python of the faults as an asset, with
+   its comments in the Python and its values passed in as JSON, and the shared
+   helper for what the faults read from `/proc`; the dev shell has `ruff` for
+   editing it. Changed on 2026-12-02: the asset was in the second pass, where it
+   would have had to render to the same text, so the comments that explain the
+   Python could not have moved into it. Done when a sweep of tier 2 passes.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.
