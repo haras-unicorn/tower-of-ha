@@ -59,7 +59,7 @@
       makeNodeAttrs =
         node:
         let
-          proxyAttrs = selfLib.services.endpoint.toAttrs node.toh.meta.proxies.samba.endpoint;
+          proxyAttrs = selfLib.endpoints.endpoint.toAttrs node.toh.meta.proxies.samba.endpoint;
 
           makeProxyArgs =
             share:

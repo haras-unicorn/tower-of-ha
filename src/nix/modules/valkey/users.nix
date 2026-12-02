@@ -12,7 +12,7 @@
       let
         cfg = config.toh.services.valkey;
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.valkey.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.valkey.endpoint;
 
         sans = [
           proxyAttrs.host

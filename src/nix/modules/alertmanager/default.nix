@@ -20,9 +20,9 @@
         # has no option for it
         clusterPort = 9094;
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.alertmanager.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager.endpoint;
 
-        receiverAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.alertmanager-matrix.endpoint;
+        receiverAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager-matrix.endpoint;
 
         receiver =
           if cfg.matrix.enable then

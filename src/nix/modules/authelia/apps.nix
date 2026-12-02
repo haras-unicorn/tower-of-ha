@@ -16,7 +16,7 @@
         owner = name;
         group = name;
 
-        proxyUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
+        proxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
 
         inherit
           (selfLib.apps.ofCapability config {

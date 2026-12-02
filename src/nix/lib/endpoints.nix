@@ -21,7 +21,7 @@ let
   ++ selfLib.database.protocols;
 in
 {
-  self.lib.services = {
+  self.lib.endpoints = {
     inherit proxyProtocols extraLayer7Protocols;
 
     layer7Protocols = proxyProtocols ++ extraLayer7Protocols;
@@ -36,7 +36,7 @@ in
       The route of a service, or null. Only HTTP and HTTPS endpoints can have
       a route; the endpoints of every other protocol have no such attribute.
     */
-    routeOf = service: (selfLib.services.endpoint.toAttrs service.endpoint).route or null;
+    routeOf = service: (selfLib.endpoints.endpoint.toAttrs service.endpoint).route or null;
 
     /**
       The routes of all services, in the order a proxy has to try them, so
@@ -51,7 +51,7 @@ in
           lib.mapAttrsToList (
             name: services:
             let
-              route = selfLib.services.routeOf (builtins.head services);
+              route = selfLib.endpoints.routeOf (builtins.head services);
             in
             lib.optional (route != null) {
               inherit name;
@@ -72,7 +72,7 @@ in
       toUrl =
         endpoint:
         let
-          attrs = selfLib.services.endpoint.toAttrs endpoint;
+          attrs = selfLib.endpoints.endpoint.toAttrs endpoint;
 
           host = attrs.host;
           port = attrs.port;
@@ -155,7 +155,7 @@ in
     };
   };
 
-  self.unitTests.services =
+  self.unitTests.endpoints =
     let
       route = priority: {
         endpoint.https.route = {
@@ -165,7 +165,7 @@ in
         };
       };
 
-      names = services: builtins.map (route: route.name) (selfLib.services.routes services);
+      names = services: builtins.map (route: route.name) (selfLib.endpoints.routes services);
     in
     {
       test-routes-skip-services-without-a-route = {

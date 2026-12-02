@@ -44,7 +44,7 @@
           {
             options = {
               sslTermination = lib.mkOption {
-                type = lib.types.enum selfLib.services.sslTermination;
+                type = lib.types.enum selfLib.endpoints.sslTermination;
                 default = "terminate";
                 description = ''
                   Turn on SSL termination for this endpoint:
@@ -64,7 +64,7 @@
           {
             options = {
               layer7Protocol = lib.mkOption {
-                type = lib.types.enum selfLib.services.layer7Protocols;
+                type = lib.types.enum selfLib.endpoints.layer7Protocols;
                 description = "Layer 7 protocol on top of this layer 4 proxy";
               };
             };
@@ -376,7 +376,7 @@
               lib.types.submodule (
                 { config, ... }:
                 let
-                  endpointAttrs = selfLib.services.endpoint.toAttrs config.endpoint;
+                  endpointAttrs = selfLib.endpoints.endpoint.toAttrs config.endpoint;
 
                   healthDefaultEndpoint =
                     if endpointAttrs.protocol == "tcp" then
@@ -464,7 +464,7 @@
                             default = { };
                             description = "${protocol} endpoint";
                           };
-                        }) selfLib.services.extraLayer7Protocols
+                        }) selfLib.endpoints.extraLayer7Protocols
                       ));
                   })
                 ];

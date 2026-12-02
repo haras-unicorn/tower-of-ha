@@ -18,8 +18,8 @@
         httpPort = 3000;
         sshPort = 2222;
 
-        proxyHttpAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.forgejo.endpoint;
-        proxySshAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.git.endpoint;
+        proxyHttpAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.forgejo.endpoint;
+        proxySshAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.git.endpoint;
 
         forgejoCfg = config.services.forgejo;
         configFile = cfg.config.path;

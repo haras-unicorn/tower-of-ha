@@ -34,9 +34,9 @@
 
         rpcSecret = config.toh.meta.sops.secrets."garage-rpc-secret".path;
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.garage.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.garage.endpoint;
 
-        webProxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.garage-web.endpoint;
+        webProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.garage-web.endpoint;
       in
       {
         options.toh.services = {

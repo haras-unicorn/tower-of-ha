@@ -14,7 +14,7 @@
 
         anyMachines = selfLib.cluster.anyServiceMachines config "synapse";
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.synapse.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.synapse.endpoint;
 
         kvInstance = config.toh.meta.kv.instances.synapse;
 

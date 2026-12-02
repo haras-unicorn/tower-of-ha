@@ -14,7 +14,7 @@
 
         connectTimeout = builtins.toString config.toh.services.patroni.connectTimeout;
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
 
         superusers = builtins.attrValues selfLib.patroni.superusers;
 

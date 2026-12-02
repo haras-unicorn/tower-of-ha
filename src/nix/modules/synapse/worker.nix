@@ -16,7 +16,7 @@
         synapseCfg = config.services.matrix-synapse;
         mainUnit = config.systemd.services.matrix-synapse;
 
-        replicationAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.synapse-replication.endpoint;
+        replicationAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.synapse-replication.endpoint;
 
         serviceDependencies = [
           "synapse-config.service"

@@ -21,8 +21,8 @@
         postgresPort = 5432;
         patroniPort = 8008;
 
-        etcdProxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.etcd.endpoint;
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
+        etcdProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.etcd.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
 
         owner = config.systemd.services.patroni.serviceConfig.User;
         group = config.systemd.services.patroni.serviceConfig.Group;

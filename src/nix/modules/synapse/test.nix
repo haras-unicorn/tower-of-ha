@@ -50,10 +50,10 @@ in
     { machineList, ... }:
     let
       replication =
-        selfLib.services.endpoint.toAttrs
+        selfLib.endpoints.endpoint.toAttrs
           (builtins.head machineList).toh.meta.proxies."synapse-replication".endpoint;
 
-      chat = selfLib.services.endpoint.toAttrs (builtins.head machineList)
+      chat = selfLib.endpoints.endpoint.toAttrs (builtins.head machineList)
         .toh.meta.proxies.synapse.endpoint;
 
       nodes = builtins.concatStringsSep ", " (

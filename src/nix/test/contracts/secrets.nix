@@ -39,7 +39,7 @@
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
-            names.${(selfLib.services.endpoint.toAttrs proxy).host} = clientMeta.relays;
+            names.${(selfLib.endpoints.endpoint.toAttrs proxy).host} = clientMeta.relays;
             client =
               { config, pkgs, ... }:
               let
@@ -50,7 +50,7 @@
                   name = "contract-secrets";
                   runtimeInputs = [ pkgs.openbao ];
                   text = ''
-                    BAO_ADDR=${selfLib.services.endpoint.toUrl proxy { }}
+                    BAO_ADDR=${selfLib.endpoints.endpoint.toUrl proxy { }}
                     export BAO_ADDR
                     BAO_TOKEN="$(cat ${secrets.files.token})"
                     export BAO_TOKEN

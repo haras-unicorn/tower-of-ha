@@ -23,7 +23,7 @@
         httpsPort = config.toh.meta.proxy.ports.https;
         submitPort = config.toh.meta.proxy.ports.submit;
 
-        toAttrs = selfLib.services.endpoint.toAttrs;
+        toAttrs = selfLib.endpoints.endpoint.toAttrs;
 
         proxyAttrs = serviceName: toAttrs config.toh.meta.proxies.${serviceName}.endpoint;
 
@@ -55,11 +55,11 @@
 
         proxiedHttpServiceNames = builtins.attrNames (
           lib.filterAttrs (
-            _: services: selfLib.services.routeOf (builtins.head services) == null
+            _: services: selfLib.endpoints.routeOf (builtins.head services) == null
           ) httpServices
         );
 
-        routes = selfLib.services.routes httpServices;
+        routes = selfLib.endpoints.routes httpServices;
 
         socketAddress = host: port: {
           socket_address = {

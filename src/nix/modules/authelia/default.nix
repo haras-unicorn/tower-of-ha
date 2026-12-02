@@ -18,8 +18,8 @@
 
         anyMachines = selfLib.cluster.anyServiceMachines config "authelia";
 
-        proxyUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.authelia.endpoint;
+        proxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.authelia.endpoint;
 
         port = 9091;
 

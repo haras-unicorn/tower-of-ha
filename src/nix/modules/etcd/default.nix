@@ -20,7 +20,7 @@
         clientPort = cfg.clientPort;
         clientPortString = builtins.toString clientPort;
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.etcd.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.etcd.endpoint;
 
         initialCluster = builtins.map (
           machine:

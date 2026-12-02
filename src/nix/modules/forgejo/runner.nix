@@ -26,7 +26,7 @@
           machine: machine.config.toh.services.forgejo.runner.enable
         ) config.toh.meta.cluster.machineList;
 
-        forgejoUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint { };
+        forgejoUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint { };
 
         secretPath = config.toh.meta.sops.secrets."forgejo-runner-secret".path;
 

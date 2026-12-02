@@ -638,10 +638,10 @@ toh.capabilities.database.enable = true;
   options. A capability goes over `self.lib.implementations` and nothing else,
   so nothing is found by a naming convention. The helpers that belong to none of
   them, like `self.lib.systemd` or `self.lib.users`, stay at the top. The
-  helpers for endpoints that are in `self.lib.services` today move to
-  `self.lib.endpoints` to make room. For the same reason `toh.meta.services`
-  becomes `toh.meta.backends`, the name proxies use for what they forward to,
-  next to `toh.meta.proxies`, where clients reach it.
+  helpers for endpoints moved from `self.lib.services` to `self.lib.endpoints`
+  to make room. For the same reason `toh.meta.services` becomes
+  `toh.meta.backends`, the name proxies use for what they forward to, next to
+  `toh.meta.proxies`, where clients reach it.
 - **A capability module only declares options.** It has no config. What one does
   today, like the proxy addresses in `meta/proxy.nix`, becomes a helper in
   `self.lib` that the implementations call.

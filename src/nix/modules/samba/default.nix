@@ -39,7 +39,7 @@
 
         anyMachines = selfLib.cluster.anyServiceMachines config "samba";
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.samba.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.samba.endpoint;
       in
       {
         options.toh.services = {

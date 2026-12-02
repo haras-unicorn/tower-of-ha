@@ -19,7 +19,7 @@
         machineList = config.toh.meta.cluster.machineList;
         ip = config.toh.meta.network.ip;
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.thanos-query.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.thanos-query.endpoint;
 
         # NOTE: every copy of Prometheus marks its series with its own value of
         # this label, Thanos Query merges the copies along it, and alerts lose

@@ -73,7 +73,7 @@ let
               description = "A TCP backend that speaks HTTP";
               type = lib.types.submodule {
                 options.sslTermination = lib.mkOption {
-                  type = lib.types.enum selfLib.services.sslTermination;
+                  type = lib.types.enum selfLib.endpoints.sslTermination;
                   description = "Where TLS ends";
                 };
               };
@@ -151,7 +151,7 @@ in
       app = selfLib.test.contract.app;
 
       clientMeta = machines.client.toh.meta;
-      proxyAttrs = selfLib.services.endpoint.toAttrs clientMeta.proxies.${app}.endpoint;
+      proxyAttrs = selfLib.endpoints.endpoint.toAttrs clientMeta.proxies.${app}.endpoint;
       proxyUrl = "https://${proxyAttrs.host}:${builtins.toString proxyAttrs.port}";
 
       routing =

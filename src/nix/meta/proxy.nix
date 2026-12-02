@@ -23,13 +23,13 @@
         # NOTE: a service with a route has no address of its own, it answers
         # on the address of the service it routes to
         proxiedServices = lib.filterAttrs (
-          _: services: selfLib.services.routeOf (builtins.head services) == null
+          _: services: selfLib.endpoints.routeOf (builtins.head services) == null
         ) serviceNamesToMachineServices;
 
         makeProxy =
           serviceName: services:
           let
-            endpointAttrs = selfLib.services.endpoint.toAttrs (builtins.head services).endpoint;
+            endpointAttrs = selfLib.endpoints.endpoint.toAttrs (builtins.head services).endpoint;
             isHttpBased = builtins.elem endpointAttrs.protocol [
               "http"
               "https"
@@ -117,7 +117,7 @@
           assertions = builtins.map (route: {
             assertion = builtins.hasAttr route.service proxiedServices;
             message = "The service '${route.name}' routes to '${route.service}', which has no proxy address.";
-          }) (selfLib.services.routes serviceNamesToMachineServices);
+          }) (selfLib.endpoints.routes serviceNamesToMachineServices);
         };
       };
   };

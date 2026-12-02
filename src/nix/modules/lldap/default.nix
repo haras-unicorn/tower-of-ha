@@ -15,9 +15,9 @@
 
         anyMachines = selfLib.cluster.anyServiceMachines config "lldap";
 
-        proxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.ldap.endpoint;
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.ldap.endpoint;
 
-        proxyUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.ldap.endpoint { };
+        proxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.ldap.endpoint { };
 
         format = pkgs.formats.toml { };
 

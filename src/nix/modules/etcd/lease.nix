@@ -13,7 +13,7 @@
       let
         leases = config.toh.leases;
 
-        etcdUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.etcd.endpoint { };
+        etcdUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.etcd.endpoint { };
 
         secretsName = "lease-etcd";
         caSecret = "${secretsName}-ca";

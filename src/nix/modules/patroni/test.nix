@@ -37,7 +37,7 @@
       (
         node:
         let
-          url = selfLib.services.endpoint.toUrl node.toh.meta.proxies.patroni.endpoint {
+          url = selfLib.endpoints.endpoint.toUrl node.toh.meta.proxies.patroni.endpoint {
             path = "health";
           };
         in

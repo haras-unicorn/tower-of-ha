@@ -33,8 +33,8 @@
 
         oidcConfig = config.toh.meta.oidc;
 
-        makeHttpProxyUrl = selfLib.services.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint;
-        proxyHttpAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.forgejo.endpoint;
+        makeHttpProxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint;
+        proxyHttpAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.forgejo.endpoint;
 
         forgejoCfg = config.services.forgejo;
         configFile = cfg.config.path;

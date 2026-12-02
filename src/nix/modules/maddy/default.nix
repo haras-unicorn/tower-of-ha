@@ -45,9 +45,9 @@
 
         accounts = [ "maddy" ] ++ builtins.attrNames clusterEmailApps;
 
-        imapProxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.maddy-imap.endpoint;
-        smtpProxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.maddy-smtp.endpoint;
-        submissionProxyAttrs = selfLib.services.endpoint.toAttrs config.toh.meta.proxies.maddy-submission.endpoint;
+        imapProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.maddy-imap.endpoint;
+        smtpProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.maddy-smtp.endpoint;
+        submissionProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.maddy-submission.endpoint;
       in
       {
         options.toh.services = {

@@ -46,7 +46,7 @@
               TOH_OPENBAO_MACHINE_USERNAME = config.toh.meta.machine.name;
               TOH_OPENBAO_MACHINE_PASSWORD_PATH =
                 config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
-              TOH_OPENBAO_ADDRESS = selfLib.services.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
+              TOH_OPENBAO_ADDRESS = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
             };
           };
 
