@@ -1,0 +1,14 @@
+{
+  self.lib.services.prometheus = {
+    /**
+      A machine of the tests that serves Prometheus.
+    */
+    testServer = {
+      toh.services.etcd.enable = true;
+      toh.services.coredns.enable = true;
+      toh.services.envoy.enable = true;
+      toh.services.node-exporter.enable = true;
+      toh.services.prometheus.enable = true;
+    };
+  };
+}

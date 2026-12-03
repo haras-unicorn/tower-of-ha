@@ -1,29 +1,6 @@
 { selfLib, ... }:
 
-let
-  server = {
-    toh.services.etcd.enable = true;
-    toh.services.coredns.enable = true;
-    toh.services.envoy.enable = true;
-    toh.services.node-exporter.enable = true;
-    toh.services.prometheus.enable = true;
-  };
-in
 {
-  self.lib.test.testModules.contracts-metrics-prometheus = selfLib.test.contract.implementation {
-    capability = "metrics";
-    implementation = "prometheus";
-    inherit server;
-  };
-
-  self.nixosTests.contracts-metrics-prometheus = selfLib.test.makeNixosTest {
-    toh.test.tier = 1;
-    toh.test.contracts.metrics = {
-      enable = true;
-      implementation.prometheus = { };
-    };
-  };
-
   # NOTE: every copy collects every machine, so a query without merging
   # would count each machine once per copy; the count has to stay right
   # after one copy stops, which Thanos Query covers from the others
@@ -37,7 +14,7 @@ in
       toh.test.tier = 1;
       toh.test.clusters.node = {
         amount = 3;
-        module = server;
+        module = selfLib.services.prometheus.testServer;
       };
 
       toh.test.commands.suffix = ''

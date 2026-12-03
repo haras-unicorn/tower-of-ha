@@ -135,12 +135,6 @@ the tree only with searches.
   environment file.
 - `src/nix/services/valkey/default.nix`: the `min` in `quorum` never changes
   anything.
-- `src/nix/services/openbao/users.nix`: the timer of `openbao-fetch-token`
-  starts `openbao-fetch-two-hour-token.service`, which does not exist, so the
-  token is never fetched again after the first time.
-- `src/nix/services/forgejo/init.nix`: the `kv` apps of Forgejo take the
-  databases 3000 to 3002, the HTTP port and the two after it, where any small
-  numbers would do.
 
 ### Style
 
@@ -150,7 +144,7 @@ the tree only with searches.
   labels its stops "expected stop", "unexpected stop" and "failure" and says
   nothing more, `openbao/init.nu` sets `HOME` "for some reason", and
   `openbao/secrets.nu` only says "symlink to /nix/store in tests".
-- **Mustache in Nushell.** `cli/version.nu`, `garage/init.nu` and
+- **Mustache in Nushell.** `cli/toh/version.nu`, `garage/init.nu` and
   `patroni/init.nu` put values in quoted strings, not raw strings, and five
   places use double braces, which escape HTML.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
@@ -161,9 +155,6 @@ the tree only with searches.
 
 From the human's read.
 
-- **Contract implementations.** Each service plugs into its contract from its
-  `test.nix`, next to its own service tests. The part that plugs into the
-  contract gets a file of its own.
 - **Anatomy.** Bring the modules into the shape of the
   [anatomy](./design.md#anatomy-of-services-and-programs): `src/nix/services/`
   and `src/nix/programs/`, the files and scripts renamed and folded as listed
@@ -244,6 +235,10 @@ From the human's read.
   The filesystem contract runs on that today.
 
 ## Step 12: Workflow tests
+
+- `src/nix/services/openbao/users.nix`: the timer of `openbao-fetch-token`
+  starts `openbao-fetch-two-hour-token.service`, which does not exist, so the
+  token is never fetched again after the first time.
 
 - `src/nix/services/etcd/default.nix`: every member starts with
   `initialClusterState = "new"`, which etcd reads only while a member has no

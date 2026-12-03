@@ -378,6 +378,8 @@
             group = group;
           };
 
+          # NOTE: the kv databases are numbered from the HTTP port, which no
+          # other service has, so no other app gets the same numbers
           toh.meta.kv.apps.forgejo-session = {
             user = owner;
             group = group;

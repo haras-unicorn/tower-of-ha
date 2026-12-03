@@ -1,23 +1,6 @@
 { selfLib, ... }:
 
 {
-  self.lib.test.testModules.contracts-s3-garage = selfLib.test.contract.implementation {
-    capability = "s3";
-    implementation = "garage";
-    server = {
-      toh.services.coredns.enable = true;
-      toh.services.envoy.enable = true;
-      toh.services.garage.enable = true;
-    };
-  };
-
-  self.lib.test.faultTests.contracts-s3-garage = {
-    toh.test.contracts.s3 = {
-      enable = true;
-      implementation.garage = { };
-    };
-  };
-
   self.nixosTests.services-garage = selfLib.test.makeNixosTest {
     toh.test.tier = 1;
     toh.test.clusters.node = {

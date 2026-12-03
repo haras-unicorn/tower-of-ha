@@ -1,44 +1,6 @@
 { selfLib, ... }:
 
 {
-  self.lib.test.testModules.contracts-git-forgejo = selfLib.test.contract.implementation {
-    capability = "git";
-    implementation = "forgejo";
-    server = {
-      toh.programs.cli.enable = true;
-      toh.services.etcd.enable = true;
-      toh.services.coredns.enable = true;
-      toh.services.envoy.enable = true;
-      toh.services.patroni.enable = true;
-      toh.services.cephfs.enable = true;
-      toh.services.garage.enable = true;
-      toh.services.valkey.enable = true;
-      toh.services.lldap.enable = true;
-      toh.services.maddy.enable = true;
-      toh.services.authelia.enable = true;
-      toh.services.forgejo.enable = true;
-    };
-    # NOTE: the repositories are on CephFS and the rest is in Patroni, and
-    # Forgejo is only healthy while its cache in Valkey answers
-    test =
-      { machines, ... }:
-      {
-        toh.test.contracts.git.redundant = builtins.concatStringsSep " && " [
-          selfLib.test.redundant.patroni
-          selfLib.test.redundant.cephfs
-          (selfLib.test.redundant.valkey machines)
-        ];
-        toh.test.faults.failoverDelay = selfLib.test.failoverDelay.cephfs machines;
-      };
-  };
-
-  self.lib.test.faultTests.contracts-git-forgejo = {
-    toh.test.contracts.git = {
-      enable = true;
-      implementation.forgejo = { };
-    };
-  };
-
   # NOTE: a git app pushes a repository with a workflow over HTTPS, adds an
   # SSH key through the API and clones the repository back over SSH; the
   # workflow runs on the runners. A person of LLDAP logs in through Authelia

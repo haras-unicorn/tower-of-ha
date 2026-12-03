@@ -19,10 +19,11 @@ flake-parts module.
 - `src/nix/meta/`: the `toh.meta.*` options, which describe a machine, the
   cluster and the capabilities services offer each other.
 - `src/nix/services/`: one folder per service. `default.nix` is the module,
-  `test.nix` its NixOS test, `lib.nix` its values in `self.lib.services.<name>`,
-  and other files are its parts and assets (Nushell scripts, for example). The
-  design's anatomy of services and programs, and its capabilities and
-  implementations, are the shape these folders and `meta` are moving to.
+  `test.nix` its NixOS tests, `contract.nix` its contract tests, `lib.nix` its
+  values in `self.lib.services.<name>`, and other files are its parts and assets
+  (Nushell scripts, for example). The design's anatomy of services and programs,
+  and its capabilities and implementations, are the shape these folders and
+  `meta` are moving to.
 - `src/nix/capabilities/`: one file per capability, with its values in
   `self.lib.capabilities.<name>`.
 - `src/nix/programs/`: one folder per program, something a machine or a person
@@ -31,7 +32,7 @@ flake-parts module.
 - `src/nix/overlays/`: packages and package helpers under `pkgs.tohPackages`.
 - `src/nix/test/`: shared helpers and modules for the NixOS tests. Under
   `contracts/`, one contract test per capability; each implementation plugs
-  itself in from its own `test.nix` (see the design's contract shape). Under
+  itself in from its own `contract.nix` (see the design's contract shape). Under
   `servers/`, the helper servers that stand in for what is outside the cluster,
   like DNS, NTP or another Matrix server.
 - `src/nix/dev/`: the dev shell and the scripts of its commands.

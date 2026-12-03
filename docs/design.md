@@ -540,7 +540,8 @@ folder has one of these names, which mean the same in every service:
   that act as them.
 - `apps.nix`: what the apps of the capability it provides get, like a database
   user, a bucket, a mount or a lease.
-- `contract.nix`: how it plugs into the contract test of its capability.
+- `contract.nix`: how it plugs into the contract test of its capability, and the
+  contract tests it makes with it.
 - `test.nix`: its own tests.
 
 A part gets a file of its own when it has options or a script of its own, and
@@ -567,7 +568,9 @@ For the files of today that means:
   `init.nu`, and renamed, like `valkey/primary.nu` to `default.nu`.
 - `forgejo/runner.nix` and `alertmanager/matrix.nix` become services of their
   own.
-- What plugs into a contract leaves `test.nix` for `contract.nix`.
+- What plugs into a contract leaves `test.nix` for `contract.nix`. **Done** on
+  2026-12-03. A machine that both files need, like the test server of Synapse,
+  went into `lib.nix` as `testServer`.
 
 **A program** is something a machine or a person runs that is no process of the
 cluster, like the builder of the CA bundle (`pki`) and the CLI (`cli`). The
@@ -748,7 +751,7 @@ module into `toh.meta.proxy` on 2026-11-18, so Envoy can serve the same ones.
 With Patroni, the database contract looks like this:
 
 ```nix
-# src/nix/services/patroni/test.nix
+# src/nix/services/patroni/contract.nix
 self.lib.test.testModules.contracts-database-patroni =
   selfLib.test.contract.implementation {
     capability = "database";
