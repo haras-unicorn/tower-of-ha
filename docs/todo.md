@@ -188,7 +188,7 @@ From the human's read.
   Alertmanager reads the options of `matrix-alertmanager-receiver` to point its
   receiver at it, and the bridge is on by default on Alertmanager machines. With
   capabilities, each should only use what the `git` and `alerts` capabilities
-  offer.
+  offer. No test runs either of them on a machine without its parent yet.
 - `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
   `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
   parked), so it stays a file of its own. `build.nix` holds the script of the
