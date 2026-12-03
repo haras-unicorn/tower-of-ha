@@ -99,8 +99,8 @@ the tree only with searches.
 ### Magic values
 
 - **Ports.** 26 ports are `let` constants in 15 modules, not options, and
-  Forgejo defines its HTTP and SSH ports twice, in `default.nix` and
-  `config.nix`. As options, they could also feed the check of the port clashes.
+  Forgejo defines its HTTP and SSH ports twice, in `default.nix` and `init.nix`.
+  As options, they could also feed the check of the port clashes.
 - **Port clashes.** Nothing checks that two services on one machine want
   different ports. Synapse and Patroni both wanted 8008, and Ceph's dashboard
   and others want 8080, and each clash only showed up as a crashed service in a
@@ -135,6 +135,12 @@ the tree only with searches.
   environment file.
 - `src/nix/services/valkey/default.nix`: the `min` in `quorum` never changes
   anything.
+- `src/nix/services/openbao/users.nix`: the timer of `openbao-fetch-token`
+  starts `openbao-fetch-two-hour-token.service`, which does not exist, so the
+  token is never fetched again after the first time.
+- `src/nix/services/forgejo/init.nix`: the `kv` apps of Forgejo take the
+  databases 3000 to 3002, the HTTP port and the two after it, where any small
+  numbers would do.
 
 ### Style
 
@@ -174,7 +180,10 @@ From the human's read.
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name
   until the fourth pass, when the tests are built again anyway: `pki`, `pki-ca`
-  and `pki-build-on-activation` become `programs-pki` and its parts then.
+  and `pki-build-on-activation` become `programs-pki` and its parts then. A file
+  that was folded into another keeps its module there under its old name, like
+  `services-forgejo-config` in `forgejo/init.nix`; they become one module of the
+  part then.
 - `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
   `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
   parked), so it stays a file of its own. `build.nix` holds the script of the
@@ -230,9 +239,9 @@ From the human's read.
 - `src/nix/meta/user.nix`: more than one user, with ACL.
 - `src/nix/services/openssh/default.nix`: accept SSH only from the VPN.
 - `src/nix/services/cephfs/default.nix`: ACL for mounts.
-- `src/nix/services/cephfs/mounts.nix`: every machine with a mount gets the
-  CephFS admin keyring, so any app machine can read and change the whole
-  filesystem. The filesystem contract runs on that today.
+- `src/nix/services/cephfs/apps.nix`: every machine with a mount gets the CephFS
+  admin keyring, so any app machine can read and change the whole filesystem.
+  The filesystem contract runs on that today.
 
 ## Step 12: Workflow tests
 
@@ -271,14 +280,14 @@ From the human's read.
   UDP, and only the proxies talk to each other across machines, so that only
   proxy ports have to be open and each machine is a bubble. The proxy has to
   enforce it before invariant 4 holds.
-- `src/nix/services/synapse/worker.nix`: the worker takes only the paths that
+- `src/nix/services/synapse/default.nix`: the worker takes only the paths that
   any instance can serve. Inbound federation transactions
   (`/_matrix/federation/v1/send/`) should go to one process per remote server,
   and pagination (`/messages`) has to stay on one process per room, so both go
   to the main process for now. `/sync` goes to the workers round robin, though
   it is cheaper when a user stays on one worker. All three need the proxy to
   balance by source address, by room or by user.
-- `src/nix/services/synapse/config.nix`: the `kv` app of Synapse has
+- `src/nix/services/synapse/init.nix`: the `kv` app of Synapse has
   `prefix = "all"`, so it can read every key and channel of its database. Narrow
   it in the hardening pass.
 
@@ -392,9 +401,9 @@ Service work that fits no step so far.
   quorum, can shut down; a ceph-fuse that still runs after `fuseExitTimeout` is
   killed. The container tests show it only for FUSE. What it does to the kernel
   client needs a VM test.
-- `src/nix/services/forgejo/config.nix`: Forgejo (15.0.11) sends no PKCE
-  challenge when a user logs in through Authelia, though Forgejo has sent one
-  for OpenID Connect sources since 8.0 and the Forgejo guide of Authelia uses
+- `src/nix/services/forgejo/init.nix`: Forgejo (15.0.11) sends no PKCE challenge
+  when a user logs in through Authelia, though Forgejo has sent one for OpenID
+  Connect sources since 8.0 and the Forgejo guide of Authelia uses
   `require_pkce`. So PKCE is off for its client since 2026-11-28. Find out why
   (a setting of the source, a bug, a change in Forgejo), then turn it back on.
 - `src/nix/services/forgejo/runner.nix`: the runners fetch the actions of

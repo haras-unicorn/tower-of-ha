@@ -558,6 +558,11 @@ For the files of today that means:
   `openbao/secrets.nix` and `openbao/token.nix`, which work for the root user.
 - `cephfs/mounts.nix` and `etcd/lease.nix` become `apps.nix`.
 - `synapse/worker.nix` goes into `default.nix`.
+
+  **Done** on 2026-12-03 for the four above. A folded file keeps its NixOS
+  module under its old name until the tests are built again (see
+  [todo.md](./todo.md)).
+
 - The scripts are joined per part, like `forgejo/auth.nu` and `actions.nu` into
   `init.nu`, and renamed, like `valkey/primary.nu` to `default.nu`.
 - `forgejo/runner.nix` and `alertmanager/matrix.nix` become services of their
