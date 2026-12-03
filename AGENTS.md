@@ -107,6 +107,9 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
   that is not in them. Never write a secret into Nix code.
 - Services find each other through `toh.meta.*` (endpoints, capabilities,
   readiness targets), not through hard-coded hosts or ports.
+- A `kv` app numbers its databases from a port of its own service, like Forgejo
+  with `3000` to `3002` from its HTTP port. No two services share a port, so no
+  two apps share a database, without a registry of numbers.
 - Every service runs on more than one machine. A service that allows only one
   active process gets failover, for example through an etcd lease.
 - Only free software, in every closure.
