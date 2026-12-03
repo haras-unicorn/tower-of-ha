@@ -396,7 +396,7 @@ in
       picked = if cfg.balancing == null then routing else balancing;
     in
     {
-      options.toh.test.contracts.proxy = selfLib.test.contract.options "proxy" cfg // {
+      options.toh.test.contracts.proxy = selfLib.test.contract.options "proxy" // {
         balancing = lib.mkOption {
           type = lib.types.nullOr (lib.types.submodule balancingSubmodule);
           default = null;

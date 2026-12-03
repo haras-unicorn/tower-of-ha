@@ -47,7 +47,7 @@
         };
     in
     {
-      options.toh.test.contracts.time = selfLib.test.contract.options "time" cfg;
+      options.toh.test.contracts.time = selfLib.test.contract.options "time";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

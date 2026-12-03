@@ -92,7 +92,7 @@
         };
     in
     {
-      options.toh.test.contracts.share = selfLib.test.contract.options "share" cfg;
+      options.toh.test.contracts.share = selfLib.test.contract.options "share";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

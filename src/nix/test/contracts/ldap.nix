@@ -54,7 +54,7 @@
       };
     in
     {
-      options.toh.test.contracts.ldap = selfLib.test.contract.options "ldap" cfg;
+      options.toh.test.contracts.ldap = selfLib.test.contract.options "ldap";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

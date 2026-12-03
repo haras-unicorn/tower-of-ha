@@ -23,7 +23,7 @@
       clientMeta = machines.client.toh.meta;
     in
     {
-      options.toh.test.contracts.metrics = selfLib.test.contract.options "metrics" cfg;
+      options.toh.test.contracts.metrics = selfLib.test.contract.options "metrics";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

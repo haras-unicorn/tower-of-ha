@@ -1,4 +1,9 @@
 {
+  self.lib.implementations.patroni = {
+    capabilities = [ "database" ];
+    options = { };
+  };
+
   self.lib.services.patroni = {
     env = "user.env";
     url = "user.url";

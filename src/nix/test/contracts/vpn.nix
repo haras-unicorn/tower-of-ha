@@ -11,7 +11,7 @@
       cfg = config.toh.test.contracts.vpn;
     in
     {
-      options.toh.test.contracts.vpn = selfLib.test.contract.options "vpn" cfg // {
+      options.toh.test.contracts.vpn = selfLib.test.contract.options "vpn" // {
         network = lib.mkOption {
           type = lib.types.enum [
             "mesh"

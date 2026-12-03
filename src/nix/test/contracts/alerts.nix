@@ -20,7 +20,7 @@
       clientMeta = machines.client.toh.meta;
     in
     {
-      options.toh.test.contracts.alerts = selfLib.test.contract.options "alerts" cfg;
+      options.toh.test.contracts.alerts = selfLib.test.contract.options "alerts";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

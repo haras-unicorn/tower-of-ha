@@ -1,4 +1,9 @@
 {
+  self.lib.implementations.valkey = {
+    capabilities = [ "kv" ];
+    options = { };
+  };
+
   self.lib.services.valkey = {
     env = "user.env";
     url = "user.url";

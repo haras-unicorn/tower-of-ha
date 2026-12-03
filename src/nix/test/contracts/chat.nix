@@ -123,7 +123,7 @@
         };
     in
     {
-      options.toh.test.contracts.chat = selfLib.test.contract.options "chat" cfg;
+      options.toh.test.contracts.chat = selfLib.test.contract.options "chat";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

@@ -31,7 +31,7 @@
       };
     in
     {
-      options.toh.test.contracts.s3 = selfLib.test.contract.options "s3" cfg;
+      options.toh.test.contracts.s3 = selfLib.test.contract.options "s3";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

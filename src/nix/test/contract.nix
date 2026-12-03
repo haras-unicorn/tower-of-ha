@@ -46,30 +46,12 @@ in
         )
       '';
 
-    options = capability: cfg: {
+    options = capability: {
       enable = lib.mkEnableOption "the ${capability} contract test";
 
       implementation = lib.mkOption {
-        type = lib.types.attrTag (
-          builtins.mapAttrs (
-            name: module:
-            lib.mkOption {
-              type = lib.types.submodule module;
-              description = "The ${name} implementation of the ${capability} capability";
-            }
-          ) cfg.implementationModules
-        );
+        type = selfLib.implementing.type capability;
         description = "The ${capability} implementation under test";
-      };
-
-      implementationModules = lib.mkOption {
-        type = lib.types.attrsOf lib.types.deferredModule;
-        default = { };
-        internal = true;
-        description = ''
-          The options of every ${capability} implementation, by tag. Each
-          implementation adds its own from a test module.
-        '';
       };
 
       server = lib.mkOption {
@@ -149,10 +131,7 @@ in
       {
         config = lib.mkMerge [
           {
-            toh.test.contracts.${capability} = {
-              implementationModules.${implementation} = { };
-              server = lib.mkIf picked server;
-            };
+            toh.test.contracts.${capability}.server = lib.mkIf picked server;
           }
           (lib.mkIf picked testConfig)
         ];

@@ -27,7 +27,7 @@
       };
     in
     {
-      options.toh.test.contracts.database = selfLib.test.contract.options "database" cfg;
+      options.toh.test.contracts.database = selfLib.test.contract.options "database";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

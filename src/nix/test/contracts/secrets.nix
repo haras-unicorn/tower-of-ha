@@ -32,7 +32,7 @@
       };
     in
     {
-      options.toh.test.contracts.secrets = selfLib.test.contract.options "secrets" cfg;
+      options.toh.test.contracts.secrets = selfLib.test.contract.options "secrets";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

@@ -34,7 +34,7 @@
       };
     in
     {
-      options.toh.test.contracts.email = selfLib.test.contract.options "email" cfg;
+      options.toh.test.contracts.email = selfLib.test.contract.options "email";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

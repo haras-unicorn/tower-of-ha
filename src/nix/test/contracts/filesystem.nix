@@ -73,7 +73,7 @@
         };
     in
     {
-      options.toh.test.contracts.filesystem = selfLib.test.contract.options "filesystem" cfg;
+      options.toh.test.contracts.filesystem = selfLib.test.contract.options "filesystem";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

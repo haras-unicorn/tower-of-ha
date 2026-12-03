@@ -28,7 +28,7 @@
       };
     in
     {
-      options.toh.test.contracts.git = selfLib.test.contract.options "git" cfg;
+      options.toh.test.contracts.git = selfLib.test.contract.options "git";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

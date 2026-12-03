@@ -46,7 +46,7 @@
       };
     in
     {
-      options.toh.test.contracts.kv = selfLib.test.contract.options "kv" cfg // {
+      options.toh.test.contracts.kv = selfLib.test.contract.options "kv" // {
         replicationLag = lib.mkOption {
           type = lib.types.ints.unsigned;
           default = 0;

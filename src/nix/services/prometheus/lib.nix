@@ -1,4 +1,9 @@
 {
+  self.lib.implementations.prometheus = {
+    capabilities = [ "metrics" ];
+    options = { };
+  };
+
   self.lib.services.prometheus = {
     /**
       A machine of the tests that serves Prometheus.

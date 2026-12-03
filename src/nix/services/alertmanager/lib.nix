@@ -1,4 +1,9 @@
 {
+  self.lib.implementations.alertmanager = {
+    capabilities = [ "alerts" ];
+    options = { };
+  };
+
   self.lib.services.alertmanager = {
     /**
       A machine of the tests that serves Alertmanager.

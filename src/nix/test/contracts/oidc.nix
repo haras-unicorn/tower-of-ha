@@ -32,7 +32,7 @@
       };
     in
     {
-      options.toh.test.contracts.oidc = selfLib.test.contract.options "oidc" cfg;
+      options.toh.test.contracts.oidc = selfLib.test.contract.options "oidc";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

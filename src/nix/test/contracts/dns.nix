@@ -20,7 +20,7 @@
       expected = serverMeta.network.ip;
     in
     {
-      options.toh.test.contracts.dns = selfLib.test.contract.options "dns" cfg;
+      options.toh.test.contracts.dns = selfLib.test.contract.options "dns";
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [

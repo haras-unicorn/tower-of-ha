@@ -1,4 +1,9 @@
 {
+  self.lib.implementations.synapse = {
+    capabilities = [ "chat" ];
+    options = { };
+  };
+
   self.lib.services.synapse = {
     /**
       A machine of the tests that serves Synapse.
