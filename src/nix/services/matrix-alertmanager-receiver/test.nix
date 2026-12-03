@@ -31,7 +31,7 @@
               isSystemUser = true;
               group = "reader";
             };
-            toh.services.alertmanager.matrix.invite = [ invitee ];
+            toh.services.matrix-alertmanager-receiver.invite = [ invitee ];
 
             # NOTE: synapse-apps, the bridge and the test all log in from the
             # first machine, more often than the default burst of logins per

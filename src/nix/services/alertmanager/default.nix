@@ -22,15 +22,16 @@
 
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager.endpoint;
 
+        receiverCfg = config.toh.services.matrix-alertmanager-receiver;
         receiverAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager-matrix.endpoint;
 
         receiver =
-          if cfg.matrix.enable then
+          if receiverCfg.enable then
             {
               name = "matrix";
               webhook_configs = [
                 {
-                  url = "https://${receiverAttrs.host}:${builtins.toString receiverAttrs.port}${cfg.matrix.alertsPath}/${cfg.matrix.roomName}";
+                  url = "https://${receiverAttrs.host}:${builtins.toString receiverAttrs.port}${receiverCfg.alertsPath}/${receiverCfg.roomName}";
                   send_resolved = true;
                 }
               ];

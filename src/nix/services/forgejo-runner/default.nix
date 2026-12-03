@@ -11,7 +11,7 @@
         ...
       }:
       let
-        cfg = config.toh.services.forgejo.runner;
+        cfg = config.toh.services.forgejo-runner;
 
         owner = "forgejo";
         group = "forgejo";
@@ -23,7 +23,7 @@
 
         machineName = config.toh.meta.machine.name;
         machineList = builtins.filter (
-          machine: machine.config.toh.services.forgejo.runner.enable
+          machine: machine.config.toh.services.forgejo-runner.enable
         ) config.toh.meta.cluster.machineList;
 
         forgejoUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint { };
@@ -63,7 +63,7 @@
             pkgs.usql
             pkgs.tohPackages.mustacheRenderer
           ];
-          textFile = ./runner.nu;
+          textFile = ./default.nu;
           textVariables = {
             TOH_FORGEJO_RUNNER_CONFIG_TEMPLATE = configTemplate;
             TOH_FORGEJO_RUNNER_CONFIG_PATH = configFile;
@@ -76,27 +76,25 @@
         };
       in
       {
-        options.toh.services.forgejo = {
-          runner = {
-            enable = lib.mkEnableOption "Forgejo Actions runner";
+        options.toh.services.forgejo-runner = {
+          enable = lib.mkEnableOption "Forgejo Actions runner";
 
-            hostPackages = lib.mkOption {
-              type = lib.types.listOf lib.types.package;
-              default = [
-                pkgs.bash
-                pkgs.coreutils
-                pkgs.curl
-                pkgs.gawk
-                pkgs.gitMinimal
-                pkgs.gnused
-                pkgs.nodejs
-              ];
-              defaultText = lib.literalExpression "[ pkgs.bash pkgs.coreutils pkgs.curl pkgs.gawk pkgs.gitMinimal pkgs.gnused pkgs.nodejs ]";
-              description = ''
-                Packages on the path of the jobs, which run on the host: a shell
-                for the run steps and Node.js for JavaScript actions.
-              '';
-            };
+          hostPackages = lib.mkOption {
+            type = lib.types.listOf lib.types.package;
+            default = [
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.curl
+              pkgs.gawk
+              pkgs.gitMinimal
+              pkgs.gnused
+              pkgs.nodejs
+            ];
+            defaultText = lib.literalExpression "[ pkgs.bash pkgs.coreutils pkgs.curl pkgs.gawk pkgs.gitMinimal pkgs.gnused pkgs.nodejs ]";
+            description = ''
+              Packages on the path of the jobs, which run on the host: a shell
+              for the run steps and Node.js for JavaScript actions.
+            '';
           };
         };
 

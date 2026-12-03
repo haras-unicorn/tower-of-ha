@@ -77,7 +77,7 @@
           forgejo = {
             config = {
               enable = lib.mkEnableOption "Enable forgejo config generation" // {
-                default = cfg.enable || cfg.runner.enable || cfg.init.enable;
+                default = cfg.enable || config.toh.services.forgejo-runner.enable || cfg.init.enable;
               };
 
               path = lib.mkOption {
@@ -245,9 +245,9 @@
 
           systemd.services.forgejo = lib.mkIf cfg.enable serviceOrdering;
 
-          systemd.services.forgejo-runner = lib.mkIf cfg.runner.enable serviceOrdering;
+          systemd.services.forgejo-runner = lib.mkIf config.toh.services.forgejo-runner.enable serviceOrdering;
 
-          systemd.services.forgejo-runner-config = lib.mkIf cfg.runner.enable serviceOrdering;
+          systemd.services.forgejo-runner-config = lib.mkIf config.toh.services.forgejo-runner.enable serviceOrdering;
 
           systemd.services.forgejo-auth = lib.mkIf cfg.init.enable serviceOrdering;
 
@@ -467,7 +467,7 @@
         dbInstance = config.toh.meta.database.instances.forgejo;
 
         runnerMachines = builtins.filter (
-          machine: machine.config.toh.services.forgejo.runner.enable
+          machine: machine.config.toh.services.forgejo-runner.enable
         ) config.toh.meta.cluster.machineList;
 
         forgejoAuth = selfLib.nushell.makeApplication pkgs {

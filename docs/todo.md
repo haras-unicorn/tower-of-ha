@@ -29,9 +29,9 @@ Found while fixing the tests, not `TODO` comments.
 
 ## Step 7: Behavior and invariant tests
 
-- `src/nix/services/forgejo/runner.nix`: the job cache is off, because it
-  listens on random ports on every address and its `host` setting does not move
-  them. Turn it back on for speed once it can listen on localhost only.
+- `src/nix/services/forgejo-runner/default.nix`: the job cache is off, because
+  it listens on random ports on every address and its `host` setting does not
+  move them. Turn it back on for speed once it can listen on localhost only.
 - `src/nix/test/invariants.nix`: the sops file of a machine also holds what the
   machine made on the way to its own secrets (cert requests and configs, the
   `*-input.json` files, `age-public`, the listing of cryl). The `map` listing of
@@ -174,7 +174,16 @@ From the human's read.
   and `pki-build-on-activation` become `programs-pki` and its parts then. A file
   that was folded into another keeps its module there under its old name, like
   `services-forgejo-config` in `forgejo/init.nix`; they become one module of the
-  part then.
+  part then. The same goes for the module and the test of
+  `matrix-alertmanager-receiver`, which are still named
+  `services-alertmanager-matrix`.
+- **Services of their own that still lean on their parent.** The Forgejo runner
+  runs as the `forgejo` user, reads the database of Forgejo to find its own id,
+  and needs `forgejo-config`, which `forgejo/init.nix` also orders before it.
+  Alertmanager reads the options of `matrix-alertmanager-receiver` to point its
+  receiver at it, and the bridge is on by default on Alertmanager machines. With
+  capabilities, each should only use what the `git` and `alerts` capabilities
+  offer.
 - `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
   `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
   parked), so it stays a file of its own. `build.nix` holds the script of the
@@ -295,9 +304,10 @@ From the human's read.
   to Alertmanager, and the copies of Alertmanager talking to each other. They
   break invariant 4 like the hops behind the proxy, and the same plan fixes
   them: only proxies talk across machines.
-- `src/nix/services/alertmanager/matrix.nix`: the bridge logs in at every start,
-  which leaves a new device on its chat user each time, and all bridges share
-  that user, so many starts at once can hit the login rate limit of Synapse.
+- `src/nix/services/matrix-alertmanager-receiver/default.nix`: the bridge logs
+  in at every start, which leaves a new device on its chat user each time, and
+  all bridges share that user, so many starts at once can hit the login rate
+  limit of Synapse.
 - `src/nix/services/synapse/apps.nu`: the `invite` of chat apps has no test.
 - `src/nix/services/falco/default.nix`: take Falco from nixpkgs and drop the
   `nixpkgs-unstable` input once NixOS 26.11 is out.
@@ -401,10 +411,10 @@ Service work that fits no step so far.
   Connect sources since 8.0 and the Forgejo guide of Authelia uses
   `require_pkce`. So PKCE is off for its client since 2026-11-28. Find out why
   (a setting of the source, a bug, a change in Forgejo), then turn it back on.
-- `src/nix/services/forgejo/runner.nix`: the runners fetch the actions of
-  `uses:` steps from `https://data.forgejo.org`, the default of Forgejo, which
-  is on the internet. Point `DEFAULT_ACTIONS_URL` at the Forgejo of the cluster
-  and keep the actions there.
+- `src/nix/services/forgejo-runner/default.nix`: the runners fetch the actions
+  of `uses:` steps from `https://data.forgejo.org`, the default of Forgejo,
+  which is on the internet. Point `DEFAULT_ACTIONS_URL` at the Forgejo of the
+  cluster and keep the actions there.
 - `src/nix/services/synapse/default.nix`: outgoing federation goes from the
   machine straight to the other server and not through the proxy, unlike the
   plan where only proxies talk across machines.

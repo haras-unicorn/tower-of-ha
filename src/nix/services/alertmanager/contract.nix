@@ -6,7 +6,7 @@
     implementation = "alertmanager";
     server = {
       imports = [ selfLib.services.alertmanager.testServer ];
-      toh.services.alertmanager.matrix.enable = false;
+      toh.services.matrix-alertmanager-receiver.enable = false;
     };
   };
 

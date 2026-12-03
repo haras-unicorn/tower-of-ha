@@ -185,7 +185,7 @@
             toh.services.maddy.enable = true;
             toh.services.authelia.enable = true;
             toh.services.forgejo.enable = true;
-            toh.services.forgejo.runner.enable = true;
+            toh.services.forgejo-runner.enable = true;
 
             toh.meta.git.apps.tester = { };
             users.groups.tester = { };

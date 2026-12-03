@@ -567,7 +567,10 @@ For the files of today that means:
 - The scripts are joined per part, like `forgejo/auth.nu` and `actions.nu` into
   `init.nu`, and renamed, like `valkey/primary.nu` to `default.nu`.
 - `forgejo/runner.nix` and `alertmanager/matrix.nix` become services of their
-  own.
+  own. **Done** on 2026-12-03, as `forgejo-runner` and
+  `matrix-alertmanager-receiver`, named after their programs like every other
+  service. They still lean on Forgejo and Alertmanager until the capabilities
+  (see [todo.md](./todo.md)).
 - What plugs into a contract leaves `test.nix` for `contract.nix`. **Done** on
   2026-12-03. A machine that both files need, like the test server of Synapse,
   went into `lib.nix` as `testServer`.

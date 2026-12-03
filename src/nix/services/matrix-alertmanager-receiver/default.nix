@@ -11,9 +11,7 @@
         ...
       }:
       let
-        cfg = config.toh.services.alertmanager.matrix;
-
-        enabled = config.toh.services.alertmanager.enable && cfg.enable;
+        cfg = config.toh.services.matrix-alertmanager-receiver;
 
         name = "alertmanager-matrix";
         app = "alerts";
@@ -58,7 +56,7 @@
           name = "${name}-prepare";
           text = pkgs.harasPackages.renderMustacheText {
             name = "${name}-prepare-text";
-            text = builtins.readFile ./matrix.nu;
+            text = builtins.readFile ./default.nu;
             vars = {
               TOH_ALERTMANAGER_MATRIX = builtins.toJSON (settings // { inherit (cfg) roomName; });
             };
@@ -66,13 +64,14 @@
         };
       in
       {
-        options.toh.services.alertmanager.matrix = {
+        options.toh.services.matrix-alertmanager-receiver = {
           enable = lib.mkOption {
             type = lib.types.bool;
-            default = true;
+            default = config.toh.services.alertmanager.enable;
+            defaultText = lib.literalExpression "config.toh.services.alertmanager.enable";
             description = ''
-              Whether Alertmanager posts the alerts into the room of the chat app
-              `alerts`, through a bridge on every Alertmanager machine.
+              Whether this machine runs the bridge that posts the alerts of
+              Alertmanager into the room of the chat app `alerts`.
             '';
           };
 
@@ -118,7 +117,7 @@
           };
         };
 
-        config = lib.mkIf enabled {
+        config = lib.mkIf cfg.enable {
           users.groups.${name} = { };
           users.users.${name} = {
             isSystemUser = true;

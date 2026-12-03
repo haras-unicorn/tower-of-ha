@@ -56,7 +56,7 @@
             toh.services.envoy.enable = true;
             toh.services.prometheus.enable = true;
             toh.services.alertmanager.enable = true;
-            toh.services.alertmanager.matrix.enable = false;
+            toh.services.matrix-alertmanager-receiver.enable = false;
             toh.services.falco.enable = true;
 
             environment.systemPackages = [

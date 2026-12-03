@@ -50,8 +50,8 @@ Tests: `contracts-alerts-alertmanager`, `services-alertmanager-matrix`.
 
 - **Shows:** an alert that every copy of Prometheus fires is held once by the
   alerts API. An alert arrives as a message in the room of the `alerts` chat
-  app, and the users of `toh.services.alertmanager.matrix.invite` are invited
-  into it.
+  app, and the users of `toh.services.matrix-alertmanager-receiver.invite` are
+  invited into it.
 - **Holes:** none for the room. The test lifts the login rate limit of Synapse,
   see the to-do about logins of chat apps.
 - **Failover:** none. Nothing checks that an alert is still sent once after one
