@@ -23,7 +23,7 @@
       # users, so those are the changes an app could try
       changes = {
         password = ''
-          dn: ${machines.server1.toh.meta.ldap.adminDistinguishedName}
+          dn: ${machines.server1.toh.capabilities.ldap.adminDistinguishedName}
           changetype: modify
           replace: userPassword
           userPassword: changed
@@ -65,7 +65,7 @@
             client =
               { config, pkgs, ... }:
               let
-                ldap = config.toh.meta.ldap;
+                ldap = config.toh.capabilities.ldap;
 
                 bound = pkgs.writeShellApplication {
                   name = "contract-ldap-bound";
@@ -94,7 +94,7 @@
                   };
               in
               {
-                toh.meta.ldap.apps.${app}.permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];
+                toh.capabilities.ldap.apps.${app}.permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];
 
                 toh.programs.pki.installCa = true;
 

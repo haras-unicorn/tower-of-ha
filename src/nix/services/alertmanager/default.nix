@@ -12,8 +12,6 @@
       let
         cfg = config.toh.services.alertmanager;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "alertmanager";
-
         ip = config.toh.meta.network.ip;
 
         # NOTE: the nixpkgs module joins the other managers on this port and
@@ -40,6 +38,8 @@
             { name = "nobody"; };
       in
       {
+        imports = [ (selfLib.implementing.follow "alerts" "alertmanager") ];
+
         options.toh.services.alertmanager = {
           enable = lib.mkEnableOption "Alertmanager, which sends each alert of the cluster once";
 
@@ -69,8 +69,8 @@
         };
 
         config = lib.mkMerge [
-          (lib.mkIf anyMachines {
-            toh.meta.alerts = {
+          (lib.mkIf (selfLib.implementing.provides config "alerts" "alertmanager") {
+            toh.capabilities.alerts = {
               host = proxyAttrs.host;
               port = proxyAttrs.port;
               managers = builtins.map (
@@ -118,7 +118,7 @@
               };
             };
 
-            toh.meta.metrics.targets.alertmanager.port = cfg.port;
+            toh.capabilities.metrics.targets.alertmanager.port = cfg.port;
 
             toh.programs.pki.installCa = true;
           })

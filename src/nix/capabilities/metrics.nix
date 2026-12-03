@@ -1,5 +1,7 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-metrics = {
+  self.nixosModules.capabilities-metrics = {
     flake = true;
     value =
       {
@@ -8,8 +10,19 @@
         ...
       }:
       {
-        options.toh.meta = {
+        options.toh.capabilities = {
           metrics = {
+            enable = lib.mkEnableOption "serving the metrics capability from this machine";
+
+            implementation = lib.mkOption {
+              type = lib.types.nullOr (selfLib.implementing.type "metrics");
+              default = null;
+              description = ''
+                The implementation of the metrics capability, the same on every machine of
+                the cluster, or null for a cluster without it.
+              '';
+            };
+
             host = lib.mkOption {
               type = lib.types.str;
               description = "Metrics query host (via proxy)";
@@ -24,8 +37,8 @@
             url = lib.mkOption {
               type = lib.types.str;
               readOnly = true;
-              default = "https://${config.toh.meta.metrics.host}:${builtins.toString config.toh.meta.metrics.port}";
-              defaultText = lib.literalExpression ''"https://''${config.toh.meta.metrics.host}:''${builtins.toString config.toh.meta.metrics.port}"'';
+              default = "https://${config.toh.capabilities.metrics.host}:${builtins.toString config.toh.capabilities.metrics.port}";
+              defaultText = lib.literalExpression ''"https://''${config.toh.capabilities.metrics.host}:''${builtins.toString config.toh.capabilities.metrics.port}"'';
               description = ''
                 Base URL of the metrics query API, which speaks the query API of
                 Prometheus (derived from host and port)

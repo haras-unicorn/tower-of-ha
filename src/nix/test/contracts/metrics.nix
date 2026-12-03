@@ -44,7 +44,7 @@
                   '';
                 };
 
-                toh.meta.metrics.targets.${app} = { inherit port; };
+                toh.capabilities.metrics.targets.${app} = { inherit port; };
 
                 toh.programs.pki.installCa = true;
 

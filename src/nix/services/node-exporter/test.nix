@@ -8,7 +8,7 @@
     { machineList, ... }:
     let
       first = builtins.head machineList;
-      metrics = first.toh.meta.metrics;
+      metrics = first.toh.capabilities.metrics;
       unit = "toh-check-fails.service";
     in
     {

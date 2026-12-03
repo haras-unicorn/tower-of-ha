@@ -16,7 +16,7 @@
         module =
           { config, pkgs, ... }:
           let
-            chat = config.toh.meta.chat;
+            chat = config.toh.capabilities.chat;
             user = chat.users.alerts;
             invitee = "@${chat.users.reader.name}:${chat.serverName}";
           in
@@ -25,7 +25,7 @@
 
             # NOTE: someone to invite into the room of the alerts, a chat
             # user that another app has
-            toh.meta.chat.apps.reader = { };
+            toh.capabilities.chat.apps.reader = { };
             users.groups.reader = { };
             users.users.reader = {
               isSystemUser = true;
@@ -46,7 +46,7 @@
             toh.services.valkey.enable = true;
             toh.services.synapse.enable = true;
 
-            toh.meta.metrics.alerts.${alert} = {
+            toh.capabilities.metrics.alerts.${alert} = {
               expression = "vector(1)";
               for = "0s";
               summary = "The test always fires this";
@@ -111,7 +111,7 @@
           "alerts-chat read | grep -F ${alert} > /dev/null", timeout=300
         )
         ${first.toh.meta.machine.name}.wait_until_succeeds(
-          "alerts-chat invited | grep -Fx '@${first.toh.meta.chat.users.reader.name}:${first.toh.meta.chat.serverName}'",
+          "alerts-chat invited | grep -Fx '@${first.toh.capabilities.chat.users.reader.name}:${first.toh.capabilities.chat.serverName}'",
           timeout=60,
         )
       '';

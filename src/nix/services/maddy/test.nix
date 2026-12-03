@@ -15,7 +15,7 @@
         toh.services.lldap.enable = true;
         toh.services.maddy.enable = true;
 
-        toh.meta.email.apps.test = {
+        toh.capabilities.email.apps.test = {
           user = config.toh.meta.user.user;
           group = config.toh.meta.user.group;
         };

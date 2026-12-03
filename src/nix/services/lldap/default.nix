@@ -13,8 +13,6 @@
       let
         cfg = config.toh.services.lldap;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "lldap";
-
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.ldap.endpoint;
 
         proxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.ldap.endpoint { };
@@ -35,6 +33,8 @@
         adminName = "admin";
       in
       {
+        imports = [ (selfLib.implementing.follow "ldap" "lldap") ];
+
         options.toh.services = {
           lldap = {
             enable = lib.mkEnableOption "LLDAP";
@@ -63,8 +63,8 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.ldap = {
+          (lib.mkIf (selfLib.implementing.provides config "ldap" "lldap") {
+            toh.capabilities.ldap = {
               host = proxyAttrs.host;
               port = proxyAttrs.port;
               ssl = proxyAttrs.protocol == "ldaps";
@@ -110,10 +110,10 @@
             services.lldap.settings = {
               ldap_host = config.toh.meta.network.ip;
               ldap_port = ldapPort;
-              ldap_base_dn = config.toh.meta.ldap.baseDistinguishedName;
+              ldap_base_dn = config.toh.capabilities.ldap.baseDistinguishedName;
               # NOTE: it says DN but LLDAP actually expects just a username
               ldap_user_dn = adminName;
-              ldap_user_email = "${adminName}@${config.toh.meta.email.domain}";
+              ldap_user_email = "${adminName}@${config.toh.capabilities.email.domain}";
               http_host = config.toh.meta.network.ip;
               http_port = httpPort;
               http_url = proxyUrl;
@@ -123,7 +123,7 @@
             services.lldap.environment = {
               LLDAP_KEY_SEED_FILE = config.toh.meta.sops.secrets."lldap-key-seed".path;
               LLDAP_JWT_SECRET_FILE = config.toh.meta.sops.secrets."lldap-jwt-secret".path;
-              LLDAP_DATABASE_URL_FILE = config.toh.meta.database.instances.lldap.url;
+              LLDAP_DATABASE_URL_FILE = config.toh.capabilities.database.instances.lldap.url;
               RUST_LOG = "warn";
             };
 
@@ -236,7 +236,7 @@
               };
             };
 
-            toh.meta.database.apps.${name} = {
+            toh.capabilities.database.apps.${name} = {
               user = owner;
               group = group;
               init.systemd.unit = "lldap-create-schema.service";

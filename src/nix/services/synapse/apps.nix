@@ -40,7 +40,7 @@
               TOH_SYNAPSE_APPS = builtins.toJSON {
                 url = "http://${config.toh.meta.network.ip}:${builtins.toString cfg.port}";
                 config = cfg.config.path;
-                inherit (config.toh.meta.chat) serverName;
+                inherit (config.toh.capabilities.chat) serverName;
                 users = builtins.map (
                   { name, invite, ... }:
                   {
@@ -66,13 +66,13 @@
         };
 
         config = {
-          toh.meta.chat.users = mergeByMachineApps (
+          toh.capabilities.chat.users = mergeByMachineApps (
             { name, ... }:
             {
               ${name} = {
                 name = chatName name;
                 password = config.toh.meta.sops.secrets."synapse-user-${name}-pass".path;
-                room = "#${chatName name}:${config.toh.meta.chat.serverName}";
+                room = "#${chatName name}:${config.toh.capabilities.chat.serverName}";
               };
             }
           );

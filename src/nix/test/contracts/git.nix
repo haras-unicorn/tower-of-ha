@@ -39,7 +39,7 @@
             client =
               { config, pkgs, ... }:
               let
-                git = config.toh.meta.git;
+                git = config.toh.capabilities.git;
                 user = git.users.${app};
                 repository = "${git.url}:${builtins.toString git.http.port}/${user.name}/${app}.git";
 
@@ -60,7 +60,7 @@
                     export GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt
                     git config --global credential.helper ${lib.getExe credentials}
                     git config --global user.name ${app}
-                    git config --global user.email ${app}@${config.toh.meta.email.domain}
+                    git config --global user.email ${app}@${config.toh.capabilities.email.domain}
                     git config --global init.defaultBranch main
                     cd "$HOME"
 
@@ -101,7 +101,7 @@
                 };
               in
               {
-                toh.meta.git.apps.${app} = { };
+                toh.capabilities.git.apps.${app} = { };
 
                 toh.programs.pki.installCa = true;
 

@@ -13,8 +13,6 @@
       let
         cfg = config.toh.services.forgejo;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "forgejo";
-
         httpPort = 3000;
         sshPort = 2222;
 
@@ -29,6 +27,8 @@
         group = "forgejo";
       in
       {
+        imports = [ (selfLib.implementing.follow "git" "forgejo") ];
+
         options.toh.services = {
           forgejo = {
             enable = lib.mkEnableOption "Forgejo git service";
@@ -48,8 +48,8 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.git = {
+          (lib.mkIf (selfLib.implementing.provides config "git" "forgejo") {
+            toh.capabilities.git = {
               http = {
                 host = proxyHttpAttrs.host;
                 port = proxyHttpAttrs.port;

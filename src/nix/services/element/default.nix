@@ -17,7 +17,7 @@
         element = pkgs.element-web.override {
           conf = {
             default_server_config = {
-              "m.homeserver".base_url = config.toh.meta.chat.url;
+              "m.homeserver".base_url = config.toh.capabilities.chat.url;
               "m.identity_server" = null;
             };
             disable_custom_urls = true;

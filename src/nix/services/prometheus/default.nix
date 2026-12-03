@@ -13,7 +13,6 @@
       let
         cfg = config.toh.services.prometheus;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "prometheus";
         prometheusMachines = selfLib.cluster.serviceMachines config "prometheus";
 
         machineList = config.toh.meta.cluster.machineList;
@@ -29,20 +28,24 @@
         address = port: "${ip}:${builtins.toString port}";
 
         targetNames = lib.unique (
-          builtins.concatMap (machine: builtins.attrNames machine.meta.metrics.targets) machineList
+          builtins.concatMap (
+            machine: builtins.attrNames machine.config.toh.capabilities.metrics.targets
+          ) machineList
         );
 
         makeScrapeConfig =
           name:
           let
-            machinesWithTarget = builtins.filter (machine: machine.meta.metrics.targets ? ${name}) machineList;
+            machinesWithTarget = builtins.filter (
+              machine: machine.config.toh.capabilities.metrics.targets ? ${name}
+            ) machineList;
           in
           {
             job_name = name;
             static_configs = builtins.map (
               machine:
               let
-                target = machine.meta.metrics.targets.${name};
+                target = machine.config.toh.capabilities.metrics.targets.${name};
               in
               {
                 targets = [ "${machine.meta.network.ip}:${builtins.toString target.port}" ];
@@ -54,7 +57,9 @@
             ) machinesWithTarget;
           };
 
-        alerts = builtins.foldl' (alerts: machine: alerts // machine.meta.metrics.alerts) { } machineList;
+        alerts = builtins.foldl' (
+          alerts: machine: alerts // machine.config.toh.capabilities.metrics.alerts
+        ) { } machineList;
 
         rules = pkgs.writeText "toh-alerts.rules" (
           builtins.toJSON {
@@ -79,7 +84,7 @@
           external_labels.${replicaLabel} = config.toh.meta.machine.name;
         };
 
-        managers = config.toh.meta.alerts.managers;
+        managers = config.toh.capabilities.alerts.managers;
 
         prometheusConfig = {
           global = globalConfig;
@@ -101,6 +106,8 @@
         networkDependencies = selfLib.systemd.follows [ "toh-network-online.target" ];
       in
       {
+        imports = [ (selfLib.implementing.follow "metrics" "prometheus") ];
+
         options.toh.services.prometheus = {
           enable = lib.mkEnableOption "Prometheus, with Thanos Query in front of all copies";
 
@@ -162,8 +169,8 @@
         };
 
         config = lib.mkMerge [
-          (lib.mkIf anyMachines {
-            toh.meta.metrics = {
+          (lib.mkIf (selfLib.implementing.provides config "metrics" "prometheus") {
+            toh.capabilities.metrics = {
               host = proxyAttrs.host;
               port = proxyAttrs.port;
             };
@@ -221,13 +228,13 @@
               };
             };
 
-            toh.meta.metrics.targets = {
+            toh.capabilities.metrics.targets = {
               prometheus.port = cfg.port;
               thanos-sidecar.port = cfg.thanos.sidecarHttpPort;
               thanos-query.port = cfg.thanos.queryHttpPort;
             };
 
-            toh.meta.metrics.alerts.TargetDown = {
+            toh.capabilities.metrics.alerts.TargetDown = {
               expression = "up == 0";
               for = cfg.alerts.targetDownFor;
               summary = "{{ $labels.job }} on {{ $labels.machine }} does not answer";

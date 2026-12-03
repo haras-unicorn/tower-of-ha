@@ -29,7 +29,7 @@
           ;
       in
       {
-        toh.meta.oidc.clients = mergeByMachineApps (
+        toh.capabilities.oidc.clients = mergeByMachineApps (
           { name, redirectUris, ... }:
           {
             ${name} = {

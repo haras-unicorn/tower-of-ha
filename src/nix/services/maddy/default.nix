@@ -13,8 +13,6 @@
       let
         cfg = config.toh.services.maddy;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "maddy";
-
         # NOTE: not in /run/maddy, the runtime directory of maddy, which goes
         # away whenever maddy stops, so the file was gone at the next start;
         # this one is the runtime directory of maddy-env and stays while that
@@ -31,16 +29,18 @@
         owner = "maddy";
         group = "maddy";
 
-        dbConfig = config.toh.meta.database;
-        dbInst = config.toh.meta.database.instances.maddy;
+        dbConfig = config.toh.capabilities.database;
+        dbInst = config.toh.capabilities.database.instances.maddy;
 
-        s3Bucket = config.toh.meta.s3.buckets.maddy;
+        s3Bucket = config.toh.capabilities.s3.buckets.maddy;
 
-        ldapConfig = config.toh.meta.ldap;
-        ldapUser = config.toh.meta.ldap.users.maddy;
+        ldapConfig = config.toh.capabilities.ldap;
+        ldapUser = config.toh.capabilities.ldap.users.maddy;
 
         clusterEmailApps = builtins.zipAttrsWith (_: builtins.head) (
-          builtins.map (machine: machine.meta.email.apps) config.toh.meta.cluster.machineList
+          builtins.map (
+            machine: machine.config.toh.capabilities.email.apps
+          ) config.toh.meta.cluster.machineList
         );
 
         accounts = [ "maddy" ] ++ builtins.attrNames clusterEmailApps;
@@ -50,6 +50,8 @@
         submissionProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.maddy-submission.endpoint;
       in
       {
+        imports = [ (selfLib.implementing.follow "email" "maddy") ];
+
         options.toh.services = {
           maddy = {
             enable = lib.mkEnableOption "Maddy mail server";
@@ -76,11 +78,11 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.email = {
+          (lib.mkIf (selfLib.implementing.provides config "email" "maddy") {
+            toh.capabilities.email = {
               admin = selfLib.capabilities.email.makeAddress {
                 name = "maddy";
-                host = config.toh.meta.email.domain;
+                host = config.toh.capabilities.email.domain;
               };
 
               submission = {
@@ -97,8 +99,8 @@
               user = owner;
               group = group;
               enable = true;
-              hostname = config.toh.meta.email.domain;
-              primaryDomain = config.toh.meta.email.domain;
+              hostname = config.toh.capabilities.email.domain;
+              primaryDomain = config.toh.capabilities.email.domain;
               localDomains = [
                 smtpProxyAttrs.host
                 submissionProxyAttrs.host
@@ -131,15 +133,15 @@
                   imapSqlDsn =
                     "user=maddy"
                     + " password={env:MADDY_DB_PASSWORD}"
-                    + " host=${config.toh.meta.database.host}"
-                    + " port=${builtins.toString config.toh.meta.database.port}"
+                    + " host=${config.toh.capabilities.database.host}"
+                    + " port=${builtins.toString config.toh.capabilities.database.port}"
                     + " dbname=maddy"
                     + " "
                     + builtins.concatStringsSep " " (
                       lib.mapAttrsToList (name: value: "${name}=${builtins.toString value}") dbInst.parameters
                     );
 
-                  s3Host = "${config.toh.meta.s3.host}:${builtins.toString config.toh.meta.s3.port}";
+                  s3Host = "${config.toh.capabilities.s3.host}:${builtins.toString config.toh.capabilities.s3.port}";
 
                   submissionBind = "tcp://${config.toh.meta.network.ip}:${builtins.toString submissionPort}";
 
@@ -151,7 +153,7 @@
                   auth_map email_localpart
 
                   auth.ldap local_authdb {
-                    urls ${config.toh.meta.ldap.url}
+                    urls ${config.toh.capabilities.ldap.url}
                     bind plain "${ldapUser.dn}" {env:MADDY_LDAP_BIND_PASSWORD}
                     ${ldapTemplateAttr}
                   }
@@ -166,7 +168,7 @@
                       access_key {env:MADDY_S3_ACCESS_KEY}
                       secret_key {env:MADDY_S3_SECRET_KEY}
                       bucket maddy
-                      region ${config.toh.meta.s3.region}
+                      region ${config.toh.capabilities.s3.region}
                     }
                   }
 
@@ -198,7 +200,7 @@
                   }
 
                   submission ${submissionBind} {
-                    hostname ${config.toh.meta.email.domain}
+                    hostname ${config.toh.capabilities.email.domain}
                     limits {
                       all rate 50 1s
                     }
@@ -350,13 +352,13 @@
 
             programs.rust-motd.settings.service_status.Maddy = "maddy";
 
-            toh.meta.ldap.apps.maddy = {
+            toh.capabilities.ldap.apps.maddy = {
               user = owner;
               group = group;
               permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];
             };
 
-            toh.meta.database.apps.maddy = {
+            toh.capabilities.database.apps.maddy = {
               user = owner;
               group = group;
             };
@@ -391,7 +393,7 @@
               );
             };
 
-            toh.meta.s3.apps.maddy = {
+            toh.capabilities.s3.apps.maddy = {
               user = owner;
               group = group;
             };

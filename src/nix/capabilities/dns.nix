@@ -22,6 +22,26 @@
         ) domains
       );
 
+  self.nixosModules.capabilities-dns = {
+    flake = true;
+    value =
+      { lib, ... }:
+      {
+        options.toh.capabilities.dns = {
+          enable = lib.mkEnableOption "serving the dns capability from this machine";
+
+          implementation = lib.mkOption {
+            type = lib.types.nullOr (selfLib.implementing.type "dns");
+            default = null;
+            description = ''
+              The implementation of the dns capability, the same on every machine of
+              the cluster, or null for a cluster without it.
+            '';
+          };
+
+        };
+      };
+  };
   self.unitTests.dns =
     let
       routeToIp = selfLib.capabilities.dns.routeToIp;
@@ -81,4 +101,5 @@
         };
       };
     };
+
 }

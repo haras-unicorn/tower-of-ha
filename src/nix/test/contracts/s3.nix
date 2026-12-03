@@ -42,7 +42,7 @@
             client =
               { config, pkgs, ... }:
               let
-                s3 = config.toh.meta.s3;
+                s3 = config.toh.capabilities.s3;
                 address = "${s3.host}:${builtins.toString s3.port}";
 
                 clients.s3 =
@@ -66,8 +66,8 @@
                   };
               in
               {
-                toh.meta.s3.apps.${app} = { };
-                toh.meta.s3.apps.${otherApp} = {
+                toh.capabilities.s3.apps.${app} = { };
+                toh.capabilities.s3.apps.${otherApp} = {
                   user = app;
                   group = app;
                 };

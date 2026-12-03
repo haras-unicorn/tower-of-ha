@@ -43,9 +43,9 @@
               LLDAP_LDAP_USER_PASS_FILE = config.toh.meta.sops.secrets."lldap-admin-pass".path;
             };
 
-            toh.meta.ldap = {
+            toh.capabilities.ldap = {
               # NOTE: all users are under ou=people + base DN
-              adminDistinguishedName = "uid=admin,ou=people,${config.toh.meta.ldap.baseDistinguishedName}";
+              adminDistinguishedName = "uid=admin,ou=people,${config.toh.capabilities.ldap.baseDistinguishedName}";
               adminPassword = config.toh.meta.sops.secrets."lldap-admin-pass".path;
             };
 

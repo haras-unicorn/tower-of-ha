@@ -23,7 +23,7 @@
           ;
       in
       {
-        toh.meta.s3.buckets = mergeByMachineApps (
+        toh.capabilities.s3.buckets = mergeByMachineApps (
           {
             name,
             garageUser,

@@ -30,7 +30,7 @@
 
         secretPath = config.toh.meta.sops.secrets."forgejo-runner-secret".path;
 
-        dbInstance = config.toh.meta.database.instances.forgejo;
+        dbInstance = config.toh.capabilities.database.instances.forgejo;
 
         yamlFormat = pkgs.formats.yaml { };
         configTemplate = yamlFormat.generate "forgejo-runner-config" {

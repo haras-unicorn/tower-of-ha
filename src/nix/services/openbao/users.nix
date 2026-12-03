@@ -25,14 +25,14 @@
           ];
           textFile = ./secrets.nu;
           textVariables = {
-            TOH_OPENBAO_KEYS_MOUNT = config.toh.meta.secrets.keys.mount;
-            TOH_OPENBAO_AGE_PATH = config.toh.meta.secrets.files.age;
-            TOH_OPENBAO_RESPONSE_PATH = config.toh.meta.secrets.files.response;
-            TOH_OPENBAO_METADATA_PATH = config.toh.meta.secrets.files.metadata;
-            TOH_OPENBAO_TOKEN_PATH = config.toh.meta.secrets.files.token;
+            TOH_OPENBAO_KEYS_MOUNT = config.toh.capabilities.secrets.keys.mount;
+            TOH_OPENBAO_AGE_PATH = config.toh.capabilities.secrets.files.age;
+            TOH_OPENBAO_RESPONSE_PATH = config.toh.capabilities.secrets.files.response;
+            TOH_OPENBAO_METADATA_PATH = config.toh.capabilities.secrets.files.metadata;
+            TOH_OPENBAO_TOKEN_PATH = config.toh.capabilities.secrets.files.token;
             TOH_OPENBAO_MACHINE_NAME = config.toh.meta.machine.name;
-            TOH_OPENBAO_MACHINES_KEY = config.toh.meta.secrets.keys.machines;
-            TOH_OPENBAO_AGE_KEY = config.toh.meta.secrets.keys.age;
+            TOH_OPENBAO_MACHINES_KEY = config.toh.capabilities.secrets.keys.machines;
+            TOH_OPENBAO_AGE_KEY = config.toh.capabilities.secrets.keys.age;
           };
         };
       in
@@ -59,10 +59,10 @@
             unitConfig = {
               DefaultDependencies = "no";
               RequiresMountsFor = [
-                config.toh.meta.secrets.files.age
-                config.toh.meta.secrets.files.response
-                config.toh.meta.secrets.files.metadata
-                config.toh.meta.secrets.files.token
+                config.toh.capabilities.secrets.files.age
+                config.toh.capabilities.secrets.files.response
+                config.toh.capabilities.secrets.files.metadata
+                config.toh.capabilities.secrets.files.token
               ];
             };
           };
@@ -78,10 +78,10 @@
             unitConfig = {
               DefaultDependencies = "no";
               RequiresMountsFor = [
-                config.toh.meta.secrets.files.age
-                config.toh.meta.secrets.files.response
-                config.toh.meta.secrets.files.metadata
-                config.toh.meta.secrets.files.token
+                config.toh.capabilities.secrets.files.age
+                config.toh.capabilities.secrets.files.response
+                config.toh.capabilities.secrets.files.metadata
+                config.toh.capabilities.secrets.files.token
               ];
             };
           };
@@ -116,8 +116,8 @@
           runtimeInputs = [ pkgs.openbao ];
           textFile = ./token.nu;
           textVariables = {
-            TOH_OPENBAO_TOKEN_PATH = config.toh.meta.secrets.files.token;
-            TOH_OPENBAO_RESPONSE_PATH = config.toh.meta.secrets.files.response;
+            TOH_OPENBAO_TOKEN_PATH = config.toh.capabilities.secrets.files.token;
+            TOH_OPENBAO_RESPONSE_PATH = config.toh.capabilities.secrets.files.response;
             TOH_OPENBAO_MACHINE_USERNAME = config.toh.meta.machine.name;
             TOH_OPENBAO_MACHINE_PASSWORD_PATH =
               config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;

@@ -125,7 +125,7 @@
       ) machineList;
       first = builtins.head nodes;
 
-      chat = first.toh.meta.chat;
+      chat = first.toh.capabilities.chat;
       domain = "matrix.test";
 
       subnetRange = subnet: "${subnet.ip}/${builtins.toString subnet.bits}";
@@ -178,7 +178,7 @@
             toh.services.synapse.federation.allowedIpRanges = [
               (subnetRange config.toh.meta.network.subnet)
             ];
-            toh.meta.chat.apps.federation = {
+            toh.capabilities.chat.apps.federation = {
               user = "root";
               group = "root";
             };

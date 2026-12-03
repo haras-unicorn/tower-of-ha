@@ -43,7 +43,7 @@
             client =
               { config, pkgs, ... }:
               let
-                client = config.toh.meta.oidc.clients.${app};
+                client = config.toh.capabilities.oidc.clients.${app};
                 redirectUri = "https://${app}.${config.toh.meta.domains.service}/callback";
 
                 authorize = pkgs.writeShellApplication {
@@ -93,7 +93,7 @@
                 };
               in
               {
-                toh.meta.oidc.apps.${app}.redirectUris = [ redirectUri ];
+                toh.capabilities.oidc.apps.${app}.redirectUris = [ redirectUri ];
 
                 toh.programs.pki.installCa = true;
 

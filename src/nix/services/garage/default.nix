@@ -13,7 +13,6 @@
       let
         cfg = config.toh.services.garage;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "garage";
         garageMachines = selfLib.cluster.serviceMachines config "garage";
         numberOfMachines = builtins.length garageMachines;
         replicationFactor =
@@ -39,6 +38,8 @@
         webProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.garage-web.endpoint;
       in
       {
+        imports = [ (selfLib.implementing.follow "s3" "garage") ];
+
         options.toh.services = {
           garage = {
             enable = lib.mkEnableOption "Garage S3 storage";
@@ -74,8 +75,8 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.s3 = {
+          (lib.mkIf (selfLib.implementing.provides config "s3" "garage") {
+            toh.capabilities.s3 = {
               protocol = "s3";
               host = proxyAttrs.host;
               port = proxyAttrs.port;

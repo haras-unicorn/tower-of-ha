@@ -35,6 +35,8 @@
         package = config.services.easytier.package;
       in
       {
+        imports = [ (selfLib.implementing.follow "vpn" "easytier") ];
+
         options.toh.services = {
           easytier = {
             enable = lib.mkEnableOption "EasyTier";

@@ -106,9 +106,9 @@
 
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
-          toh.meta.metrics.targets.${job}.port = cfg.port;
+          toh.capabilities.metrics.targets.${job}.port = cfg.port;
 
-          toh.meta.metrics.alerts = {
+          toh.capabilities.metrics.alerts = {
             FalcoCriticalRuleMatched = {
               expression = matchesOf critical;
               severity = "critical";

@@ -85,21 +85,30 @@ in
       && selfLib.cluster.anyServiceMachines config implementation;
 
     /**
-      The definitions of the service of an implementation that follow its
+      The module with which the service of an implementation follows its
       capability: when the capability is on on this machine and picks the
       implementation, the service is on, with the options of its tag, as
       defaults, so that what is set on the service itself wins.
     */
     follow =
-      config: capability: implementation:
+      capability: implementation:
+      { config, ... }:
       let
         cfg = config.toh.capabilities.${capability};
+
+        picked = selfLib.implementing.picked config capability implementation;
+
+        # NOTE: the module system reads the names of what an mkIf defines
+        # before its condition, so the tag is read only once it is picked
+        tag = if picked then cfg.implementation.${implementation} else { };
       in
-      lib.mkIf (cfg.enable && selfLib.implementing.picked config capability implementation) {
-        toh.services.${implementation} = {
-          enable = lib.mkDefault true;
-        }
-        // builtins.mapAttrs (_: lib.mkDefault) cfg.implementation.${implementation};
+      {
+        config = lib.mkIf (cfg.enable && picked) {
+          toh.services.${implementation} = {
+            enable = lib.mkDefault true;
+          }
+          // builtins.mapAttrs (_: lib.mkDefault) tag;
+        };
       };
   };
 
@@ -145,16 +154,27 @@ in
 
     test-follow = {
       expr =
-        (selfLib.implementing.follow (exampleConfig { patroni = { }; } true) "database" "patroni")
-        .content.toh.services.patroni.enable.content;
+        (selfLib.implementing.follow "database" "patroni" {
+          config = exampleConfig { patroni = { }; } true;
+        }).config.content.toh.services.patroni.enable.content;
       expected = true;
     };
 
     test-follow-off = {
       expr =
-        (selfLib.implementing.follow (exampleConfig { patroni = { }; } false) "database" "patroni")
-        .condition;
+        (selfLib.implementing.follow "database" "patroni" {
+          config = exampleConfig { patroni = { }; } false;
+        }).config.condition;
       expected = false;
+    };
+
+    test-follow-none = {
+      expr = builtins.attrNames (
+        (selfLib.implementing.follow "database" "patroni" {
+          config = exampleConfig null true;
+        }).config.content.toh.services.patroni
+      );
+      expected = [ "enable" ];
     };
   };
 }

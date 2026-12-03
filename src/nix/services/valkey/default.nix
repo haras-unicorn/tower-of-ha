@@ -18,7 +18,6 @@
       let
         cfg = config.toh.services.valkey;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "valkey";
         valkeyMachines = selfLib.cluster.serviceMachines config "valkey";
 
         valkeyPort = 6379;
@@ -85,6 +84,8 @@
         };
       in
       {
+        imports = [ (selfLib.implementing.follow "kv" "valkey") ];
+
         options.toh.services = {
           valkey = {
             enable = lib.mkEnableOption "Valkey";
@@ -148,8 +149,8 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.kv = {
+          (lib.mkIf (selfLib.implementing.provides config "kv" "valkey") {
+            toh.capabilities.kv = {
               protocol = "rediss";
               host = proxyAttrs.host;
               port = proxyAttrs.port;

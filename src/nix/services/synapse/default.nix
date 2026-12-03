@@ -12,11 +12,9 @@
       let
         cfg = config.toh.services.synapse;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "synapse";
-
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.synapse.endpoint;
 
-        kvInstance = config.toh.meta.kv.instances.synapse;
+        kvInstance = config.toh.capabilities.kv.instances.synapse;
 
         serviceTargets = [
           "toh-database-online.target"
@@ -26,6 +24,8 @@
         serviceDependencies = [ "synapse-config.service" ] ++ serviceTargets;
       in
       {
+        imports = [ (selfLib.implementing.follow "chat" "synapse") ];
+
         options.toh.services = {
           synapse = {
             enable = lib.mkEnableOption "Matrix Synapse";
@@ -84,8 +84,8 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.chat = {
+          (lib.mkIf (selfLib.implementing.provides config "chat" "synapse") {
+            toh.capabilities.chat = {
               host = proxyAttrs.host;
               port = proxyAttrs.port;
             };
@@ -98,8 +98,8 @@
               extraConfigFiles = [ cfg.config.path ];
 
               settings = {
-                server_name = config.toh.meta.chat.serverName;
-                public_baseurl = config.toh.meta.chat.url;
+                server_name = config.toh.capabilities.chat.serverName;
+                public_baseurl = config.toh.capabilities.chat.url;
                 # NOTE: other servers find the proxy through this file, because
                 # without it they would look for the server on port 8448
                 serve_server_wellknown = true;
@@ -114,8 +114,8 @@
 
                 redis = {
                   enabled = true;
-                  host = config.toh.meta.kv.host;
-                  port = config.toh.meta.kv.port;
+                  host = config.toh.capabilities.kv.host;
+                  port = config.toh.capabilities.kv.port;
                   dbid = kvInstance.database;
                   use_tls = true;
                   ca_file = kvInstance.ssl.ca;

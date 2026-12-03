@@ -30,7 +30,7 @@
           { name, ... }:
           {
             inherit name;
-            email = "${name}@${config.toh.meta.email.domain}";
+            email = "${name}@${config.toh.capabilities.email.domain}";
             password = config.toh.meta.sops.secrets."forgejo-app-${name}-pass".path;
           }
         ) clusterApps;
@@ -59,7 +59,7 @@
         };
 
         config = {
-          toh.meta.git.users = mergeByMachineApps (
+          toh.capabilities.git.users = mergeByMachineApps (
             { name, ... }:
             {
               ${name} = {

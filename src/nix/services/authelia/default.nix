@@ -16,8 +16,6 @@
 
         format = pkgs.formats.yaml { };
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "authelia";
-
         proxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.authelia.endpoint;
 
@@ -27,9 +25,9 @@
         owner = name;
         group = name;
 
-        ldapConfig = config.toh.meta.ldap;
+        ldapConfig = config.toh.capabilities.ldap;
 
-        dbConfig = config.toh.meta.database;
+        dbConfig = config.toh.capabilities.database;
         dbName =
           if dbConfig.protocol == "postgresql" then
             "postgres"
@@ -39,18 +37,20 @@
             "local"
           else
             builtins.throw "Unsupported Authelia database";
-        dbInstance = config.toh.meta.database.instances.${name};
+        dbInstance = config.toh.capabilities.database.instances.${name};
 
-        kvConfig = config.toh.meta.kv;
+        kvConfig = config.toh.capabilities.kv;
         kvName = if kvConfig.protocol == "redis" then "redis" else "redis";
-        kvInstance = config.toh.meta.kv.instances.${name};
+        kvInstance = config.toh.capabilities.kv.instances.${name};
 
-        emailConfig = config.toh.meta.email;
-        emailInstance = config.toh.meta.email.emails.${name};
+        emailConfig = config.toh.capabilities.email;
+        emailInstance = config.toh.capabilities.email.emails.${name};
 
         trust = "/run/authelia/trust";
       in
       {
+        imports = [ (selfLib.implementing.follow "oidc" "authelia") ];
+
         options.toh.services = {
           authelia = {
             enable = lib.mkEnableOption "Authelia";
@@ -58,8 +58,8 @@
         };
 
         config = lib.mkMerge [
-          (lib.mkIf anyMachines {
-            toh.meta.oidc = {
+          (lib.mkIf (selfLib.implementing.provides config "oidc" "authelia") {
+            toh.capabilities.oidc = {
               issuer = proxyUrl;
               baseUrl = proxyUrl;
             };
@@ -453,18 +453,18 @@
               };
             };
 
-            toh.meta.ldap.apps.${name} = {
+            toh.capabilities.ldap.apps.${name} = {
               user = owner;
               group = group;
               permissions = [ selfLib.capabilities.ldap.permissions.passwordChange ];
             };
 
-            toh.meta.email.apps.${name} = {
+            toh.capabilities.email.apps.${name} = {
               user = owner;
               group = group;
             };
 
-            toh.meta.kv.apps.${name} = {
+            toh.capabilities.kv.apps.${name} = {
               user = owner;
               group = group;
               database = port;
@@ -500,7 +500,7 @@
                 };
               };
 
-            toh.meta.database.apps.${name} = {
+            toh.capabilities.database.apps.${name} = {
               user = owner;
               group = group;
               init.systemd.unit = "authelia-authelia-storage-migration.service";

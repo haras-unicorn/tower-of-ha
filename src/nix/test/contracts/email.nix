@@ -48,7 +48,7 @@
             client =
               { config, pkgs, ... }:
               let
-                email = config.toh.meta.email;
+                email = config.toh.capabilities.email;
                 inbox = email.emails.${app};
                 otherInbox = email.emails.${otherApp};
 
@@ -118,8 +118,8 @@
                 };
               in
               {
-                toh.meta.email.apps.${app} = { };
-                toh.meta.email.apps.${otherApp} = {
+                toh.capabilities.email.apps.${app} = { };
+                toh.capabilities.email.apps.${otherApp} = {
                   user = app;
                   group = app;
                 };

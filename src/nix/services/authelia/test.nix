@@ -18,7 +18,7 @@
           toh.services.garage.enable = true;
           toh.services.maddy.enable = true;
           toh.services.authelia.enable = true;
-          toh.meta.oidc.apps.test = {
+          toh.capabilities.oidc.apps.test = {
             user = "test";
             group = "test";
             redirectUris = [ "https://${config.toh.meta.machine.name}.${config.toh.meta.domains.node}" ];

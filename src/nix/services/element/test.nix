@@ -13,7 +13,7 @@
 
         # NOTE: Element only needs the address of the chat, so the test gives
         # it one instead of running Synapse
-        toh.meta.chat.host = "synapse.service.toh";
+        toh.capabilities.chat.host = "synapse.service.toh";
       };
     };
 
@@ -26,7 +26,7 @@
       (node: ''
         config = json.loads(command_node.succeed("curl -sf https://element.service.toh/config.json"))
         base_url = config["default_server_config"]["m.homeserver"]["base_url"]
-        assert base_url == "${node.toh.meta.chat.url}", base_url
+        assert base_url == "${node.toh.capabilities.chat.url}", base_url
         assert config["integrations_ui_url"] is None, config["integrations_ui_url"]
       '')
     ];

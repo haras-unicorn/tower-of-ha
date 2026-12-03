@@ -43,7 +43,7 @@
             client =
               { config, pkgs, ... }:
               let
-                secrets = config.toh.meta.secrets;
+                secrets = config.toh.capabilities.secrets;
                 secretPath = "${secrets.keys.machines}/${config.toh.meta.machine.name}";
 
                 contract = pkgs.writeShellApplication {

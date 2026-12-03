@@ -1,11 +1,24 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-oidc = {
+  self.nixosModules.capabilities-oidc = {
     flake = true;
     value =
       { lib, ... }:
       {
-        options.toh.meta = {
+        options.toh.capabilities = {
           oidc = {
+            enable = lib.mkEnableOption "serving the oidc capability from this machine";
+
+            implementation = lib.mkOption {
+              type = lib.types.nullOr (selfLib.implementing.type "oidc");
+              default = null;
+              description = ''
+                The implementation of the oidc capability, the same on every machine of
+                the cluster, or null for a cluster without it.
+              '';
+            };
+
             issuer = lib.mkOption {
               type = lib.types.str;
               description = "OIDC issuer URL";

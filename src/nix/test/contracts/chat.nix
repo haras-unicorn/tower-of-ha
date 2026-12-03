@@ -42,7 +42,7 @@
       client =
         { config, pkgs, ... }:
         let
-          chat = config.toh.meta.chat;
+          chat = config.toh.capabilities.chat;
           user = chat.users.${app};
 
           stateDirectory = "/var/lib/contract-chat";
@@ -113,7 +113,7 @@
           };
         in
         {
-          toh.meta.chat.apps.${app} = { };
+          toh.capabilities.chat.apps.${app} = { };
 
           toh.programs.pki.installCa = true;
 

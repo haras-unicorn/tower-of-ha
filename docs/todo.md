@@ -160,13 +160,18 @@ From the human's read.
   and `src/nix/programs/`, the files and scripts renamed and folded as listed
   there. This replaces folding `users.nix` and `apps.nix` into `default.nix`,
   since the anatomy keeps them as parts.
-- **Capabilities.** Bring the modules into the shape of
+- **Capabilities.** What is left of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
-  `toh.capabilities.<capability>` in `src/nix/capabilities/`, with what
-  `toh.meta.<capability>` holds today, a `lib.nix` per implementation that
-  registers it in `self.lib.implementations`, where the capabilities and
-  contracts take their tags from, the helper that sets the options of a service
-  from its capability, and the config of `meta/proxy.nix` as a helper.
+  the tests turn on capabilities and not services; Chrony and Envoy follow their
+  capability like the others, while today they set its `enable` themselves; and
+  the config of `src/nix/capabilities/proxy.nix`, which came from
+  `meta/proxy.nix`, becomes a helper. The tags of the implementations have no
+  options yet; an option of a service moves into its tag once a deployment has
+  to tune it through the capability.
+- `src/nix/programs/cli/default.nix`: the scripts of the CLI read the
+  capabilities of a machine in its `meta`, like `$machine.meta.ldap.url`, so the
+  CLI folds `toh.capabilities` back into `meta` in its old shape. In the fourth
+  pass, the scripts read them from a `capabilities` of their own.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name
@@ -432,7 +437,7 @@ Service work that fits no step so far.
   the proxy. The comment names Traefik for proxying UDP, which is stale now that
   the proxy is going to be Envoy.
 - `src/nix/services/lldap/default.nix`: send app emails through the email
-  capability (`toh.meta.email`).
+  capability (`toh.capabilities.email`).
 - `src/nix/services/patroni/default.nix`: make the configuration store (etcd)
   configurable.
 - `src/nix/programs/pki/default.nix`: use hex once cryl supports it. That is a

@@ -1,5 +1,7 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-chat = {
+  self.nixosModules.capabilities-chat = {
     flake = true;
     value =
       {
@@ -8,8 +10,19 @@
         ...
       }:
       {
-        options.toh.meta = {
+        options.toh.capabilities = {
           chat = {
+            enable = lib.mkEnableOption "serving the chat capability from this machine";
+
+            implementation = lib.mkOption {
+              type = lib.types.nullOr (selfLib.implementing.type "chat");
+              default = null;
+              description = ''
+                The implementation of the chat capability, the same on every machine of
+                the cluster, or null for a cluster without it.
+              '';
+            };
+
             host = lib.mkOption {
               type = lib.types.str;
               description = "Chat server host (via proxy)";
@@ -23,8 +36,8 @@
 
             serverName = lib.mkOption {
               type = lib.types.str;
-              default = config.toh.meta.chat.host;
-              defaultText = lib.literalExpression "config.toh.meta.chat.host";
+              default = config.toh.capabilities.chat.host;
+              defaultText = lib.literalExpression "config.toh.capabilities.chat.host";
               description = ''
                 Name of the chat server, the part after the colon in the names
                 of users and rooms. It is part of every name, so it cannot change
@@ -36,8 +49,8 @@
             url = lib.mkOption {
               type = lib.types.str;
               readOnly = true;
-              default = "https://${config.toh.meta.chat.host}:${builtins.toString config.toh.meta.chat.port}";
-              defaultText = lib.literalExpression ''"https://''${config.toh.meta.chat.host}:''${builtins.toString config.toh.meta.chat.port}"'';
+              default = "https://${config.toh.capabilities.chat.host}:${builtins.toString config.toh.capabilities.chat.port}";
+              defaultText = lib.literalExpression ''"https://''${config.toh.capabilities.chat.host}:''${builtins.toString config.toh.capabilities.chat.port}"'';
               description = "Chat server base URL (derived from host and port)";
             };
 

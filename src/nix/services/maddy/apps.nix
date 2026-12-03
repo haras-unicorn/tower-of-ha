@@ -16,7 +16,7 @@
             extend =
               { name, ... }:
               {
-                ldapUser = config.toh.meta.ldap.users.${name};
+                ldapUser = config.toh.capabilities.ldap.users.${name};
               };
           })
           mergeByMachineApps
@@ -24,20 +24,20 @@
       in
       {
         config = {
-          toh.meta.email.emails = mergeByMachineApps (
+          toh.capabilities.email.emails = mergeByMachineApps (
             { name, ldapUser, ... }:
             {
               ${name} = {
                 address = selfLib.capabilities.email.makeAddress {
                   inherit name;
-                  host = config.toh.meta.email.domain;
+                  host = config.toh.capabilities.email.domain;
                 };
                 password = ldapUser.password;
               };
             }
           );
 
-          toh.meta.ldap.apps = mergeByMachineApps (
+          toh.capabilities.ldap.apps = mergeByMachineApps (
             {
               name,
               user,

@@ -13,8 +13,6 @@
       let
         cfg = config.toh.services.patroni;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "patroni";
-
         subnetAttrs = config.toh.meta.network.subnet;
         subnetCidr = "${subnetAttrs.ip}/${builtins.toString subnetAttrs.bits}";
 
@@ -41,6 +39,8 @@
           };
       in
       {
+        imports = [ (selfLib.implementing.follow "database" "patroni") ];
+
         options.toh.services = {
           patroni = {
             enable = lib.mkEnableOption "Patroni";
@@ -80,8 +80,8 @@
               isSystemUser = true;
             };
           })
-          (lib.mkIf anyMachines {
-            toh.meta.database = {
+          (lib.mkIf (selfLib.implementing.provides config "database" "patroni") {
+            toh.capabilities.database = {
               protocol = "postgresql";
               host = proxyAttrs.host;
               port = proxyAttrs.port;

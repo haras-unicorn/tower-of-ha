@@ -1,5 +1,7 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-git = {
+  self.nixosModules.capabilities-git = {
     flake = true;
     value =
       {
@@ -8,8 +10,19 @@
         ...
       }:
       {
-        options.toh.meta = {
+        options.toh.capabilities = {
           git = {
+            enable = lib.mkEnableOption "serving the git capability from this machine";
+
+            implementation = lib.mkOption {
+              type = lib.types.nullOr (selfLib.implementing.type "git");
+              default = null;
+              description = ''
+                The implementation of the git capability, the same on every machine of
+                the cluster, or null for a cluster without it.
+              '';
+            };
+
             http = {
               host = lib.mkOption {
                 type = lib.types.str;
@@ -88,8 +101,8 @@
             url = lib.mkOption {
               type = lib.types.str;
               readOnly = true;
-              default = "https://${config.toh.meta.git.http.host}";
-              defaultText = lib.literalExpression ''"https://''${config.toh.meta.git.http.host}"'';
+              default = "https://${config.toh.capabilities.git.http.host}";
+              defaultText = lib.literalExpression ''"https://''${config.toh.capabilities.git.http.host}"'';
               description = "Git service base URL (derived from HTTP host)";
             };
           };

@@ -59,9 +59,9 @@
 
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
-          toh.meta.metrics.targets.node.port = cfg.port;
+          toh.capabilities.metrics.targets.node.port = cfg.port;
 
-          toh.meta.metrics.alerts = {
+          toh.capabilities.metrics.alerts = {
             DiskAlmostFull = {
               expression = ''
                 node_filesystem_avail_bytes{fstype!~"${virtualFilesystems}"}

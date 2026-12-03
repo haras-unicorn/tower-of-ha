@@ -16,9 +16,9 @@
         user = selfLib.services.openbao.user;
         group = selfLib.services.openbao.group;
 
-        mountKey = config.toh.meta.secrets.keys.mount;
-        machinesKey = config.toh.meta.secrets.keys.machines;
-        rootKey = config.toh.meta.secrets.keys.root;
+        mountKey = config.toh.capabilities.secrets.keys.mount;
+        machinesKey = config.toh.capabilities.secrets.keys.machines;
+        rootKey = config.toh.capabilities.secrets.keys.root;
 
         machineAclTemplate = pkgs.writeText "openbao-machine-acl-template" ''
           path "${mountKey}/data/${machinesKey}/{{identity.entity.aliases.<USERPASS_ACCESSOR>.name}}" {
@@ -72,9 +72,10 @@
             TOH_OPENBAO_KEYS_MOUNT = mountKey;
             TOH_OPENBAO_MACHINES_KEY = machinesKey;
             TOH_OPENBAO_ROOT_KEY = rootKey;
-            TOH_OPENBAO_AGE_KEY_PATH = config.toh.meta.sops.secrets.${config.toh.meta.secrets.keys.age}.path;
-            TOH_OPENBAO_ROOT_FAIL_PATH = config.toh.meta.secrets.files.root;
-            TOH_OPENBAO_SOPS_FILE = config.toh.meta.secrets.files.sops;
+            TOH_OPENBAO_AGE_KEY_PATH =
+              config.toh.meta.sops.secrets.${config.toh.capabilities.secrets.keys.age}.path;
+            TOH_OPENBAO_ROOT_FAIL_PATH = config.toh.capabilities.secrets.files.root;
+            TOH_OPENBAO_SOPS_FILE = config.toh.capabilities.secrets.files.sops;
             TOH_OPENBAO_MACHINE_ACL_TEMPLATE_FILE = builtins.toString machineAclTemplate;
             TOH_OPENBAO_ADMIN_ACL_FILE = builtins.toString adminAcl;
             TOH_OPENBAO_ADDRESS =

@@ -16,7 +16,7 @@
         name = "alertmanager-matrix";
         app = "alerts";
 
-        chat = config.toh.meta.chat;
+        chat = config.toh.capabilities.chat;
         chatUser = chat.users.${app};
 
         runtimeDirectory = "/run/${name}";
@@ -124,7 +124,7 @@
             group = name;
           };
 
-          toh.meta.chat.apps.${app} = {
+          toh.capabilities.chat.apps.${app} = {
             user = name;
             group = name;
             inherit (cfg) invite;
@@ -155,7 +155,7 @@
             };
           };
 
-          toh.meta.metrics.targets.${name} = {
+          toh.capabilities.metrics.targets.${name} = {
             inherit (cfg) port;
             path = cfg.metricsPath;
           };

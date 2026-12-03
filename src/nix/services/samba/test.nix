@@ -37,7 +37,7 @@
           toh.services.coredns.enable = true;
           toh.services.envoy.enable = true;
           toh.services.samba.enable = true;
-          toh.meta.filesystem.mounts.${mntShareLocation} = {
+          toh.capabilities.filesystem.mounts.${mntShareLocation} = {
             user = user;
             group = user;
             share = {

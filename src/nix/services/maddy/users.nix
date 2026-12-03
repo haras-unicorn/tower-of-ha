@@ -15,7 +15,7 @@
             ];
             textFile = ./users.nu;
             textVariables = {
-              TOH_MADDY_USERS = builtins.toJSON config.toh.meta.ldap.users;
+              TOH_MADDY_USERS = builtins.toJSON config.toh.capabilities.ldap.users;
             };
           };
         };

@@ -34,7 +34,7 @@
       client =
         { config, pkgs, ... }:
         let
-          share = config.toh.meta.share;
+          share = config.toh.capabilities.share;
           entry = share.shares.${app};
 
           run = pkgs.writeShellApplication {
@@ -86,7 +86,7 @@
           };
         in
         {
-          toh.meta.share.apps.${app} = { };
+          toh.capabilities.share.apps.${app} = { };
 
           environment.systemPackages = [ contract ];
         };

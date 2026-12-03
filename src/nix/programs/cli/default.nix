@@ -13,6 +13,36 @@
       let
         cfg = config.toh.programs.cli;
 
+        # NOTE: the scripts of the CLI read the capabilities of a machine in
+        # its meta, where they were before toh.capabilities, so the CLI keeps
+        # that shape and the tests that build it stay the same until the
+        # fourth pass (see todo.md)
+        metaCapabilities =
+          capabilities:
+          builtins.mapAttrs
+            (
+              _: capability:
+              builtins.removeAttrs capability [
+                "enable"
+                "implementation"
+              ]
+            )
+            (
+              builtins.removeAttrs capabilities [
+                "dns"
+                "proxy"
+                "time"
+                "vpn"
+              ]
+            )
+          // {
+            proxy = builtins.removeAttrs capabilities.proxy [ "implementation" ];
+            time = {
+              serve = capabilities.time.enable;
+              inherit (capabilities.time) servers;
+            };
+          };
+
         machines = builtins.mapAttrs (
           _: machine:
           let
@@ -26,7 +56,7 @@
                 eval = builtins.tryEval (builtins.deepSeq value value);
               in
               if eval.success then eval.value else null
-            ) attrs.meta;
+            ) (attrs.meta // metaCapabilities machine.config.toh.capabilities);
           }
         ) config.toh.meta.cluster.machines;
 
@@ -36,7 +66,7 @@
         };
 
         ageKeyPathsPerMachine = builtins.mapAttrs (
-          _: machine: machine.meta.secrets.files.age
+          _: machine: machine.config.toh.capabilities.secrets.files.age
         ) config.toh.meta.cluster.machines;
       in
       {
@@ -113,7 +143,7 @@
                 textVariables = builtins.mapAttrs (_: builtins.toJSON) {
                   TOH_SOURCE = config.toh.meta.source;
                   TOH_CLUSTER = cluster;
-                  TOH_SECRETS = config.toh.meta.secrets;
+                  TOH_SECRETS = config.toh.capabilities.secrets;
                   TOH_AGE_KEY_PATHS_PER_MACHINE = ageKeyPathsPerMachine;
                 };
               };

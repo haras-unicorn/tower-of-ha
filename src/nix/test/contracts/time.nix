@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 # NOTE: the client is not a ToH time client: it asks every server of
-# `toh.meta.time.servers` over plain NTP, which is all the contract promises;
+# `toh.capabilities.time.servers` over plain NTP, which is all the contract promises;
 # it uses chronyd in its query mode, which prints the offset and exits without
 # setting the clock, and which skips a server that is not synchronized
 
@@ -18,7 +18,7 @@
 
       kind = config.toh.test.kind;
 
-      servers = machines.client.toh.meta.time.servers;
+      servers = machines.client.toh.capabilities.time.servers;
 
       queryTimeoutSeconds = 20;
 

@@ -24,11 +24,11 @@
           ;
       in
       {
-        toh.meta.ldap.users = mergeByMachineApps (
+        toh.capabilities.ldap.users = mergeByMachineApps (
           { name, ... }:
           {
             ${name} = {
-              dn = "uid=${name},ou=people,${config.toh.meta.ldap.baseDistinguishedName}";
+              dn = "uid=${name},ou=people,${config.toh.capabilities.ldap.baseDistinguishedName}";
               password = config.toh.meta.sops.secrets."lldap-user-${name}-pass".path;
             };
           }
@@ -39,7 +39,7 @@
           [
             {
               id = name;
-              email = "${name}@${config.toh.meta.email.domain}";
+              email = "${name}@${config.toh.capabilities.email.domain}";
               password_file = config.toh.meta.sops.secrets."lldap-app-${name}-pass".path;
               displayName = name;
               groups = builtins.filter (permission: permission != null) (

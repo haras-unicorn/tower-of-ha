@@ -202,7 +202,7 @@
               _: secret: builtins.removeAttrs secret [ "public" ]
             ) config.toh.meta.sops.secrets;
 
-            toh.meta.sops.secrets.${config.toh.meta.secrets.keys.age} = {
+            toh.meta.sops.secrets.${config.toh.capabilities.secrets.keys.age} = {
               owner = "root";
               group = "root";
               mode = "0400";
@@ -244,13 +244,13 @@
               })
             ];
 
-            toh.meta.secrets.directories = {
+            toh.capabilities.secrets.directories = {
               machines = "${testConfig.cryl.sops.package}/machines";
               cluster = "${testConfig.cryl.sops.package}/cluster";
               external = "${testConfig.cryl.sops.package}/external";
             };
 
-            toh.meta.secrets.files = {
+            toh.capabilities.secrets.files = {
               age = config.sops.age.keyFile;
               sops = config.sops.defaultSopsFile;
               token = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.token}";

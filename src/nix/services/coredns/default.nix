@@ -16,7 +16,7 @@
         machines = config.toh.meta.cluster.machineList;
         nodeDomain = config.toh.meta.domains.node;
         serviceDomain = config.toh.meta.domains.service;
-        emailDomain = config.toh.meta.email.domain;
+        emailDomain = config.toh.capabilities.email.domain;
 
         otherCorednsMachines = selfLib.cluster.otherServiceMachines config "coredns";
 
@@ -66,8 +66,8 @@
             TOH_COREDNS_RELAYS_OWN_IP = config.toh.meta.network.ip;
             TOH_COREDNS_RELAYS_ZONES = builtins.toJSON relayZones;
             TOH_COREDNS_RELAYS_DIRECTORY = relaysDirectory;
-            TOH_COREDNS_RELAYS_HEALTH_PORT = builtins.toString config.toh.meta.proxy.health.port;
-            TOH_COREDNS_RELAYS_HEALTH_PATH = config.toh.meta.proxy.health.path;
+            TOH_COREDNS_RELAYS_HEALTH_PORT = builtins.toString config.toh.capabilities.proxy.health.port;
+            TOH_COREDNS_RELAYS_HEALTH_PATH = config.toh.capabilities.proxy.health.path;
             TOH_COREDNS_RELAYS_INTERVAL = builtins.toString cfg.relays.interval;
             TOH_COREDNS_RELAYS_TIMEOUT = builtins.toString cfg.relays.timeout;
             TOH_COREDNS_RELAYS_TTL = builtins.toString cfg.relays.ttl;
@@ -75,6 +75,8 @@
         };
       in
       {
+        imports = [ (selfLib.implementing.follow "dns" "coredns") ];
+
         options.toh.services = {
           coredns = {
             enable = lib.mkEnableOption "CoreDNS";
@@ -123,7 +125,7 @@
           };
         };
         config = lib.mkMerge [
-          (lib.mkIf (selfLib.cluster.anyServiceMachines config "coredns") {
+          (lib.mkIf (selfLib.implementing.provides config "dns" "coredns") {
             networking.networkmanager.dns = "none";
             networking.nameservers = builtins.map (machine: machine.meta.network.ip) otherCorednsMachines;
           })

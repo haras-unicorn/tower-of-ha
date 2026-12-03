@@ -76,7 +76,7 @@ in
       amount = 3;
       module = {
         toh.services.cephfs.enable = true;
-        toh.meta.filesystem.mounts.${mountPath} = { };
+        toh.capabilities.filesystem.mounts.${mountPath} = { };
       };
     };
 
@@ -132,7 +132,7 @@ in
           toh.services.cephfs.enable = true;
           toh.services.cephfs.mountDriver = "kernel";
           toh.services.cephfs.keyType = "aes";
-          toh.meta.filesystem.mounts.${mountPath} = { };
+          toh.capabilities.filesystem.mounts.${mountPath} = { };
         };
       };
 

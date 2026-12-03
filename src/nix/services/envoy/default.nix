@@ -20,8 +20,8 @@
         keyFile = "${credentialsDirectory}/key";
         caFile = "${credentialsDirectory}/ca";
 
-        httpsPort = config.toh.meta.proxy.ports.https;
-        submitPort = config.toh.meta.proxy.ports.submit;
+        httpsPort = config.toh.capabilities.proxy.ports.https;
+        submitPort = config.toh.capabilities.proxy.ports.submit;
 
         toAttrs = selfLib.endpoints.endpoint.toAttrs;
 
@@ -454,7 +454,7 @@
                             route.cluster = adminClusterName;
                           }
                           {
-                            match.path = config.toh.meta.proxy.health.path;
+                            match.path = config.toh.capabilities.proxy.health.path;
                             route = {
                               cluster = adminClusterName;
                               prefix_rewrite = "/ready";
@@ -491,8 +491,8 @@
 
           statsPort = lib.mkOption {
             type = lib.types.port;
-            default = config.toh.meta.proxy.health.port;
-            defaultText = lib.literalExpression "config.toh.meta.proxy.health.port";
+            default = config.toh.capabilities.proxy.health.port;
+            defaultText = lib.literalExpression "config.toh.capabilities.proxy.health.port";
             description = ''
               Port that serves only the stats of the admin interface, in the
               format of Prometheus, and the health answer of the proxy, at the
@@ -584,7 +584,7 @@
         };
 
         config = lib.mkIf cfg.enable {
-          toh.meta.proxy.enable = true;
+          toh.capabilities.proxy.enable = true;
 
           services.envoy = {
             enable = true;
@@ -664,12 +664,12 @@
 
           toh.programs.pki.installCa = true;
 
-          toh.meta.metrics.targets.envoy = {
+          toh.capabilities.metrics.targets.envoy = {
             port = cfg.statsPort;
             path = statsPath;
           };
 
-          toh.meta.metrics.alerts = {
+          toh.capabilities.metrics.alerts = {
             ServiceDown = {
               expression = ''envoy_cluster_membership_healthy{envoy_cluster_name!="${adminClusterName}"} == 0'';
               inherit (cfg.alerts) for;

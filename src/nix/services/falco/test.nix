@@ -40,7 +40,7 @@
   self.nixosTests.services-falco-alerts = selfLib.test.makeNixosTest (
     { machineList, ... }:
     let
-      alerts = (builtins.head machineList).toh.meta.alerts;
+      alerts = (builtins.head machineList).toh.capabilities.alerts;
     in
     {
       toh.test.tier = 3;

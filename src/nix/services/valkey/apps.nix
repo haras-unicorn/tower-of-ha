@@ -27,7 +27,7 @@
           ;
       in
       {
-        toh.meta.kv.instances = mergeByMachineApps (
+        toh.capabilities.kv.instances = mergeByMachineApps (
           {
             name,
             kvUser,

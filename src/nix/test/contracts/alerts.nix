@@ -31,7 +31,7 @@
             client =
               { pkgs, ... }:
               {
-                toh.meta.metrics.alerts.${alert} = {
+                toh.capabilities.metrics.alerts.${alert} = {
                   expression = "vector(1)";
                   for = "0s";
                   summary = "The alerts contract always fires this";

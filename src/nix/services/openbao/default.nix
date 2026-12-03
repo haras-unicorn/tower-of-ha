@@ -19,7 +19,7 @@
 
         # NOTE: database instead of raft because it eliminates the need
         # for a bootstrap node
-        database = config.toh.meta.database;
+        database = config.toh.capabilities.database;
         instance = database.instances.openbao;
 
         variablesFormat = pkgs.formats.toml { };
@@ -48,6 +48,8 @@
         group = selfLib.services.openbao.group;
       in
       {
+        imports = [ (selfLib.implementing.follow "secrets" "openbao") ];
+
         options.toh.services = {
           openbao = {
             enable = lib.mkEnableOption "openbao";
@@ -183,7 +185,7 @@
               }
             ];
 
-            toh.meta.database.apps.openbao = {
+            toh.capabilities.database.apps.openbao = {
               inherit user group;
               init.sql.script =
                 if database.protocol == "postgresql" then

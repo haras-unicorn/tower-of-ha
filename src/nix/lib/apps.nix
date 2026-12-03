@@ -34,11 +34,13 @@ let
 
       clusterApps = toList (
         builtins.zipAttrsWith (_: builtins.head) (
-          builtins.map (machine: machine.meta.${capability}.apps) config.toh.meta.cluster.machineList
+          builtins.map (
+            machine: machine.config.toh.capabilities.${capability}.apps
+          ) config.toh.meta.cluster.machineList
         )
       );
 
-      machineApps = toList config.toh.meta.${capability}.apps;
+      machineApps = toList config.toh.capabilities.${capability}.apps;
 
       runsService = config.toh.services.${service}.enable;
 
@@ -76,14 +78,14 @@ let
 
   exampleConfig = {
     toh.services.forgejo.enable = false;
-    toh.meta.git.apps.local.user = "local";
+    toh.capabilities.git.apps.local.user = "local";
     toh.meta.cluster.machineList = [
       {
-        meta.git.apps.local.user = "local";
+        config.toh.capabilities.git.apps.local.user = "local";
         config.toh.services.forgejo.enable = false;
       }
       {
-        meta.git.apps.remote.user = "remote";
+        config.toh.capabilities.git.apps.remote.user = "remote";
         config.toh.services.forgejo.enable = true;
       }
     ];

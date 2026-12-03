@@ -1,16 +1,27 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-time = {
+  self.nixosModules.capabilities-time = {
     flake = true;
     value =
       { lib, config, ... }:
       let
         servingMachines = builtins.filter (
-          machine: machine.meta.time.serve
+          machine: machine.config.toh.capabilities.time.enable
         ) config.toh.meta.cluster.machineList;
       in
       {
-        options.toh.meta.time = {
-          serve = lib.mkEnableOption ''
+        options.toh.capabilities.time = {
+          implementation = lib.mkOption {
+            type = lib.types.nullOr (selfLib.implementing.type "time");
+            default = null;
+            description = ''
+              The implementation of the time capability, the same on every machine of
+              the cluster, or null for a cluster without it.
+            '';
+          };
+
+          enable = lib.mkEnableOption ''
             an NTP server on this machine, on the well-known NTP port, for the
             machines of the network
           '';

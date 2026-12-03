@@ -1,11 +1,24 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-share = {
+  self.nixosModules.capabilities-share = {
     flake = true;
     value =
       { lib, ... }:
       {
-        options.toh.meta = {
+        options.toh.capabilities = {
           share = {
+            enable = lib.mkEnableOption "serving the share capability from this machine";
+
+            implementation = lib.mkOption {
+              type = lib.types.nullOr (selfLib.implementing.type "share");
+              default = null;
+              description = ''
+                The implementation of the share capability, the same on every machine of
+                the cluster, or null for a cluster without it.
+              '';
+            };
+
             host = lib.mkOption {
               type = lib.types.str;
               description = "File share host (via proxy)";

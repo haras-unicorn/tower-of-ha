@@ -24,7 +24,7 @@
             ...
           }:
           let
-            git = config.toh.meta.git;
+            git = config.toh.capabilities.git;
             user = git.users.tester;
             api = "${git.url}:${builtins.toString git.http.port}/api/v1";
             repository = "${user.name}/check";
@@ -63,7 +63,7 @@
                 export GIT_SSH_COMMAND="ssh -i /root/key -p ${builtins.toString git.ssh.port} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
                 git config --global credential.helper ${lib.getExe credentials}
                 git config --global user.name tester
-                git config --global user.email tester@${config.toh.meta.email.domain}
+                git config --global user.email tester@${config.toh.capabilities.email.domain}
                 git config --global init.defaultBranch main
                 work="$(mktemp -d)"
                 cd "$work"
@@ -129,7 +129,7 @@
               excludeShellChecks = [ "SC2016" ];
               text = ''
                 forgejo=${git.url}
-                auth=${config.toh.meta.oidc.baseUrl}
+                auth=${config.toh.capabilities.oidc.baseUrl}
                 auth="''${auth%/}"
                 jar="$(mktemp)"
 
@@ -187,7 +187,7 @@
             toh.services.forgejo.enable = true;
             toh.services.forgejo-runner.enable = true;
 
-            toh.meta.git.apps.tester = { };
+            toh.capabilities.git.apps.tester = { };
             users.groups.tester = { };
             users.users.tester = {
               isSystemUser = true;

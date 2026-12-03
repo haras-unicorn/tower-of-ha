@@ -1,5 +1,7 @@
+{ selfLib, ... }:
+
 {
-  self.nixosModules.meta-alerts = {
+  self.nixosModules.capabilities-alerts = {
     flake = true;
     value =
       {
@@ -8,8 +10,19 @@
         ...
       }:
       {
-        options.toh.meta = {
+        options.toh.capabilities = {
           alerts = {
+            enable = lib.mkEnableOption "serving the alerts capability from this machine";
+
+            implementation = lib.mkOption {
+              type = lib.types.nullOr (selfLib.implementing.type "alerts");
+              default = null;
+              description = ''
+                The implementation of the alerts capability, the same on every machine of
+                the cluster, or null for a cluster without it.
+              '';
+            };
+
             host = lib.mkOption {
               type = lib.types.str;
               description = "Alerts API host (via proxy)";
@@ -24,8 +37,8 @@
             url = lib.mkOption {
               type = lib.types.str;
               readOnly = true;
-              default = "https://${config.toh.meta.alerts.host}:${builtins.toString config.toh.meta.alerts.port}";
-              defaultText = lib.literalExpression ''"https://''${config.toh.meta.alerts.host}:''${builtins.toString config.toh.meta.alerts.port}"'';
+              default = "https://${config.toh.capabilities.alerts.host}:${builtins.toString config.toh.capabilities.alerts.port}";
+              defaultText = lib.literalExpression ''"https://''${config.toh.capabilities.alerts.host}:''${builtins.toString config.toh.capabilities.alerts.port}"'';
               description = ''
                 Base URL of the alerts API, which speaks the API of Alertmanager
                 (derived from host and port)

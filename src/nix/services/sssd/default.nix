@@ -12,7 +12,7 @@
       let
         cfg = config.toh.services.sssd;
 
-        ldapConfig = config.toh.meta.ldap;
+        ldapConfig = config.toh.capabilities.ldap;
 
         name = "sssd";
 
@@ -134,7 +134,7 @@
 
           systemd.services.sssd = selfLib.systemd.follows [ "toh-ldap-online.target" ];
 
-          toh.meta.ldap.apps.${name} = {
+          toh.capabilities.ldap.apps.${name} = {
             user = "root";
             group = "root";
             permissions = [ selfLib.capabilities.ldap.permissions.readOnly ];

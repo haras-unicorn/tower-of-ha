@@ -20,20 +20,20 @@
         httpPort = 3000;
         sshPort = 2222;
 
-        dbConfig = config.toh.meta.database;
-        dbInstance = config.toh.meta.database.instances.forgejo;
+        dbConfig = config.toh.capabilities.database;
+        dbInstance = config.toh.capabilities.database.instances.forgejo;
 
-        s3Config = config.toh.meta.s3;
-        s3BucketConfig = config.toh.meta.s3.buckets.forgejo;
+        s3Config = config.toh.capabilities.s3;
+        s3BucketConfig = config.toh.capabilities.s3.buckets.forgejo;
 
-        kvSessionInstance = config.toh.meta.kv.instances.forgejo-session;
-        kvCacheInstance = config.toh.meta.kv.instances.forgejo-cache;
-        kvQueueInstance = config.toh.meta.kv.instances.forgejo-queue;
+        kvSessionInstance = config.toh.capabilities.kv.instances.forgejo-session;
+        kvCacheInstance = config.toh.capabilities.kv.instances.forgejo-cache;
+        kvQueueInstance = config.toh.capabilities.kv.instances.forgejo-queue;
 
-        emailConfig = config.toh.meta.email;
-        emailInstance = config.toh.meta.email.emails.forgejo;
+        emailConfig = config.toh.capabilities.email;
+        emailInstance = config.toh.capabilities.email.emails.forgejo;
 
-        oidcConfig = config.toh.meta.oidc;
+        oidcConfig = config.toh.capabilities.oidc;
 
         makeHttpProxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint;
         proxyHttpAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.forgejo.endpoint;
@@ -344,7 +344,7 @@
             }
           ];
 
-          toh.meta.filesystem.mounts."/var/lib/forgejo/repositories" = lib.mkIf cfg.enable {
+          toh.capabilities.filesystem.mounts."/var/lib/forgejo/repositories" = lib.mkIf cfg.enable {
             user = owner;
             group = group;
             mode = "0750";
@@ -361,7 +361,7 @@
             };
           };
 
-          toh.meta.database.apps.forgejo = {
+          toh.capabilities.database.apps.forgejo = {
             user = owner;
             group = group;
             init.systemd.unit = "forgejo-db-migrate.service";
@@ -373,12 +373,12 @@
             '';
           };
 
-          toh.meta.s3.apps.forgejo = {
+          toh.capabilities.s3.apps.forgejo = {
             user = owner;
             group = group;
           };
 
-          toh.meta.kv.apps.forgejo-session = {
+          toh.capabilities.kv.apps.forgejo-session = {
             user = owner;
             group = group;
             database = httpPort;
@@ -391,7 +391,7 @@
             ];
           };
 
-          toh.meta.kv.apps.forgejo-cache = {
+          toh.capabilities.kv.apps.forgejo-cache = {
             user = owner;
             group = group;
             database = httpPort + 1;
@@ -404,7 +404,7 @@
             ];
           };
 
-          toh.meta.kv.apps.forgejo-queue = {
+          toh.capabilities.kv.apps.forgejo-queue = {
             user = owner;
             group = group;
             database = httpPort + 2;
@@ -417,7 +417,7 @@
             ];
           };
 
-          toh.meta.email.apps.forgejo = {
+          toh.capabilities.email.apps.forgejo = {
             user = owner;
             group = group;
           };
@@ -425,7 +425,7 @@
           # NOTE: Forgejo sends no PKCE challenge to Authelia, which then refuses
           # every login; it is a confidential client with a secret, and the
           # to-do list has the question of why
-          toh.meta.oidc.apps.forgejo = {
+          toh.capabilities.oidc.apps.forgejo = {
             user = owner;
             group = group;
             pkce = false;
@@ -453,8 +453,8 @@
       let
         cfg = config.toh.services.forgejo;
 
-        oidcConfig = config.toh.meta.oidc;
-        oidcClient = config.toh.meta.oidc.clients.forgejo;
+        oidcConfig = config.toh.capabilities.oidc;
+        oidcClient = config.toh.capabilities.oidc.clients.forgejo;
 
         forgejoCfg = config.services.forgejo;
         configFile = cfg.config.path;
@@ -462,7 +462,7 @@
         owner = "forgejo";
         group = "forgejo";
 
-        dbInstance = config.toh.meta.database.instances.forgejo;
+        dbInstance = config.toh.capabilities.database.instances.forgejo;
 
         runnerMachines = builtins.filter (
           machine: machine.config.toh.services.forgejo-runner.enable

@@ -29,7 +29,7 @@
           ;
       in
       {
-        toh.meta.database.instances = mergeByMachineApps (
+        toh.capabilities.database.instances = mergeByMachineApps (
           {
             name,
             userSecrets,

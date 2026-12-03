@@ -12,7 +12,7 @@
       let
         cfg = config.toh.services.samba;
 
-        mounts = config.toh.meta.filesystem.mounts;
+        mounts = config.toh.capabilities.filesystem.mounts;
 
         sharedMounts = lib.filterAttrs (_: { share, ... }: share != null) mounts;
 
@@ -37,11 +37,11 @@
           "samba-dirs.service"
         ];
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "samba";
-
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.samba.endpoint;
       in
       {
+        imports = [ (selfLib.implementing.follow "share" "samba") ];
+
         options.toh.services = {
           samba = {
             enable = lib.mkEnableOption "Samba";
@@ -49,8 +49,8 @@
         };
 
         config = lib.mkMerge [
-          (lib.mkIf anyMachines {
-            toh.meta.share = {
+          (lib.mkIf (selfLib.implementing.provides config "share" "samba") {
+            toh.capabilities.share = {
               host = proxyAttrs.host;
               port = proxyAttrs.port;
             };
@@ -61,7 +61,7 @@
             # on CephFS a takeover inherits them in whatever state the dead
             # machine left, so they stay local and only the user shares and
             # their files are shared
-            toh.meta.filesystem.mounts = {
+            toh.capabilities.filesystem.mounts = {
               ${usersharesDirectory} = { };
               ${userdataDirectory} = { };
             };

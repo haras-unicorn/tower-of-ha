@@ -10,6 +10,29 @@
     };
   };
 
+  /**
+    The implementation that the tests pick for each capability.
+  */
+  self.lib.test.implementations = {
+    alerts = "alertmanager";
+    chat = "synapse";
+    database = "patroni";
+    dns = "coredns";
+    email = "maddy";
+    filesystem = "cephfs";
+    git = "forgejo";
+    kv = "valkey";
+    ldap = "lldap";
+    metrics = "prometheus";
+    oidc = "authelia";
+    proxy = "envoy";
+    s3 = "garage";
+    secrets = "openbao";
+    share = "samba";
+    time = "chronyd";
+    vpn = "easytier";
+  };
+
   self.lib.test.testModules.defaults = {
     node.pkgsReadOnly = false;
 
@@ -25,6 +48,10 @@
         # them; ceph-fuse also mounts faster, so tests use it unless they
         # test the kernel client
         toh.services.cephfs.mountDriver = lib.mkDefault "fuse";
+
+        toh.capabilities = builtins.mapAttrs (_: implementation: {
+          implementation = lib.mkDefault implementation;
+        }) selfLib.test.implementations;
       };
 
     nodeDefaults =
@@ -54,7 +81,7 @@
         # /dev/net/tun, which the build sandbox only has when the host adds
         # them to extra-sandbox-paths
         virtualisation.systemd-nspawn.options = lib.mkMerge [
-          (lib.mkIf (config.toh.services.cephfs.enable || config.toh.meta.filesystem.mounts != { }) [
+          (lib.mkIf (config.toh.services.cephfs.enable || config.toh.capabilities.filesystem.mounts != { }) [
             "--bind=/dev/fuse"
           ])
           (lib.mkIf config.toh.services.easytier.enable [

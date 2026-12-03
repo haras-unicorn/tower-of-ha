@@ -13,8 +13,8 @@
       let
         cfg = config.toh.services.synapse;
 
-        dbConfig = config.toh.meta.database;
-        dbInstance = config.toh.meta.database.instances.synapse;
+        dbConfig = config.toh.capabilities.database;
+        dbInstance = config.toh.capabilities.database.instances.synapse;
 
         secrets = config.toh.meta.sops.secrets;
 
@@ -110,7 +110,7 @@
             script = lib.getExe script;
           };
 
-          toh.meta.database.apps.synapse = {
+          toh.capabilities.database.apps.synapse = {
             user = owner;
             group = group;
             dbLocale = databaseLocale;
@@ -118,14 +118,14 @@
 
           # NOTE: the port is unique in the cluster, so it is also a database
           # of the key-value store that no other app uses, like Forgejo does
-          toh.meta.kv.apps.synapse = {
+          toh.capabilities.kv.apps.synapse = {
             user = owner;
             group = group;
             database = cfg.port;
             prefix = "all";
             # NOTE: the workers talk to each other over channels named after
             # the server
-            channels = config.toh.meta.chat.serverName;
+            channels = config.toh.capabilities.chat.serverName;
             permissions = [
               selfLib.capabilities.kv.permissions.read
               selfLib.capabilities.kv.permissions.write
@@ -135,7 +135,7 @@
             ];
           };
 
-          toh.meta.filesystem.mounts.${cfg.media.path} = {
+          toh.capabilities.filesystem.mounts.${cfg.media.path} = {
             user = owner;
             group = group;
             mode = "0750";

@@ -604,6 +604,16 @@ day: the options are `toh.capabilities`, plural like `toh.services` and
 `toh.programs`, and the names inside `self.lib` are decided too, with
 `self.lib.implementations` added.
 
+**Done** in part on 2026-12-03. Every capability has its options in
+`toh.capabilities`, every implementation is registered, and the contracts take
+their tags from the registry. The helpers over the registry are in
+`self.lib.implementing`, apart from it, so that no helper looks like an
+implementation. Every service but Chrony and Envoy follows its capability with
+`self.lib.implementing.follow`. An implementation fills in its capability only
+when the capability picks it (`self.lib.implementing.provides`), so Patroni on
+its own is plain Patroni and no database capability. What is left is in
+[todo.md](./todo.md).
+
 A deployment turns on capabilities and picks who implements them, so an
 implementation can be swapped without touching anything else. Each level sets
 the one below it, as `services.<name>` in NixOS sets `systemd.services.<name>`:

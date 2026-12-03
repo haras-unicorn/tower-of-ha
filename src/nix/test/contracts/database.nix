@@ -38,7 +38,7 @@
             client =
               { config, pkgs, ... }:
               let
-                database = config.toh.meta.database;
+                database = config.toh.capabilities.database;
                 instance = database.instances.${app};
 
                 connection = lib.concatStringsSep " " (
@@ -69,7 +69,7 @@
                 };
               in
               {
-                toh.meta.database.apps.${app} = {
+                toh.capabilities.database.apps.${app} = {
                   dbLocale = locale;
                   init.sql.script = ''
                     create table ${table} (value text);

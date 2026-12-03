@@ -20,7 +20,7 @@
 
         # NOTE: a machine that serves time keeps to its upstream servers, and
         # the others take time from the machines that serve it
-        clusterServers = lib.optionals (!cfg.serve) config.toh.meta.time.servers;
+        clusterServers = lib.optionals (!cfg.serve) config.toh.capabilities.time.servers;
 
         subnet = config.toh.meta.network.subnet;
 
@@ -36,7 +36,7 @@
         };
 
         config = lib.mkIf cfg.enable {
-          toh.meta.time.serve = cfg.serve;
+          toh.capabilities.time.enable = cfg.serve;
 
           services.timesyncd.enable = false;
 

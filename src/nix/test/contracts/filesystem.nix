@@ -63,7 +63,7 @@
           };
         in
         {
-          toh.meta.filesystem.mounts.${mountPath} = {
+          toh.capabilities.filesystem.mounts.${mountPath} = {
             inherit directory;
             user = app;
             group = app;

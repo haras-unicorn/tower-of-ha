@@ -7,7 +7,7 @@
   self.nixosTests.services-prometheus = selfLib.test.makeNixosTest (
     { machineList, ... }:
     let
-      metrics = (builtins.head machineList).toh.meta.metrics;
+      metrics = (builtins.head machineList).toh.capabilities.metrics;
       machines = builtins.toString (builtins.length machineList);
     in
     {

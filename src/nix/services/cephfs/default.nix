@@ -107,6 +107,8 @@
         fsEnsureService = "${fsEnsureServiceName}.service";
       in
       {
+        imports = [ (selfLib.implementing.follow "filesystem" "cephfs") ];
+
         options.toh.services = {
           cephfs = {
             enable = lib.mkEnableOption "CephFS";

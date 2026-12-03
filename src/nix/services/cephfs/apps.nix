@@ -14,13 +14,11 @@
       let
         cephPackage = pkgs.ceph;
 
-        anyMachines = selfLib.cluster.anyServiceMachines config "cephfs";
-
         monDaemons = builtins.map (daemon: "ceph-mon-${daemon}.service") config.services.ceph.mon.daemons;
 
         cfg = config.toh.services.cephfs;
 
-        mounts = config.toh.meta.filesystem.mounts;
+        mounts = config.toh.capabilities.filesystem.mounts;
 
         anyMounts = builtins.length (builtins.attrNames mounts) != 0;
 
@@ -153,8 +151,8 @@
         };
 
         config = {
-          toh.meta.filesystem = {
-            type = lib.mkIf anyMachines "cephfs";
+          toh.capabilities.filesystem = {
+            type = lib.mkIf (selfLib.implementing.provides config "filesystem" "cephfs") "cephfs";
           };
 
           system.fsPackages = lib.mkIf anyMounts [ cephPackage ];

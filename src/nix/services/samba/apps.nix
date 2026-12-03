@@ -62,7 +62,7 @@
         };
 
         config = {
-          toh.meta.share.shares = mergeByMachineApps (
+          toh.capabilities.share.shares = mergeByMachineApps (
             { name, ... }:
             {
               ${name} = {
@@ -84,7 +84,7 @@
             }
           );
 
-          toh.meta.filesystem.mounts = mergeByClusterApps (
+          toh.capabilities.filesystem.mounts = mergeByClusterApps (
             { name, ... }:
             {
               "${cfg.apps.directory}/${name}" = {

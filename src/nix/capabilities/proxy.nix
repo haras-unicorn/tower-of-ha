@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.meta-proxy = {
+  self.nixosModules.capabilities-proxy = {
     flake = true;
     value =
       {
@@ -10,10 +10,10 @@
         ...
       }:
       let
-        cfg = config.toh.meta.proxy;
+        cfg = config.toh.capabilities.proxy;
 
         proxyMachines = builtins.filter (
-          machine: machine.meta.proxy.enable
+          machine: machine.config.toh.capabilities.proxy.enable
         ) config.toh.meta.cluster.machineList;
 
         serviceNamesToMachineServices = lib.zipAttrs (
@@ -47,7 +47,7 @@
             endpoint.${protocol} = {
               host =
                 if isSubmit then
-                  config.toh.meta.email.domain
+                  config.toh.capabilities.email.domain
                 else
                   "${serviceName}.${config.toh.meta.domains.service}";
               port =
@@ -61,7 +61,16 @@
           };
       in
       {
-        options.toh.meta.proxy = {
+        options.toh.capabilities.proxy = {
+          implementation = lib.mkOption {
+            type = lib.types.nullOr (selfLib.implementing.type "proxy");
+            default = null;
+            description = ''
+              The implementation of the proxy capability, the same on every machine of
+              the cluster, or null for a cluster without it.
+            '';
+          };
+
           enable = lib.mkEnableOption ''
             a proxy on this machine that serves every address in
             `toh.meta.proxies`

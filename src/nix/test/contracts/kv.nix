@@ -67,7 +67,7 @@
             client =
               { config, pkgs, ... }:
               let
-                kv = config.toh.meta.kv;
+                kv = config.toh.capabilities.kv;
                 instance = kv.instances.${app};
 
                 clients.rediss = pkgs.writeShellApplication {
@@ -91,7 +91,7 @@
                 };
               in
               {
-                toh.meta.kv.apps.${app} = {
+                toh.capabilities.kv.apps.${app} = {
                   inherit prefix database;
                   # NOTE: with channels, so the ACL and not the missing
                   # permission is what refuses the channel of another app
