@@ -8,7 +8,7 @@
       in
       {
         toh.services.etcd.enable = true;
-        toh.services.envoy.enable = true;
+        toh.capabilities.proxy.enable = true;
 
         environment.systemPackages = [
           (pkgs.writeShellApplication {

@@ -8,7 +8,7 @@
       toh.programs.cli.enable = true;
       toh.services.etcd.enable = true;
       toh.services.coredns.enable = true;
-      toh.services.envoy.enable = true;
+      toh.capabilities.proxy.enable = true;
       toh.services.patroni.enable = true;
       toh.services.cephfs.enable = true;
       toh.services.garage.enable = true;

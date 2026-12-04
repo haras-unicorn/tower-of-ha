@@ -6,7 +6,7 @@
     implementation = "envoy";
     server = {
       toh.services.coredns.enable = true;
-      toh.services.envoy.enable = true;
+      toh.capabilities.proxy.enable = true;
     };
     # NOTE: the stats port lets other machines reach the admin interface,
     # which can also change and stop the proxy, so only the stats and the

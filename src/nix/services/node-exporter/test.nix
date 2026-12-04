@@ -18,7 +18,7 @@
         module = {
           toh.services.etcd.enable = true;
           toh.services.coredns.enable = true;
-          toh.services.envoy.enable = true;
+          toh.capabilities.proxy.enable = true;
           toh.services.prometheus.enable = true;
           toh.services.node-exporter = {
             enable = true;

@@ -477,6 +477,8 @@
           ++ [ adminCluster ];
       in
       {
+        imports = [ (selfLib.implementing.follow "proxy" "envoy") ];
+
         options.toh.services.envoy = {
           enable = lib.mkEnableOption "Envoy";
 
@@ -584,8 +586,6 @@
         };
 
         config = lib.mkIf cfg.enable {
-          toh.capabilities.proxy.enable = true;
-
           services.envoy = {
             enable = true;
             # NOTE: the envoy package is not in the binary cache and builds

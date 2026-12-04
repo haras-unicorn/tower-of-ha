@@ -162,12 +162,14 @@ From the human's read.
   since the anatomy keeps them as parts.
 - **Capabilities.** What is left of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
-  the tests turn on capabilities and not services; Chrony and Envoy follow their
-  capability like the others, while today they set its `enable` themselves; and
-  the config of `src/nix/capabilities/proxy.nix`, which came from
-  `meta/proxy.nix`, becomes a helper. The tags of the implementations have no
-  options yet; an option of a service moves into its tag once a deployment has
-  to tune it through the capability.
+  the tests turn on capabilities and not services (the tests that need a proxy
+  do already, and Envoy follows it); Chrony does not follow its capability yet,
+  because it runs on every machine as a client and the `enable` of `time` only
+  means serving, so today it sets that `enable` itself from its `serve`; and the
+  config of `src/nix/capabilities/proxy.nix`, which came from `meta/proxy.nix`,
+  becomes a helper. The tags of the implementations have no options yet; an
+  option of a service moves into its tag once a deployment has to tune it
+  through the capability.
 - `src/nix/programs/cli/default.nix`: the scripts of the CLI read the
   capabilities of a machine in its `meta`, like `$machine.meta.ldap.url`, so the
   CLI folds `toh.capabilities` back into `meta` in its old shape. In the fourth
