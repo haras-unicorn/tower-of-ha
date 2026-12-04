@@ -76,6 +76,8 @@
         };
       in
       {
+        imports = [ (selfLib.implementing.follow "actions" "forgejo-runner") ];
+
         options.toh.services.forgejo-runner = {
           enable = lib.mkEnableOption "Forgejo Actions runner";
 

@@ -14,7 +14,9 @@
     The implementation that the tests pick for each capability.
   */
   self.lib.test.implementations = {
+    actions = "forgejo-runner";
     alerts = "alertmanager";
+    alerts-chat = "matrix-alertmanager-receiver";
     chat = "synapse";
     database = "patroni";
     dns = "coredns";
@@ -23,14 +25,17 @@
     git = "forgejo";
     kv = "valkey";
     ldap = "lldap";
+    leasing = "etcd";
     metrics = "prometheus";
     oidc = "authelia";
     proxy = "envoy";
     s3 = "garage";
     secrets = "openbao";
+    shell = "openssh";
     share = "samba";
     time = "chronyd";
     vpn = "easytier";
+    webchat = "element";
   };
 
   self.lib.test.testModules.defaults = {

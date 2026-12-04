@@ -32,6 +32,25 @@
             enable = lib.mkEnableOption "Chronyd";
 
             serve = lib.mkEnableOption "serving time to the network of the cluster";
+
+            externalServers = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [
+                "216.239.35.0"
+                "216.239.35.4"
+                "216.239.35.8"
+                "216.239.35.12"
+                "162.159.200.1"
+                "162.159.200.123"
+              ];
+              description = ''
+                NTP servers outside the cluster, for a machine that serves time
+                and for one that finds no machine of the cluster that does. The
+                default is the public time of Google and of Cloudflare, as
+                addresses, because the clock may be too far off for a lookup of
+                a name to work.
+              '';
+            };
           };
         };
 
@@ -40,21 +59,10 @@
 
           services.timesyncd.enable = false;
 
-          networking.timeServers = [
-            # Google
-            "216.239.35.0"
-            "216.239.35.4"
-            "216.239.35.8"
-            "216.239.35.12"
-
-            # Cloudflare
-            "162.159.200.1"
-            "162.159.200.123"
-          ];
+          networking.timeServers = if clusterServers != [ ] then clusterServers else cfg.externalServers;
 
           services.chrony = {
             enable = true;
-            servers = lib.mkIf (clusterServers != [ ]) (lib.mkForce clusterServers);
             initstepslew = {
               enabled = true;
               threshold = 1;

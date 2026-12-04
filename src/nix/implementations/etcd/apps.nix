@@ -11,7 +11,7 @@
         ...
       }:
       let
-        leases = config.toh.leases;
+        leases = config.toh.capabilities.leasing.apps;
 
         etcdUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.etcd.endpoint { };
 
@@ -25,47 +25,6 @@
         leaseService = name: "toh-lease-${name}";
       in
       {
-        options.toh.leases = lib.mkOption {
-          default = { };
-          description = ''
-            Services that may run on only one machine at a time. Every machine
-            campaigns for an etcd lock, and the one that holds it runs the
-            services. When it stops or loses etcd, the lock runs out and another
-            machine takes over.
-          '';
-          type = lib.types.attrsOf (
-            lib.types.submodule (
-              { name, ... }:
-              {
-                options = {
-                  services = lib.mkOption {
-                    type = lib.types.listOf lib.types.str;
-                    description = ''
-                      Systemd services, without `.service`, that run only on the
-                      machine holding the lease.
-                    '';
-                  };
-
-                  key = lib.mkOption {
-                    type = lib.types.str;
-                    default = "toh/lease/${name}";
-                    description = "The etcd key of the lock.";
-                  };
-
-                  ttl = lib.mkOption {
-                    type = lib.types.ints.positive;
-                    default = 10;
-                    description = ''
-                      Seconds until a lost holder's lock runs out, so also about
-                      how long a failover takes.
-                    '';
-                  };
-                };
-              }
-            )
-          );
-        };
-
         config = lib.mkIf (leases != { }) {
           systemd.services = lib.mkMerge (
             lib.mapAttrsToList (name: lease: {

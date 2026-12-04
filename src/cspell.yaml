@@ -375,3 +375,4 @@ ignoreWords:
   - returncode
   - lstrip
   - starttls
+  - webchat

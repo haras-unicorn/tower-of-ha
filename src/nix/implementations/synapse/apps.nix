@@ -79,7 +79,7 @@
 
           # NOTE: users and rooms are made through the main process, so the
           # lease holder makes them
-          toh.leases = lib.mkIf runsApps {
+          toh.capabilities.leasing.apps = lib.mkIf runsApps {
             synapse.services = [ "synapse-apps" ];
           };
 

@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-element = {
     flake = true;
@@ -40,6 +42,8 @@
         };
       in
       {
+        imports = [ (selfLib.implementing.follow "webchat" "element") ];
+
         options.toh.services = {
           element = {
             enable = lib.mkEnableOption "Element, the web client for the chat";

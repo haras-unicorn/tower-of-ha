@@ -121,7 +121,7 @@
 
             # NOTE: without CTDB, two smbd do not know each other's locks on the
             # same files, so only one may serve the shares at a time
-            toh.leases.samba.services = [ "samba-smbd" ];
+            toh.capabilities.leasing.apps.samba.services = [ "samba-smbd" ];
 
             systemd.services.samba-smbd = {
               serviceConfig.Restart = "on-failure";

@@ -20,6 +20,8 @@
         machines = selfLib.cluster.serviceMachines config "openssh";
       in
       {
+        imports = [ (selfLib.implementing.follow "shell" "openssh") ];
+
         options.toh.services = {
           openssh = {
             enable = lib.mkEnableOption "OpenSSH";

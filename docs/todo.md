@@ -170,6 +170,13 @@ From the human's read.
   becomes a helper. The tags of the implementations have no options yet; an
   option of a service moves into its tag once a deployment has to tune it
   through the capability.
+- **Contracts of `shell`, `actions`, `webchat`, `alerts-chat` and `leasing`.**
+  The five capabilities of 2026-12-04 have only `enable` and `implementation`
+  (and the apps of `leasing`), and no contract test of their own; the tests of
+  OpenSSH, the runner, Element, the bridge and etcd still test them as services.
+  The fourth pass writes the contracts, since new tests change none of the ones
+  that exist, and moves the options that clients need, like the SSH port, into
+  the capabilities.
 - `src/nix/programs/cli/default.nix`: the scripts of the CLI read the
   capabilities of a machine in its `meta`, like `$machine.meta.ldap.url`, so the
   CLI folds `toh.capabilities` back into `meta` in its old shape. In the fourth
@@ -181,7 +188,9 @@ From the human's read.
   `alerts`, `chat`, `git` and `metrics`, whose `url` defaults to a value of
   their own capability; and `time`, whose read-only `servers` got a definition.
   The CLI sets them to `null` itself now, and the fourth pass drops them, and
-  with them the `tryEval`.
+  with them the `tryEval`. It also leaves out the capabilities of 2026-12-04
+  (`shell`, `actions`, `webchat`, `alerts-chat` and `leasing`), so that the
+  tests that build it stay the same; the fourth pass puts them back.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name

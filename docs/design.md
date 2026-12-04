@@ -614,11 +614,25 @@ day: the options are `toh.capabilities`, plural like `toh.services` and
 `toh.capabilities`, every implementation is registered, and the contracts take
 their tags from the registry. The helpers over the registry are in
 `self.lib.implementing`, apart from it, so that no helper looks like an
-implementation. Every service but Chrony and Envoy follows its capability with
+implementation. Every implementation but Chrony follows its capability with
 `self.lib.implementing.follow`. An implementation fills in its capability only
 when the capability picks it (`self.lib.implementing.provides`), so Patroni on
 its own is plain Patroni and no database capability. What is left is in
 [todo.md](./todo.md).
+
+**Decided** on 2026-12-04. A capability is something that other machines or
+people connect to over a known interface, where a second implementation could
+sit behind the same interface and the user of it would not care. The word is odd
+for some of what it covers, and it stays. An implementation is a service that
+serves a capability, so the services of `src/nix/implementations/` are the ones
+that register themselves, and the services that serve nobody else, like
+NetworkManager or SSSD, stay in `src/nix/services/`. A service that only adds a
+target to a capability, like node-exporter, implements none. Five more
+capabilities came from what had been plain services: `shell` (OpenSSH),
+`actions` (the Forgejo runner), `webchat` (Element), `alerts-chat` (the bridge
+from Alertmanager to the chat) and `leasing` (etcd), whose apps, the leases, are
+in `toh.capabilities.leasing.apps` and no longer in `toh.leases`. The client
+side of Chrony is no capability, only part of its implementation of `time`.
 
 A deployment turns on capabilities and picks who implements them, so an
 implementation can be swapped without touching anything else. Each level sets

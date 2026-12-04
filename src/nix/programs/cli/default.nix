@@ -25,6 +25,18 @@
           "time"
         ];
 
+        # NOTE: these capabilities were not there when the scripts of the CLI
+        # got the capabilities of a machine from its meta, so the CLI leaves
+        # them out, and the tests that build it stay the same until the
+        # fourth pass (see todo.md)
+        newCapabilities = [
+          "actions"
+          "alerts-chat"
+          "leasing"
+          "shell"
+          "webchat"
+        ];
+
         # NOTE: the scripts of the CLI read the capabilities of a machine in
         # its meta, where they were before toh.capabilities, so the CLI keeps
         # that shape and the tests that build it stay the same until the
@@ -42,6 +54,7 @@
             (
               builtins.removeAttrs capabilities (
                 nullCapabilities
+                ++ newCapabilities
                 ++ [
                   "dns"
                   "proxy"

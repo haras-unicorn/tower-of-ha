@@ -176,7 +176,8 @@ Test: `services-etcd`.
 
 - **Shows:** the health endpoint answers over TLS with a client certificate, and
   turns away a client without one. All three members are started. The Samba and
-  Synapse tests use its leases (`toh.leases`) and move the holder.
+  Synapse tests use its leases (`toh.capabilities.leasing.apps`) and move the
+  holder.
 - **Holes:** none.
 - **Failover:** since step 8, `services-etcd` kills each member once. A key one
   member writes is read on another, before and after each kill.

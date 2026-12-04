@@ -59,6 +59,8 @@
         };
       in
       {
+        imports = [ (selfLib.implementing.follow "leasing" "etcd") ];
+
         options.toh.services = {
           etcd = {
             enable = lib.mkEnableOption "etcd";

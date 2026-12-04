@@ -64,6 +64,10 @@
         };
       in
       {
+        imports = [
+          (selfLib.implementing.follow "alerts-chat" "matrix-alertmanager-receiver")
+        ];
+
         options.toh.services.matrix-alertmanager-receiver = {
           enable = lib.mkOption {
             type = lib.types.bool;

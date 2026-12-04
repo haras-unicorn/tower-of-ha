@@ -161,7 +161,7 @@
             # NOTE: only one main process may run, and it keeps its data in
             # the database and on CephFS, so the machine that holds the lease
             # runs it and the others take over when that machine stops
-            toh.leases.synapse.services = [ "matrix-synapse" ];
+            toh.capabilities.leasing.apps.synapse.services = [ "matrix-synapse" ];
 
             systemd.services.matrix-synapse = selfLib.systemd.dependsOn serviceDependencies;
 
