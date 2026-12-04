@@ -29,6 +29,7 @@
       readLimit = 50;
 
       clientMeta = machines.client.toh.meta;
+      clientCapabilities = machines.client.toh.capabilities;
 
       # NOTE: a message counts once the server answered its send, and the
       # reader finds it with its own login
@@ -129,7 +130,7 @@
         lib.mkMerge [
           (selfLib.test.contract.base {
             inherit cfg kind client;
-            names.${clientMeta.chat.host} = clientMeta.relays;
+            names.${clientCapabilities.chat.host} = clientMeta.relays;
           })
           (selfLib.test.ofKind kind {
             reader = selfLib.test.contract.clientModule client;

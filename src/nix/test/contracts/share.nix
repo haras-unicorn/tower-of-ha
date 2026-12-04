@@ -21,6 +21,7 @@
       value = "works";
 
       clientMeta = machines.client.toh.meta;
+      clientCapabilities = machines.client.toh.capabilities;
 
       # NOTE: a file counts once smbclient put it, and every value is a file
       # of its own
@@ -98,7 +99,7 @@
         lib.mkMerge [
           (selfLib.test.contract.base {
             inherit cfg kind client;
-            names.${clientMeta.share.host} = clientMeta.relays;
+            names.${clientCapabilities.share.host} = clientMeta.relays;
           })
           (selfLib.test.ofKind kind {
             reader = selfLib.test.contract.clientModule client;

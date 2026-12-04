@@ -19,6 +19,7 @@
       value = "works";
 
       clientMeta = machines.client.toh.meta;
+      clientCapabilities = machines.client.toh.capabilities;
 
       # NOTE: every value is a branch of its own, pushed from a new repository
       failover = selfLib.test.contract.failover {
@@ -35,7 +36,7 @@
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
-            names.${clientMeta.git.http.host} = clientMeta.relays;
+            names.${clientCapabilities.git.http.host} = clientMeta.relays;
             client =
               { config, pkgs, ... }:
               let

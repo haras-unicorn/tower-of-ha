@@ -20,7 +20,8 @@
       state = "contract-state";
 
       clientMeta = machines.client.toh.meta;
-      issuer = clientMeta.oidc.clients.${app}.issuerUrl;
+      clientCapabilities = machines.client.toh.capabilities;
+      issuer = clientCapabilities.oidc.clients.${app}.issuerUrl;
       issuerHost = builtins.head (builtins.match "https://([^/:]+).*" issuer);
 
       # NOTE: what a provider keeps can only be read back through a login,

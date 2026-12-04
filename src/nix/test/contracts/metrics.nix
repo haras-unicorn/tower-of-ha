@@ -21,6 +21,7 @@
       port = 9500;
 
       clientMeta = machines.client.toh.meta;
+      clientCapabilities = machines.client.toh.capabilities;
     in
     {
       options.toh.test.contracts.metrics = selfLib.test.contract.options "metrics";
@@ -30,7 +31,7 @@
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
-            names.${clientMeta.metrics.host} = clientMeta.relays;
+            names.${clientCapabilities.metrics.host} = clientMeta.relays;
             client =
               { pkgs, ... }:
               {
@@ -57,7 +58,7 @@
           {
             toh.test.commands.suffix = ''
               client.wait_until_succeeds(
-                "curl --silent --fail '${clientMeta.metrics.url}/api/v1/query?query=${metric}'"
+                "curl --silent --fail '${clientCapabilities.metrics.url}/api/v1/query?query=${metric}'"
                 " | jq --exit-status '.data.result[0].value[1] == \"${value}\"'",
                 timeout=300,
               )

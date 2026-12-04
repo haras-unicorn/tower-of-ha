@@ -18,7 +18,8 @@
       locale = "C.UTF-8";
 
       clientMeta = machines.client.toh.meta;
-      host = clientMeta.database.host;
+      clientCapabilities = machines.client.toh.capabilities;
+      host = clientCapabilities.database.host;
 
       failover = selfLib.test.contract.failover {
         inherit cfg machines;

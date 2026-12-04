@@ -23,7 +23,8 @@
       refusedSender = ": 553";
 
       clientMeta = machines.client.toh.meta;
-      email = clientMeta.email;
+      clientCapabilities = machines.client.toh.capabilities;
+      email = clientCapabilities.email;
 
       # NOTE: a mail counts once the submission says it took it, and every
       # value is the subject of a mail of its own

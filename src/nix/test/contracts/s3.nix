@@ -22,7 +22,8 @@
       otherObject = "s3://${otherApp}/value";
 
       clientMeta = machines.client.toh.meta;
-      host = clientMeta.s3.host;
+      clientCapabilities = machines.client.toh.capabilities;
+      host = clientCapabilities.s3.host;
 
       failover = selfLib.test.contract.failover {
         inherit cfg machines;

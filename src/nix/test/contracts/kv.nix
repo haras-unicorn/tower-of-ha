@@ -28,7 +28,8 @@
       otherKey = "other:value";
 
       clientMeta = machines.client.toh.meta;
-      host = clientMeta.kv.host;
+      clientCapabilities = machines.client.toh.capabilities;
+      host = clientCapabilities.kv.host;
 
       settle =
         lib.optionalString (cfg.replicationLag > 0)

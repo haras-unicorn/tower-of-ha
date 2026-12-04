@@ -18,6 +18,7 @@
       alert = "TohContract";
 
       clientMeta = machines.client.toh.meta;
+      clientCapabilities = machines.client.toh.capabilities;
     in
     {
       options.toh.test.contracts.alerts = selfLib.test.contract.options "alerts";
@@ -27,7 +28,7 @@
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
-            names.${clientMeta.alerts.host} = clientMeta.relays;
+            names.${clientCapabilities.alerts.host} = clientMeta.relays;
             client =
               { pkgs, ... }:
               {
@@ -48,7 +49,7 @@
           {
             toh.test.commands.suffix = ''
               client.wait_until_succeeds(
-                "curl --silent --fail --get '${clientMeta.alerts.url}/api/v2/alerts'"
+                "curl --silent --fail --get '${clientCapabilities.alerts.url}/api/v2/alerts'"
                 " --data-urlencode 'filter=alertname=\"${alert}\"'"
                 " | jq --exit-status 'length == 1'",
                 timeout=300,

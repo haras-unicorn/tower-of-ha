@@ -171,7 +171,15 @@ From the human's read.
 - `src/nix/programs/cli/default.nix`: the scripts of the CLI read the
   capabilities of a machine in its `meta`, like `$machine.meta.ldap.url`, so the
   CLI folds `toh.capabilities` back into `meta` in its old shape. In the fourth
-  pass, the scripts read them from a `capabilities` of their own.
+  pass, the scripts read them from a `capabilities` of their own. The machine
+  view of the CLI also keeps entries that are `null` only by accident, because
+  they used to fail inside a `tryEval` that turned the failure into `null`:
+  `cluster`, which holds the machine again so that no walk of it ends (and the
+  walk only ended by luck, in the order the evaluator met the names in);
+  `alerts`, `chat`, `git` and `metrics`, whose `url` defaults to a value of
+  their own capability; and `time`, whose read-only `servers` got a definition.
+  The CLI sets them to `null` itself now, and the fourth pass drops them, and
+  with them the `tryEval`.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name

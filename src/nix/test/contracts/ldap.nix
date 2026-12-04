@@ -14,10 +14,11 @@
       app = selfLib.test.contract.app;
 
       clientMeta = machines.client.toh.meta;
-      host = clientMeta.ldap.host;
-      user = clientMeta.ldap.users.${app};
+      clientCapabilities = machines.client.toh.capabilities;
+      host = clientCapabilities.ldap.host;
+      user = clientCapabilities.ldap.users.${app};
 
-      search = "contract-ldap '(${clientMeta.ldap.usernameAttribute}=${app})' dn | grep -qx 'dn: ${user.dn}'";
+      search = "contract-ldap '(${clientCapabilities.ldap.usernameAttribute}=${app})' dn | grep -qx 'dn: ${user.dn}'";
 
       # NOTE: over LDAP, LLDAP changes only passwords and, for an admin, adds
       # users, so those are the changes an app could try
@@ -29,7 +30,7 @@
           userPassword: changed
         '';
         add = ''
-          dn: uid=intruder,ou=people,${clientMeta.ldap.baseDistinguishedName}
+          dn: uid=intruder,ou=people,${clientCapabilities.ldap.baseDistinguishedName}
           changetype: add
           objectClass: person
           objectClass: inetOrgPerson

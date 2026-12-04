@@ -13,6 +13,18 @@
       let
         cfg = config.toh.programs.cli;
 
+        # NOTE: these were null in the meta of a machine of the cluster, and
+        # stay null: the url of alerts, chat, git and metrics defaults to a
+        # value of its own capability, and the read-only servers of the time
+        # got a definition there, which failed the whole value each time
+        nullCapabilities = [
+          "alerts"
+          "chat"
+          "git"
+          "metrics"
+          "time"
+        ];
+
         # NOTE: the scripts of the CLI read the capabilities of a machine in
         # its meta, where they were before toh.capabilities, so the CLI keeps
         # that shape and the tests that build it stay the same until the
@@ -28,20 +40,19 @@
               ]
             )
             (
-              builtins.removeAttrs capabilities [
-                "dns"
-                "proxy"
-                "time"
-                "vpn"
-              ]
+              builtins.removeAttrs capabilities (
+                nullCapabilities
+                ++ [
+                  "dns"
+                  "proxy"
+                  "vpn"
+                ]
+              )
             )
           // {
             proxy = builtins.removeAttrs capabilities.proxy [ "implementation" ];
-            time = {
-              serve = capabilities.time.enable;
-              inherit (capabilities.time) servers;
-            };
-          };
+          }
+          // lib.genAttrs nullCapabilities (_: null);
 
         machines = builtins.mapAttrs (
           _: machine:
@@ -50,12 +61,16 @@
           in
           attrs
           // {
+            # NOTE: the meta of a machine holds the cluster, which holds the
+            # machine again, so no walk of it ends; it only ever ended
+            # because it ran into an option that no machine sets, and that
+            # failed the whole value, so the cluster was always null here
             meta = builtins.mapAttrs (
-              _: value:
+              name: value:
               let
                 eval = builtins.tryEval (builtins.deepSeq value value);
               in
-              if eval.success then eval.value else null
+              if name != "cluster" && eval.success then eval.value else null
             ) (attrs.meta // metaCapabilities machine.config.toh.capabilities);
           }
         ) config.toh.meta.cluster.machines;
@@ -143,7 +158,10 @@
                 textVariables = builtins.mapAttrs (_: builtins.toJSON) {
                   TOH_SOURCE = config.toh.meta.source;
                   TOH_CLUSTER = cluster;
-                  TOH_SECRETS = config.toh.capabilities.secrets;
+                  TOH_SECRETS = builtins.removeAttrs config.toh.capabilities.secrets [
+                    "enable"
+                    "implementation"
+                  ];
                   TOH_AGE_KEY_PATHS_PER_MACHINE = ageKeyPathsPerMachine;
                 };
               };
