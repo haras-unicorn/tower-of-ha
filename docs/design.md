@@ -514,16 +514,21 @@ drift apart (invariant 6).
 ### Anatomy of services and programs
 
 **Decided** on 2026-12-01. The code follows it in later chunks. The services
-moved into `src/nix/services/` on 2026-12-02; their files follow later.
+moved into `src/nix/services/` on 2026-12-02; their files follow later. Changed
+on 2026-12-04: the services that implement a capability moved on into
+`src/nix/implementations/`, see
+[capabilities and implementations](#capabilities-and-implementations).
 
-The NixOS modules of ToH are services and programs, one folder each, in
-`src/nix/services/<name>/` and `src/nix/programs/<name>/`, and the capabilities
-they implement, one file each in `src/nix/capabilities/` (see
+The NixOS modules of ToH are implementations, services and programs, one folder
+each, in `src/nix/implementations/<name>/`, `src/nix/services/<name>/` and
+`src/nix/programs/<name>/`, and the capabilities that the implementations serve,
+one file each in `src/nix/capabilities/` (see
 [capabilities and implementations](#capabilities-and-implementations)). A folder
 is laid out the same way as every other folder of its kind, so the name of a
 file says what is in it.
 
-**A service** runs processes on the machines of the cluster. Every file of its
+**A service** runs processes on the machines of the cluster, and an
+**implementation** is a service that serves a capability. Every file of their
 folder has one of these names, which mean the same in every service:
 
 - `lib.nix`: what `self.lib` knows about the service, like the paths of its
@@ -550,7 +555,8 @@ script of a part has its name, like `init.nu` for `init.nix` and `default.nu`
 for `default.nix`, and a part that needs several commands puts them all into
 that one script. A process that can run on machines without the service and only
 uses its capability, like the Forgejo Actions runner or the bridge from
-Alertmanager to the chat, is a service of its own.
+Alertmanager to the chat, is a service of its own, and since 2026-12-04 an
+implementation of a capability of its own.
 
 For the files of today that means:
 
@@ -764,7 +770,7 @@ module into `toh.meta.proxy` on 2026-11-18, so Envoy can serve the same ones.
 With Patroni, the database contract looks like this:
 
 ```nix
-# src/nix/services/patroni/contract.nix
+# src/nix/implementations/patroni/contract.nix
 self.lib.test.testModules.contracts-database-patroni =
   selfLib.test.contract.implementation {
     capability = "database";

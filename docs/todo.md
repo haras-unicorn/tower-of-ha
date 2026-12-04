@@ -13,14 +13,14 @@ They are sorted by the [plan](./plan.md) step that is likely to fix them.
 
 Found while fixing the tests, not `TODO` comments.
 
-- `src/nix/services/cephfs/default.nix`: `keyType` only changes the allowed
-  ciphers. The keys still come from cryl, which the kernel test wraps to make
-  aes keys.
-- `src/nix/services/patroni/init.nix`: every Patroni machine runs the init at
-  the same time, and when the `alter user ... with password` statements race
-  (`tuple concurrently updated`), Postgres logs the failed statement with the
-  superuser passwords into the journal.
-- `src/nix/services/forgejo/apps.nu` and `auth.nu`: the Forgejo CLI takes
+- `src/nix/implementations/cephfs/default.nix`: `keyType` only changes the
+  allowed ciphers. The keys still come from cryl, which the kernel test wraps to
+  make aes keys.
+- `src/nix/implementations/patroni/init.nix`: every Patroni machine runs the
+  init at the same time, and when the `alter user ... with password` statements
+  race (`tuple concurrently updated`), Postgres logs the failed statement with
+  the superuser passwords into the journal.
+- `src/nix/implementations/forgejo/apps.nu` and `auth.nu`: the Forgejo CLI takes
   passwords and the OAuth client secret only as arguments, so they show up in
   the process list of the Forgejo machine while the init runs.
 - `src/nix/test/secrets.nix`: cryl only reads the VM nodes of a test, through
@@ -110,7 +110,7 @@ the tree only with searches.
   `self.lib.test` and use them from there.
 - **Init scripts.** Attempts, delays and timeouts are flag defaults of the
   Nushell scripts, not options.
-- `src/nix/services/valkey/default.nix`: the path of
+- `src/nix/implementations/valkey/default.nix`: the path of
   `TOH_VALKEY_PRIMARY_BOOTSTRAPPED` is written inline.
 - `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
   the directory names the members of a group by their DN, which LLDAP does. That
@@ -120,21 +120,21 @@ the tree only with searches.
 
 ### Small bugs
 
-- `src/nix/services/patroni/init.nu`: one retry message says it waits
+- `src/nix/implementations/patroni/init.nu`: one retry message says it waits
   `$max_attempts` seconds instead of `$retry_delay`.
-- `src/nix/services/patroni/init.nix`: the superuser passwords go into
+- `src/nix/implementations/patroni/init.nix`: the superuser passwords go into
   `psql -c`, so they are on the command line, in the process list.
-- `src/nix/services/valkey/users.nix`: `database` and `permissions` default to
-  `null`, which their types do not allow. It works only because every caller
-  sets them.
-- `src/nix/services/patroni/users.nix` and `valkey/users.nix`: the cluster makes
-  a `tls-leaf` per user, with the address of whichever machine evaluates it, and
-  every machine makes its own leaf anyway. Check whether anything reads the
-  cluster one, and drop it if not.
-- `src/nix/services/patroni/users.nix`: `password` is described as the
+- `src/nix/implementations/valkey/users.nix`: `database` and `permissions`
+  default to `null`, which their types do not allow. It works only because every
+  caller sets them.
+- `src/nix/implementations/patroni/users.nix` and `valkey/users.nix`: the
+  cluster makes a `tls-leaf` per user, with the address of whichever machine
+  evaluates it, and every machine makes its own leaf anyway. Check whether
+  anything reads the cluster one, and drop it if not.
+- `src/nix/implementations/patroni/users.nix`: `password` is described as the
   environment file.
-- `src/nix/services/valkey/default.nix`: the `min` in `quorum` never changes
-  anything.
+- `src/nix/implementations/valkey/default.nix`: the `min` in `quorum` never
+  changes anything.
 
 ### Style
 
@@ -253,16 +253,16 @@ From the human's read.
 
 - `src/nix/meta/user.nix`: more than one user, with ACL.
 - `src/nix/services/openssh/default.nix`: accept SSH only from the VPN.
-- `src/nix/services/cephfs/default.nix`: ACL for mounts.
-- `src/nix/services/cephfs/apps.nix`: every machine with a mount gets the CephFS
-  admin keyring, so any app machine can read and change the whole filesystem.
-  The filesystem contract runs on that today.
+- `src/nix/implementations/cephfs/default.nix`: ACL for mounts.
+- `src/nix/implementations/cephfs/apps.nix`: every machine with a mount gets the
+  CephFS admin keyring, so any app machine can read and change the whole
+  filesystem. The filesystem contract runs on that today.
 
 ## Step 12: Workflow tests
 
-- `src/nix/services/openbao/users.nix`: the timer of `openbao-fetch-token`
-  starts `openbao-fetch-two-hour-token.service`, which does not exist, so the
-  token is never fetched again after the first time.
+- `src/nix/implementations/openbao/users.nix`: the timer of
+  `openbao-fetch-token` starts `openbao-fetch-two-hour-token.service`, which
+  does not exist, so the token is never fetched again after the first time.
 
 - `src/nix/services/etcd/default.nix`: every member starts with
   `initialClusterState = "new"`, which etcd reads only while a member has no
@@ -286,35 +286,35 @@ From the human's read.
 
 ## Step 3 leftovers
 
-- `src/nix/services/synapse`: URL previews are off, because Synapse would fetch
-  pages from the internet. Decide if they are wanted, and if so how.
+- `src/nix/implementations/synapse`: URL previews are off, because Synapse would
+  fetch pages from the internet. Decide if they are wanted, and if so how.
 - The chat contract logs in once per client and retries only the steps after the
   login, which fits the default login rate limits of Synapse. Raise them if more
   contracts or apps log in often.
-- `src/nix/services/synapse/default.nix`: the proxy takes plain HTTP to the
-  backend, like the other services, which breaks invariant 4 until the Envoy
+- `src/nix/implementations/synapse/default.nix`: the proxy takes plain HTTP to
+  the backend, like the other services, which breaks invariant 4 until the Envoy
   step. The replication listener of the main process is the same: Synapse only
   speaks plain HTTP there, so the workers reach it through the proxy. The plan
   for the whole stack is that every service thinks it talks plain HTTP, TCP or
   UDP, and only the proxies talk to each other across machines, so that only
   proxy ports have to be open and each machine is a bubble. The proxy has to
   enforce it before invariant 4 holds.
-- `src/nix/services/synapse/default.nix`: the worker takes only the paths that
-  any instance can serve. Inbound federation transactions
+- `src/nix/implementations/synapse/default.nix`: the worker takes only the paths
+  that any instance can serve. Inbound federation transactions
   (`/_matrix/federation/v1/send/`) should go to one process per remote server,
   and pagination (`/messages`) has to stay on one process per room, so both go
   to the main process for now. `/sync` goes to the workers round robin, though
   it is cheaper when a user stays on one worker. All three need the proxy to
   balance by source address, by room or by user.
-- `src/nix/services/synapse/init.nix`: the `kv` app of Synapse has
+- `src/nix/implementations/synapse/init.nix`: the `kv` app of Synapse has
   `prefix = "all"`, so it can read every key and channel of its database. Narrow
   it in the hardening pass.
 
 ## Step 4 leftovers
 
-- `src/nix/services/prometheus/default.nix` and
-  `src/nix/services/alertmanager/default.nix`: these hops are plain and go
-  straight from machine to machine, not through the proxies: Prometheus
+- `src/nix/implementations/prometheus/default.nix` and
+  `src/nix/implementations/alertmanager/default.nix`: these hops are plain and
+  go straight from machine to machine, not through the proxies: Prometheus
   collecting every target, Thanos Query reading the sidecars, Prometheus sending
   to Alertmanager, and the copies of Alertmanager talking to each other. They
   break invariant 4 like the hops behind the proxy, and the same plan fixes
@@ -323,7 +323,8 @@ From the human's read.
   in at every start, which leaves a new device on its chat user each time, and
   all bridges share that user, so many starts at once can hit the login rate
   limit of Synapse.
-- `src/nix/services/synapse/apps.nu`: the `invite` of chat apps has no test.
+- `src/nix/implementations/synapse/apps.nu`: the `invite` of chat apps has no
+  test.
 - `src/nix/services/falco/default.nix`: take Falco from nixpkgs and drop the
   `nixpkgs-unstable` input once NixOS 26.11 is out.
 - `src/nix/services/falco/default.nix`: nobody knows yet how noisy the stock
@@ -332,7 +333,7 @@ From the human's read.
 
 ## Parked: OpenBao fixes
 
-- `src/nix/services/openbao/default.nix`: TLS for the HA cluster.
+- `src/nix/implementations/openbao/default.nix`: TLS for the HA cluster.
 
 ## Not placed yet
 
@@ -341,14 +342,14 @@ Service work that fits no step so far.
 - `src/nix/meta/cluster.nix`: `toh.meta.cluster.machines` uses `types.raw`. It
   should use the real NixOS configuration type. Step 9 leaves `meta` as it is.
 
-- `src/nix/services/samba/default.nix`: every Samba machine makes its own server
-  identity (the SID in `secrets.tdb`), since Samba's databases are local. Files
-  on CephFS belong to Unix users, so nothing should break, but a Windows client
-  may show other owners after a failover. A Windows VM in the tests would need a
-  downloaded image and a license, so check it with Samba's own tools instead:
-  `net getlocalsid` on every Samba machine, and the owner of a file through
-  `smbcacls` from the client before and after a failover. Pin the SID from the
-  config if they differ, and try a real Windows client once by hand.
+- `src/nix/implementations/samba/default.nix`: every Samba machine makes its own
+  server identity (the SID in `secrets.tdb`), since Samba's databases are local.
+  Files on CephFS belong to Unix users, so nothing should break, but a Windows
+  client may show other owners after a failover. A Windows VM in the tests would
+  need a downloaded image and a license, so check it with Samba's own tools
+  instead: `net getlocalsid` on every Samba machine, and the owner of a file
+  through `smbcacls` from the client before and after a failover. Pin the SID
+  from the config if they differ, and try a real Windows client once by hand.
 - **A killed container sometimes never stops.** Its init stays a zombie that
   systemd-nspawn does not collect. The kill now fails after `shutdownTimeout`
   and names the parents, but why nspawn hangs is not known yet. It happened in
@@ -387,69 +388,72 @@ Service work that fits no step so far.
   little about speed). Kept Synapse on 2026-11-20, because RocksDB on CephFS may
   be slow and hard to get right.
 - `src/nix/meta/filesystem.nix`: more than one file system instance.
-- `src/nix/services/cephfs/default.nix`: real disks for the OSDs.
-- `src/nix/services/cephfs/default.nix`: more than one file system instance.
-- `src/nix/services/chronyd/default.nix`: turn on NTS after the first sync.
+- `src/nix/implementations/cephfs/default.nix`: real disks for the OSDs.
+- `src/nix/implementations/cephfs/default.nix`: more than one file system
+  instance.
+- `src/nix/implementations/chronyd/default.nix`: turn on NTS after the first
+  sync.
 - `src/nix/services/node-exporter/default.nix`: there is no alert for a clock
   that drifts. Chrony keeps the clock, and the faults of step 8.1 leave clock
   skew to monitoring, so a machine whose clock runs off should be an alert, for
   example from the timex collector of the node exporter.
-- `src/nix/services/coredns/default.nix`: DNSSEC and DNS over TLS.
-- `src/nix/services/coredns/default.nix`: the node domain is served by the hosts
-  plugin with `fallthrough` and nothing after it, so a name it does not have
-  gets a server failure and not an answer that the name does not exist. The DNS
-  test helper had the same problem and serves zone files now. Synapse looking
-  for SRV records failed on it.
-- `src/nix/services/synapse/apps.nu`: every run logs in twice for every chat
-  app, and the bridges of the apps log in too, all through the login rate limit
-  of Synapse per address (`rc_login.address`, a burst of 5 and then one login in
-  about five minutes). With three apps, the first run already gets refused and
-  restarts until the limit lets it through, which takes many minutes. Found when
-  `services-alertmanager-matrix` got a second app, and the test lifts the limit
-  for now. Ways out: log in once per app and run, get tokens through the admin
-  API instead of logging in, or raise the limit for the addresses of the
-  cluster.
-- `src/nix/services/forgejo/auth.nu`: SSH keys of users could come from LLDAP,
-  through a custom claim of Authelia (an `sshpubkey` claim behind a scope of its
-  own) and `--attribute-ssh-public-key` of the OAuth source of Forgejo. The
-  source asked for a `forgejo` scope for this with no Authelia side, which
+- `src/nix/implementations/coredns/default.nix`: DNSSEC and DNS over TLS.
+- `src/nix/implementations/coredns/default.nix`: the node domain is served by
+  the hosts plugin with `fallthrough` and nothing after it, so a name it does
+  not have gets a server failure and not an answer that the name does not exist.
+  The DNS test helper had the same problem and serves zone files now. Synapse
+  looking for SRV records failed on it.
+- `src/nix/implementations/synapse/apps.nu`: every run logs in twice for every
+  chat app, and the bridges of the apps log in too, all through the login rate
+  limit of Synapse per address (`rc_login.address`, a burst of 5 and then one
+  login in about five minutes). With three apps, the first run already gets
+  refused and restarts until the limit lets it through, which takes many
+  minutes. Found when `services-alertmanager-matrix` got a second app, and the
+  test lifts the limit for now. Ways out: log in once per app and run, get
+  tokens through the admin API instead of logging in, or raise the limit for the
+  addresses of the cluster.
+- `src/nix/implementations/forgejo/auth.nu`: SSH keys of users could come from
+  LLDAP, through a custom claim of Authelia (an `sshpubkey` claim behind a scope
+  of its own) and `--attribute-ssh-public-key` of the OAuth source of Forgejo.
+  The source asked for a `forgejo` scope for this with no Authelia side, which
   Authelia refuses, so both were dropped on 2026-11-28. It ties in with which
   people are static (see the open questions of the design).
-- `src/nix/services/cephfs/mount-watch.nu`: since 2026-11-29, the mount watch
-  forces off, when it stops, every mount that does not answer within
+- `src/nix/implementations/cephfs/mount-watch.nu`: since 2026-11-29, the mount
+  watch forces off, when it stops, every mount that does not answer within
   `mountWatch.stopTimeout`, so the last machine of a cluster, which has no
   quorum, can shut down; a ceph-fuse that still runs after `fuseExitTimeout` is
   killed. The container tests show it only for FUSE. What it does to the kernel
   client needs a VM test.
-- `src/nix/services/forgejo/init.nix`: Forgejo (15.0.11) sends no PKCE challenge
-  when a user logs in through Authelia, though Forgejo has sent one for OpenID
-  Connect sources since 8.0 and the Forgejo guide of Authelia uses
+- `src/nix/implementations/forgejo/init.nix`: Forgejo (15.0.11) sends no PKCE
+  challenge when a user logs in through Authelia, though Forgejo has sent one
+  for OpenID Connect sources since 8.0 and the Forgejo guide of Authelia uses
   `require_pkce`. So PKCE is off for its client since 2026-11-28. Find out why
   (a setting of the source, a bug, a change in Forgejo), then turn it back on.
 - `src/nix/services/forgejo-runner/default.nix`: the runners fetch the actions
   of `uses:` steps from `https://data.forgejo.org`, the default of Forgejo,
   which is on the internet. Point `DEFAULT_ACTIONS_URL` at the Forgejo of the
   cluster and keep the actions there.
-- `src/nix/services/synapse/default.nix`: outgoing federation goes from the
-  machine straight to the other server and not through the proxy, unlike the
+- `src/nix/implementations/synapse/default.nix`: outgoing federation goes from
+  the machine straight to the other server and not through the proxy, unlike the
   plan where only proxies talk across machines.
-- `src/nix/services/envoy/default.nix`: proxy to the other proxies over TLS when
-  the service is not on this machine, and to localhost when it is. Weight the
-  backends by locality: this machine first, then the rack, the datacenter, the
-  region and other regions. Envoy has locality-weighted load balancing built in.
+- `src/nix/implementations/envoy/default.nix`: proxy to the other proxies over
+  TLS when the service is not on this machine, and to localhost when it is.
+  Weight the backends by locality: this machine first, then the rack, the
+  datacenter, the region and other regions. Envoy has locality-weighted load
+  balancing built in.
 - `src/nix/meta/time.nix`: Envoy can proxy UDP, which HAProxy could not, so once
   Envoy carries UDP, check whether time can use `toh.meta.backends` and the
   proxy and drop its own meta.
-- `src/nix/services/coredns/default.nix`: sort the hosts of a service by
+- `src/nix/implementations/coredns/default.nix`: sort the hosts of a service by
   locality (machine, rack, datacenter, region, other regions) and set a low TTL,
   so caches do not keep a stale order when something goes down.
-- `src/nix/services/authelia/default.nix`: get time from an NTP server behind
-  the proxy. The comment names Traefik for proxying UDP, which is stale now that
-  the proxy is going to be Envoy.
-- `src/nix/services/lldap/default.nix`: send app emails through the email
+- `src/nix/implementations/authelia/default.nix`: get time from an NTP server
+  behind the proxy. The comment names Traefik for proxying UDP, which is stale
+  now that the proxy is going to be Envoy.
+- `src/nix/implementations/lldap/default.nix`: send app emails through the email
   capability (`toh.capabilities.email`).
-- `src/nix/services/patroni/default.nix`: make the configuration store (etcd)
-  configurable.
+- `src/nix/implementations/patroni/default.nix`: make the configuration store
+  (etcd) configurable.
 - `src/nix/programs/pki/default.nix`: use hex once cryl supports it. That is a
   cryl issue first.
 - Once everything goes through the proxies: harden and tune the stack for the

@@ -18,16 +18,21 @@ flake-parts module.
   under `self.unitTests`.
 - `src/nix/meta/`: the `toh.meta.*` options, which describe a machine and the
   cluster.
-- `src/nix/services/`: one folder per service. `default.nix` is the module,
-  `test.nix` its NixOS tests, `contract.nix` its contract tests, `lib.nix` its
-  values in `self.lib.services.<name>`, and other files are its parts and assets
-  (Nushell scripts, for example). The design's anatomy of services and programs,
-  and its capabilities and implementations, are the shape these folders and
-  `meta` are moving to.
-- `src/nix/capabilities/`: one file per capability, with its options in
+- `src/nix/capabilities/`: one file per capability, something other machines or
+  people connect to over a known interface, with its options in
   `toh.capabilities.<name>` and its values in `self.lib.capabilities.<name>`. An
   implementation registers itself in `self.lib.implementations` from its
   `lib.nix`, and `self.lib.implementing` holds the helpers over that registry.
+- `src/nix/implementations/`: one folder per implementation of a capability, a
+  service that serves it, like Patroni for `database`. `default.nix` is the
+  module, `test.nix` its NixOS tests, `contract.nix` its contract tests,
+  `lib.nix` its values in `self.lib.services.<name>`, and other files are its
+  parts and assets (Nushell scripts, for example). The design's anatomy of
+  services and programs, and its capabilities and implementations, are the shape
+  these folders and `meta` are moving to.
+- `src/nix/services/`: one folder per service that implements no capability,
+  because it serves nobody else, like NetworkManager or SSSD. Its folder is laid
+  out like one of an implementation.
 - `src/nix/programs/`: one folder per program, something a machine or a person
   runs that is no process of the cluster, like the `toh` CLI. Its `lib.nix`
   holds its values in `self.lib.programs.<name>`.
