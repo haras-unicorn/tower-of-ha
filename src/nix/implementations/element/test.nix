@@ -6,10 +6,10 @@
     toh.test.clusters.node = {
       amount = 3;
       module = {
-        toh.services.etcd.enable = true;
-        toh.services.coredns.enable = true;
+        toh.capabilities.leasing.enable = true;
+        toh.capabilities.dns.enable = true;
         toh.capabilities.proxy.enable = true;
-        toh.services.element.enable = true;
+        toh.capabilities.webchat.enable = true;
 
         # NOTE: Element only needs the address of the chat, so the test gives
         # it one instead of running Synapse

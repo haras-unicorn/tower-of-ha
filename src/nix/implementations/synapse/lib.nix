@@ -9,13 +9,13 @@
       A machine of the tests that serves Synapse.
     */
     testServer = {
-      toh.services.etcd.enable = true;
-      toh.services.coredns.enable = true;
+      toh.capabilities.leasing.enable = true;
+      toh.capabilities.dns.enable = true;
       toh.capabilities.proxy.enable = true;
-      toh.services.patroni.enable = true;
-      toh.services.cephfs.enable = true;
-      toh.services.valkey.enable = true;
-      toh.services.synapse.enable = true;
+      toh.capabilities.database.enable = true;
+      toh.capabilities.filesystem.enable = true;
+      toh.capabilities.kv.enable = true;
+      toh.capabilities.chat.enable = true;
     };
   };
 }

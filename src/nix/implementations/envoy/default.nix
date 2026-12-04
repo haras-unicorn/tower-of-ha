@@ -585,109 +585,114 @@
           };
         };
 
-        config = lib.mkIf cfg.enable {
-          services.envoy = {
-            enable = true;
-            # NOTE: the envoy package is not in the binary cache and builds
-            # from source, which takes very long; envoy-bin is the upstream build
-            package = pkgs.envoy-bin;
-            # NOTE: the check at build time loads the certificates, which exist
-            # only on the machine
-            requireValidConfig = false;
-            settings = {
-              admin.address = socketAddress "127.0.0.1" cfg.adminPort;
-              layered_runtime.layers = [
-                {
-                  name = "static";
-                  static_layer."re2.max_program_size.error_level" = cfg.maxRegexSize;
-                }
-              ];
-              static_resources = {
-                listeners = [
-                  httpsListener
-                  statsListener
-                ]
-                ++ tcpListeners
-                ++ submitListeners;
-                inherit clusters;
-              };
-            };
-          };
-
-          systemd.services.envoy.serviceConfig = {
-            LoadCredential = [
-              "cert:${config.toh.meta.sops.secrets."envoy-public".path}"
-              "key:${config.toh.meta.sops.secrets."envoy-private".path}"
-              "ca:${config.toh.meta.sops.secrets."envoy-ca-public".path}"
-            ];
-            # NOTE: nixpkgs never restarts envoy, and every service of the
-            # cluster is behind it
-            Restart = lib.mkForce "always";
-            RestartSec = cfg.restartDelay;
-          };
-
-          networking.firewall.allowedTCPPorts = [
-            httpsPort
-            submitPort
-            cfg.statsPort
-          ]
-          ++ (builtins.map (serviceName: (proxyAttrs serviceName).port) (builtins.attrNames tcpServices));
-
-          toh.meta.sops.secrets."envoy-ca-public" = {
-            key = "openssl-ca-public";
-            restartUnits = [ "envoy.service" ];
-          };
-
-          toh.meta.sops.secrets."envoy-public".restartUnits = [ "envoy.service" ];
-
-          toh.meta.sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
-
-          toh.meta.cryl.machine = [
-            {
-              envoy = {
-                generations = [
-                  (selfLib.programs.pki.tlsLeaf {
-                    name = "envoy";
-                    commonName = "toh";
-                    sans = [
-                      "*.${config.toh.meta.domains.service}"
-                      "localhost"
-                      "${config.toh.meta.network.ip}"
-                      "127.0.0.1"
-                    ]
-                    ++ proxyHosts;
-                  })
+        config = lib.mkMerge [
+          (lib.mkIf (selfLib.implementing.provides config "proxy" "envoy") (
+            selfLib.capabilities.proxy.addresses config
+          ))
+          (lib.mkIf cfg.enable {
+            services.envoy = {
+              enable = true;
+              # NOTE: the envoy package is not in the binary cache and builds
+              # from source, which takes very long; envoy-bin is the upstream build
+              package = pkgs.envoy-bin;
+              # NOTE: the check at build time loads the certificates, which exist
+              # only on the machine
+              requireValidConfig = false;
+              settings = {
+                admin.address = socketAddress "127.0.0.1" cfg.adminPort;
+                layered_runtime.layers = [
+                  {
+                    name = "static";
+                    static_layer."re2.max_program_size.error_level" = cfg.maxRegexSize;
+                  }
                 ];
+                static_resources = {
+                  listeners = [
+                    httpsListener
+                    statsListener
+                  ]
+                  ++ tcpListeners
+                  ++ submitListeners;
+                  inherit clusters;
+                };
               };
-            }
-          ];
-
-          toh.programs.pki.installCa = true;
-
-          toh.capabilities.metrics.targets.envoy = {
-            port = cfg.statsPort;
-            path = statsPath;
-          };
-
-          toh.capabilities.metrics.alerts = {
-            ServiceDown = {
-              expression = ''envoy_cluster_membership_healthy{envoy_cluster_name!="${adminClusterName}"} == 0'';
-              inherit (cfg.alerts) for;
-              severity = "critical";
-              summary = "{{ $labels.envoy_cluster_name }} has no healthy backend as seen from {{ $labels.machine }}";
             };
 
-            RequestsDenied = {
-              expression = ''
-                sum by (envoy_cluster_name) (
-                  rate(envoy_cluster_upstream_rq{envoy_response_code=~"401|403"}[5m])
-                ) > ${builtins.toString cfg.alerts.deniedPerSecond}
-              '';
-              inherit (cfg.alerts) for;
-              summary = "{{ $labels.envoy_cluster_name }} turns many requests away, someone may be guessing passwords";
+            systemd.services.envoy.serviceConfig = {
+              LoadCredential = [
+                "cert:${config.toh.meta.sops.secrets."envoy-public".path}"
+                "key:${config.toh.meta.sops.secrets."envoy-private".path}"
+                "ca:${config.toh.meta.sops.secrets."envoy-ca-public".path}"
+              ];
+              # NOTE: nixpkgs never restarts envoy, and every service of the
+              # cluster is behind it
+              Restart = lib.mkForce "always";
+              RestartSec = cfg.restartDelay;
             };
-          };
-        };
+
+            networking.firewall.allowedTCPPorts = [
+              httpsPort
+              submitPort
+              cfg.statsPort
+            ]
+            ++ (builtins.map (serviceName: (proxyAttrs serviceName).port) (builtins.attrNames tcpServices));
+
+            toh.meta.sops.secrets."envoy-ca-public" = {
+              key = "openssl-ca-public";
+              restartUnits = [ "envoy.service" ];
+            };
+
+            toh.meta.sops.secrets."envoy-public".restartUnits = [ "envoy.service" ];
+
+            toh.meta.sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
+
+            toh.meta.cryl.machine = [
+              {
+                envoy = {
+                  generations = [
+                    (selfLib.programs.pki.tlsLeaf {
+                      name = "envoy";
+                      commonName = "toh";
+                      sans = [
+                        "*.${config.toh.meta.domains.service}"
+                        "localhost"
+                        "${config.toh.meta.network.ip}"
+                        "127.0.0.1"
+                      ]
+                      ++ proxyHosts;
+                    })
+                  ];
+                };
+              }
+            ];
+
+            toh.programs.pki.installCa = true;
+
+            toh.capabilities.metrics.targets.envoy = {
+              port = cfg.statsPort;
+              path = statsPath;
+            };
+
+            toh.capabilities.metrics.alerts = {
+              ServiceDown = {
+                expression = ''envoy_cluster_membership_healthy{envoy_cluster_name!="${adminClusterName}"} == 0'';
+                inherit (cfg.alerts) for;
+                severity = "critical";
+                summary = "{{ $labels.envoy_cluster_name }} has no healthy backend as seen from {{ $labels.machine }}";
+              };
+
+              RequestsDenied = {
+                expression = ''
+                  sum by (envoy_cluster_name) (
+                    rate(envoy_cluster_upstream_rq{envoy_response_code=~"401|403"}[5m])
+                  ) > ${builtins.toString cfg.alerts.deniedPerSecond}
+                '';
+                inherit (cfg.alerts) for;
+                summary = "{{ $labels.envoy_cluster_name }} turns many requests away, someone may be guessing passwords";
+              };
+            };
+          })
+        ];
       };
   };
 }

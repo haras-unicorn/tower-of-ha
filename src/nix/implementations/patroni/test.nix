@@ -6,10 +6,10 @@
     toh.test.clusters.node = {
       amount = 3;
       module = {
-        toh.services.etcd.enable = true;
-        toh.services.coredns.enable = true;
+        toh.capabilities.leasing.enable = true;
+        toh.capabilities.dns.enable = true;
         toh.capabilities.proxy.enable = true;
-        toh.services.patroni.enable = true;
+        toh.capabilities.database.enable = true;
       };
     };
 
@@ -52,10 +52,10 @@
           in
           {
             toh.programs.cli.enable = true;
-            toh.services.etcd.enable = true;
-            toh.services.coredns.enable = true;
+            toh.capabilities.leasing.enable = true;
+            toh.capabilities.dns.enable = true;
             toh.capabilities.proxy.enable = true;
-            toh.services.patroni.enable = true;
+            toh.capabilities.database.enable = true;
 
             toh.services.patroni.init = {
               sql.scripts = [
@@ -110,10 +110,10 @@
       amount = 3;
       module = {
         toh.programs.cli.enable = true;
-        toh.services.etcd.enable = true;
-        toh.services.coredns.enable = true;
+        toh.capabilities.leasing.enable = true;
+        toh.capabilities.dns.enable = true;
         toh.capabilities.proxy.enable = true;
-        toh.services.patroni.enable = true;
+        toh.capabilities.database.enable = true;
       };
     };
 

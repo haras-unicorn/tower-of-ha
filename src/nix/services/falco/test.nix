@@ -51,11 +51,11 @@
         module =
           { pkgs, ... }:
           {
-            toh.services.etcd.enable = true;
-            toh.services.coredns.enable = true;
+            toh.capabilities.leasing.enable = true;
+            toh.capabilities.dns.enable = true;
             toh.capabilities.proxy.enable = true;
-            toh.services.prometheus.enable = true;
-            toh.services.alertmanager.enable = true;
+            toh.capabilities.metrics.enable = true;
+            toh.capabilities.alerts.enable = true;
             toh.services.matrix-alertmanager-receiver.enable = false;
             toh.services.falco.enable = true;
 

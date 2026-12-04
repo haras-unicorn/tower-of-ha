@@ -5,10 +5,10 @@
     capability = "database";
     implementation = "patroni";
     server = {
-      toh.services.etcd.enable = true;
-      toh.services.coredns.enable = true;
+      toh.capabilities.leasing.enable = true;
+      toh.capabilities.dns.enable = true;
       toh.capabilities.proxy.enable = true;
-      toh.services.patroni.enable = true;
+      toh.capabilities.database.enable = true;
     };
     test.toh.test.contracts.database.redundant = selfLib.test.redundant.patroni;
   };

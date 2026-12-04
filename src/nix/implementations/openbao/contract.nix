@@ -5,11 +5,11 @@
     capability = "secrets";
     implementation = "openbao";
     server = {
-      toh.services.coredns.enable = true;
+      toh.capabilities.dns.enable = true;
       toh.capabilities.proxy.enable = true;
-      toh.services.etcd.enable = true;
-      toh.services.openbao.enable = true;
-      toh.services.patroni.enable = true;
+      toh.capabilities.leasing.enable = true;
+      toh.capabilities.secrets.enable = true;
+      toh.capabilities.database.enable = true;
     };
     test = {
       toh.test.contracts.secrets = {

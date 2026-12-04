@@ -7,7 +7,7 @@
         etcd = config.services.etcd;
       in
       {
-        toh.services.etcd.enable = true;
+        toh.capabilities.leasing.enable = true;
         toh.capabilities.proxy.enable = true;
 
         environment.systemPackages = [

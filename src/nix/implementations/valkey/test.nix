@@ -8,8 +8,8 @@
       module = {
         toh.programs.cli.enable = true;
         toh.capabilities.proxy.enable = true;
-        toh.services.coredns.enable = true;
-        toh.services.valkey.enable = true;
+        toh.capabilities.dns.enable = true;
+        toh.capabilities.kv.enable = true;
       };
     };
 

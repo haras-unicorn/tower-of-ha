@@ -63,7 +63,7 @@ in
     toh.test.clusters.node = {
       amount = 3;
       module = {
-        toh.services.cephfs.enable = true;
+        toh.capabilities.filesystem.enable = true;
       };
     };
 
@@ -75,7 +75,7 @@ in
     toh.test.clusters.node = {
       amount = 3;
       module = {
-        toh.services.cephfs.enable = true;
+        toh.capabilities.filesystem.enable = true;
         toh.capabilities.filesystem.mounts.${mountPath} = { };
       };
     };
@@ -129,7 +129,7 @@ in
       toh.test.clusters.node = {
         amount = 3;
         module = {
-          toh.services.cephfs.enable = true;
+          toh.capabilities.filesystem.enable = true;
           toh.services.cephfs.mountDriver = "kernel";
           toh.services.cephfs.keyType = "aes";
           toh.capabilities.filesystem.mounts.${mountPath} = { };

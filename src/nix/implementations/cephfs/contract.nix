@@ -5,7 +5,7 @@
     capability = "filesystem";
     implementation = "cephfs";
     server = {
-      toh.services.cephfs.enable = true;
+      toh.capabilities.filesystem.enable = true;
     };
     test =
       { machines, ... }:

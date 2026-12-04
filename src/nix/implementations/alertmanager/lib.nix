@@ -9,11 +9,11 @@
       A machine of the tests that serves Alertmanager.
     */
     testServer = {
-      toh.services.etcd.enable = true;
-      toh.services.coredns.enable = true;
+      toh.capabilities.leasing.enable = true;
+      toh.capabilities.dns.enable = true;
       toh.capabilities.proxy.enable = true;
-      toh.services.prometheus.enable = true;
-      toh.services.alertmanager.enable = true;
+      toh.capabilities.metrics.enable = true;
+      toh.capabilities.alerts.enable = true;
     };
   };
 }

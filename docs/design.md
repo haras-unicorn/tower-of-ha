@@ -617,8 +617,10 @@ their tags from the registry. The helpers over the registry are in
 implementation. Every implementation but Chrony follows its capability with
 `self.lib.implementing.follow`. An implementation fills in its capability only
 when the capability picks it (`self.lib.implementing.provides`), so Patroni on
-its own is plain Patroni and no database capability. What is left is in
-[todo.md](./todo.md).
+its own is plain Patroni and no database capability. Since 2026-12-04 the tests
+turn on capabilities and not services, and no capability module has config: the
+proxy addresses are `self.lib.capabilities.proxy.addresses`, which Envoy sets
+when it provides the proxy. What is left is in [todo.md](./todo.md).
 
 **Decided** on 2026-12-04. A capability is something that other machines or
 people connect to over a known interface, where a second implementation could

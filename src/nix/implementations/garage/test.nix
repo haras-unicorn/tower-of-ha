@@ -7,9 +7,9 @@
       amount = 3;
       module = {
         toh.programs.cli.enable = true;
-        toh.services.coredns.enable = true;
+        toh.capabilities.dns.enable = true;
         toh.capabilities.proxy.enable = true;
-        toh.services.garage.enable = true;
+        toh.capabilities.s3.enable = true;
       };
     };
 

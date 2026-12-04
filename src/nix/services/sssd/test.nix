@@ -10,10 +10,10 @@
         {
           toh.programs.cli.enable = true;
           toh.capabilities.proxy.enable = true;
-          toh.services.coredns.enable = true;
-          toh.services.etcd.enable = true;
-          toh.services.patroni.enable = true;
-          toh.services.lldap.enable = true;
+          toh.capabilities.dns.enable = true;
+          toh.capabilities.leasing.enable = true;
+          toh.capabilities.database.enable = true;
+          toh.capabilities.ldap.enable = true;
           toh.services.sssd.enable = true;
 
           # NOTE: a PAM service that asks only SSSD, since the stack of login

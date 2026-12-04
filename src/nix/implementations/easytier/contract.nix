@@ -17,7 +17,7 @@ in
     capability = "vpn";
     implementation = "easytier";
     server = {
-      toh.services.easytier.enable = true;
+      toh.capabilities.vpn.enable = true;
     };
     test =
       { config, ... }:

@@ -5,7 +5,7 @@ let
     toh.test.clusters.node.amount = 2;
     toh.test.clusters.node.module = {
       toh.programs.cli.enable = true;
-      toh.services.openssh.enable = true;
+      toh.capabilities.shell.enable = true;
     };
     toh.test.commands.perNode = [
       ''
@@ -18,7 +18,7 @@ in
   self.nixosTests.services-openssh = selfLib.test.makeNixosTest {
     toh.test.tier = 1;
     containers.machine = {
-      toh.services.openssh.enable = true;
+      toh.capabilities.shell.enable = true;
     };
     # NOTE: a client that offers no key is told which methods are left, and
     # with the settings of the module that is only publickey

@@ -5,7 +5,7 @@
     capability = "dns";
     implementation = "coredns";
     server = {
-      toh.services.coredns.enable = true;
+      toh.capabilities.dns.enable = true;
     };
   };
 

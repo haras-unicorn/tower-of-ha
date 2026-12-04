@@ -5,9 +5,9 @@
     capability = "s3";
     implementation = "garage";
     server = {
-      toh.services.coredns.enable = true;
+      toh.capabilities.dns.enable = true;
       toh.capabilities.proxy.enable = true;
-      toh.services.garage.enable = true;
+      toh.capabilities.s3.enable = true;
     };
   };
 

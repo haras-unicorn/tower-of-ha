@@ -6,17 +6,17 @@
     implementation = "forgejo";
     server = {
       toh.programs.cli.enable = true;
-      toh.services.etcd.enable = true;
-      toh.services.coredns.enable = true;
+      toh.capabilities.leasing.enable = true;
+      toh.capabilities.dns.enable = true;
       toh.capabilities.proxy.enable = true;
-      toh.services.patroni.enable = true;
-      toh.services.cephfs.enable = true;
-      toh.services.garage.enable = true;
-      toh.services.valkey.enable = true;
-      toh.services.lldap.enable = true;
-      toh.services.maddy.enable = true;
-      toh.services.authelia.enable = true;
-      toh.services.forgejo.enable = true;
+      toh.capabilities.database.enable = true;
+      toh.capabilities.filesystem.enable = true;
+      toh.capabilities.s3.enable = true;
+      toh.capabilities.kv.enable = true;
+      toh.capabilities.ldap.enable = true;
+      toh.capabilities.email.enable = true;
+      toh.capabilities.oidc.enable = true;
+      toh.capabilities.git.enable = true;
     };
     # NOTE: the repositories are on CephFS and the rest is in Patroni, and
     # Forgejo is only healthy while its cache in Valkey answers

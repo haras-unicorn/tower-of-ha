@@ -32,11 +32,11 @@
       toh.test.clusters.node = {
         amount = 2;
         module = {
-          toh.services.cephfs.enable = true;
-          toh.services.etcd.enable = true;
-          toh.services.coredns.enable = true;
+          toh.capabilities.filesystem.enable = true;
+          toh.capabilities.leasing.enable = true;
+          toh.capabilities.dns.enable = true;
           toh.capabilities.proxy.enable = true;
-          toh.services.samba.enable = true;
+          toh.capabilities.share.enable = true;
           toh.capabilities.filesystem.mounts.${mntShareLocation} = {
             user = user;
             group = user;

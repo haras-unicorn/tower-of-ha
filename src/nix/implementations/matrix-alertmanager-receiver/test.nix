@@ -41,10 +41,10 @@
               burst_count = 1000;
             };
 
-            toh.services.patroni.enable = true;
-            toh.services.cephfs.enable = true;
-            toh.services.valkey.enable = true;
-            toh.services.synapse.enable = true;
+            toh.capabilities.database.enable = true;
+            toh.capabilities.filesystem.enable = true;
+            toh.capabilities.kv.enable = true;
+            toh.capabilities.chat.enable = true;
 
             toh.capabilities.metrics.alerts.${alert} = {
               expression = "vector(1)";
