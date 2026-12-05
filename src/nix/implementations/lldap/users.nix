@@ -24,7 +24,7 @@
                 pkgs.lldap
                 pkgs.curl
               ];
-              textFile = ./admin.nu;
+              textFile = ./users.nu;
             };
           }
         ];

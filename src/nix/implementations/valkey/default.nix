@@ -1,5 +1,5 @@
 # NOTE: the config of the redis module is the same on every start, so before a
-# server or a sentinel starts, primary.nu points it at the primary the other
+# server or a sentinel starts, default.nu points it at the primary the other
 # sentinels agree on; the bootstrap primary only counts on the very first start
 # of a machine, while no sentinel answers
 
@@ -65,7 +65,7 @@
             pkgs.valkey
             pkgs.coreutils
           ];
-          textFile = ./primary.nu;
+          textFile = ./default.nu;
           textVariables = {
             TOH_VALKEY_PRIMARY_NAME = bootstrapPrimaryName;
             TOH_VALKEY_PRIMARY_OWN_IP = config.toh.meta.network.ip;

@@ -38,7 +38,7 @@
 
         # NOTE: the zones twice, once for queries from this machine, which may
         # get its own relay at localhost, and once for the others, see
-        # relays.nu; the zones for the others are loaded with auto, which
+        # default.nu; the zones for the others are loaded with auto, which
         # drops a zone once its file is gone and then refuses its queries, so
         # a machine that is cut off sends clients to another nameserver
         relayZonesConfig = ''
@@ -60,7 +60,7 @@
             pkgs.coreutils
             pkgs.systemd
           ];
-          textFile = ./relays.nu;
+          textFile = ./default.nu;
           textVariables = {
             TOH_COREDNS_RELAYS_ALL = builtins.toJSON config.toh.meta.relays;
             TOH_COREDNS_RELAYS_OWN_IP = config.toh.meta.network.ip;

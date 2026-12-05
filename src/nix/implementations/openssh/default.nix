@@ -31,7 +31,7 @@
         config = lib.mkIf cfg.enable {
           toh.programs.cli.parts.openssh = {
             runtimeInputs = [ pkgs.openssh ];
-            textFile = ./cli.nu;
+            textFile = ./default.nu;
           };
 
           # NOTE: the ports of sshd are the ones of nixpkgs, which the module

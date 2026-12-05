@@ -77,7 +77,7 @@
             pkgs.systemd
             pkgs.procps
           ];
-          textFile = ./mount-watch.nu;
+          textFile = ./apps.nu;
           textVariables = {
             TOH_CEPHFS_MOUNT_WATCH_MOUNTS = builtins.toJSON watchedMounts;
             TOH_CEPHFS_MOUNT_WATCH_INTERVAL = builtins.toString cfg.mountWatch.interval;

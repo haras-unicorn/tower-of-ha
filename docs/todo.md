@@ -156,11 +156,10 @@ fourth pass (decided 2026-12-05).
 
 From the human's read.
 
-- **Anatomy.** Bring the modules into the shape of the
-  [anatomy](./design.md#anatomy-of-services-and-programs): `src/nix/services/`
-  and `src/nix/programs/`, the files and scripts renamed and folded as listed
-  there. This replaces folding `users.nix` and `apps.nix` into `default.nix`,
-  since the anatomy keeps them as parts.
+- **Anatomy.** What is left of the
+  [anatomy](./design.md#anatomy-of-services-and-programs) changes the text of
+  scripts, so it goes in the fourth pass: the scripts joined per part, as listed
+  there.
 - **Capabilities.** What is left of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
   Chrony does not follow its capability yet, because it runs on every machine as
@@ -435,8 +434,8 @@ Service work that fits no step so far.
   The source asked for a `forgejo` scope for this with no Authelia side, which
   Authelia refuses, so both were dropped on 2026-11-28. It ties in with which
   people are static (see the open questions of the design).
-- `src/nix/implementations/cephfs/mount-watch.nu`: since 2026-11-29, the mount
-  watch forces off, when it stops, every mount that does not answer within
+- `src/nix/implementations/cephfs/apps.nu`: since 2026-11-29, the mount watch
+  forces off, when it stops, every mount that does not answer within
   `mountWatch.stopTimeout`, so the last machine of a cluster, which has no
   quorum, can shut down; a ceph-fuse that still runs after `fuseExitTimeout` is
   killed. The container tests show it only for FUSE. What it does to the kernel

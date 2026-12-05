@@ -34,7 +34,7 @@
           name = "synapse-config";
           text = pkgs.harasPackages.renderMustacheText {
             name = "synapse-config-text";
-            text = builtins.readFile ./config.nu;
+            text = builtins.readFile ./init.nu;
             vars = {
               TOH_SYNAPSE_CONFIG = builtins.toJSON {
                 inherit owner group;
