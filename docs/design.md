@@ -639,6 +639,13 @@ from Alertmanager to the chat) and `leasing` (etcd), whose apps, the leases, are
 in `toh.capabilities.leasing.apps` and no longer in `toh.leases`. The client
 side of Chrony is no capability, only part of its implementation of `time`.
 
+**Decided** on 2026-12-06: the client side of Chrony becomes a service of its
+own in `src/nix/services/`, on every machine, which takes time from the machines
+that serve it and none of them on a machine that serves. The implementation
+follows `time` like every other one and adds the server part. Both set up the
+one `services.chrony` of NixOS, each its own half. It changes the tests, so it
+goes in the fourth pass.
+
 A deployment turns on capabilities and picks who implements them, so an
 implementation can be swapped without touching anything else. Each level sets
 the one below it, as `services.<name>` in NixOS sets `systemd.services.<name>`:

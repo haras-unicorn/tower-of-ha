@@ -1117,7 +1117,14 @@ and the move to NixOS 26.11 is pass 5.
    magic values moved to the fourth pass, because each fix changes a script, a
    config that a test builds, or the CLI: the ports that third-party software
    takes by default, the waits of the tests, the flags of the init scripts and
-   the LDAP schema of SSSD.
+   the LDAP schema of SSSD. **Done** on 2026-12-06: the small bugs that change
+   no script are fixed and every script that is the only one of its part has its
+   name, and the compare against the commit before each change found every test
+   as it was. Left for the fourth pass, because they change a script, the
+   secrets of the tests or the CLI: the scripts of one part joined, the leaf
+   certificates that the cluster makes for nobody, the client side of Chrony as
+   a service of its own, and the shims of the CLI for what it did not show
+   before.
 4. **Changes that rebuild tests (M).** What changes the derivations of tests but
    not what they do: a shared Nushell library that the scripts `use`, found
    through `NU_LIB_DIRS` in the dev shell and `--include-path` in the built
