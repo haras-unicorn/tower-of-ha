@@ -351,6 +351,11 @@ Service work that fits no step so far.
 - `src/nix/meta/cluster.nix`: `toh.meta.cluster.machines` uses `types.raw`. It
   should use the real NixOS configuration type. Step 9 leaves `meta` as it is.
 
+- `src/nix/meta/ports.nix`: `at` is half used. The backends find the numbers of
+  their ports in `register` through `selfLib.registers.numberOf`, not in `at`,
+  because `at` also holds the proxy ports of Envoy, which need those numbers, so
+  reading `at` loops. Untangle it in a refactor of its own, decided 2026-12-05.
+
 - `src/nix/implementations/samba/default.nix`: every Samba machine makes its own
   server identity (the SID in `secrets.tdb`), since Samba's databases are local.
   Files on CephFS belong to Unix users, so nothing should break, but a Windows
