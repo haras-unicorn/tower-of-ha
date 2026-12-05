@@ -40,6 +40,11 @@
         # sentinel, so it lasts only for one start
         rememberedView = "/run/redis-valkey-sentinel/toh-own-view.json";
 
+        # NOTE: in the state directory the redis module makes for the server,
+        # so it lasts across starts, and the machine counts on the bootstrap
+        # primary only until it is there
+        bootstrapped = "/var/lib/redis-valkey/toh-bootstrapped";
+
         quorum = lib.trivial.min (builtins.ceil ((builtins.length valkeyMachines) / 2.0)) (
           builtins.length valkeyMachines
         );
@@ -78,7 +83,7 @@
             TOH_VALKEY_PRIMARY_SERVER_CONF = serverConf;
             TOH_VALKEY_PRIMARY_SENTINEL_CONF = sentinelConf;
             TOH_VALKEY_PRIMARY_REMEMBERED = rememberedView;
-            TOH_VALKEY_PRIMARY_BOOTSTRAPPED = "/var/lib/redis-valkey/toh-bootstrapped";
+            TOH_VALKEY_PRIMARY_BOOTSTRAPPED = bootstrapped;
             TOH_VALKEY_PRIMARY_TIMEOUT = builtins.toString cfg.sentinel.askTimeout;
           };
         };

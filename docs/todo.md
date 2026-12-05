@@ -108,8 +108,6 @@ the tree only with searches.
   `self.lib.test` and use them from there.
 - **Init scripts.** Attempts, delays and timeouts are flag defaults of the
   Nushell scripts, not options.
-- `src/nix/implementations/valkey/default.nix`: the path of
-  `TOH_VALKEY_PRIMARY_BOOTSTRAPPED` is written inline.
 - `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
   the directory names the members of a group by their DN, which LLDAP does. That
   is a hidden dependency on the implementation of the directory. The capability
