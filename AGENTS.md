@@ -124,7 +124,8 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
 - A `kv` app numbers its databases from a port of its own service, like Forgejo
   with `3000` to `3002` from its HTTP port, and registers them in
   `toh.capabilities.kv.databases`, which fails to evaluate when two apps of the
-  cluster take one database.
+  cluster take one database. In `toh.capabilities.kv.apps` the app gives the
+  name it registered, not the number.
 - Every service runs on more than one machine. A service that allows only one
   active process gets failover, for example through an etcd lease.
 - Only free software, in every closure.

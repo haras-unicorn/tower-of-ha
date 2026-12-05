@@ -477,7 +477,7 @@
             toh.capabilities.kv.apps.${name} = {
               user = owner;
               group = group;
-              database = port;
+              database = name;
               permissions = [
                 selfLib.capabilities.kv.permissions.read
                 selfLib.capabilities.kv.permissions.write

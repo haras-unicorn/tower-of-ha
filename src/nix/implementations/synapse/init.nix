@@ -123,7 +123,7 @@
           toh.capabilities.kv.apps.synapse = {
             user = owner;
             group = group;
-            database = cfg.port;
+            database = "synapse";
             prefix = "all";
             # NOTE: the workers talk to each other over channels named after
             # the server

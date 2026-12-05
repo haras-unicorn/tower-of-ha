@@ -18,14 +18,25 @@
 
         clashes = selfLib.registers.clashes registers;
 
+        databases = config.toh.capabilities.kv.databases.at;
+
+        databaseNumber =
+          name: database:
+          if database == "all" || database == "none" then
+            database
+          else
+            databases.${database}
+              or (builtins.throw "The KV database '${database}' of the app '${name}' is not registered in toh.capabilities.kv.databases.");
+
         inherit
           (selfLib.apps.ofCapability config {
             service = "valkey";
             capability = "kv";
             extend =
-              { name, ... }:
+              { name, value, ... }:
               {
                 kvUser = cfg.users.${name};
+                database = databaseNumber name value.database;
               };
           })
           mergeByMachineApps

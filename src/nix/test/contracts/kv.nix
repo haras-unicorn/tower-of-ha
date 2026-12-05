@@ -95,7 +95,8 @@
                 toh.capabilities.kv.databases.register.${builtins.toString database} = app;
 
                 toh.capabilities.kv.apps.${app} = {
-                  inherit prefix database;
+                  inherit prefix;
+                  database = app;
                   # NOTE: with channels, so the ACL and not the missing
                   # permission is what refuses the channel of another app
                   permissions = [

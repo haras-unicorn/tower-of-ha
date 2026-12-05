@@ -387,7 +387,7 @@
           toh.capabilities.kv.apps.forgejo-session = {
             user = owner;
             group = group;
-            database = httpPort;
+            database = "forgejo-session";
             prefix = "all";
             permissions = [
               selfLib.capabilities.kv.permissions.read
@@ -400,7 +400,7 @@
           toh.capabilities.kv.apps.forgejo-cache = {
             user = owner;
             group = group;
-            database = httpPort + 1;
+            database = "forgejo-cache";
             prefix = "all";
             permissions = [
               selfLib.capabilities.kv.permissions.read
@@ -413,7 +413,7 @@
           toh.capabilities.kv.apps.forgejo-queue = {
             user = owner;
             group = group;
-            database = httpPort + 2;
+            database = "forgejo-queue";
             prefix = "all";
             permissions = [
               selfLib.capabilities.kv.permissions.read

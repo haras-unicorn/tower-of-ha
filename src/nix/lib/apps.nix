@@ -7,7 +7,8 @@ let
     mergeByClusterApps for the apps of the whole cluster, on the machines that
     run the service, and mergeByMachineApps for the apps of this machine, when
     any machine of the cluster runs the service. extend adds attributes to
-    each app, from its name and its index in the list. mergeAppUsers makes
+    each app, or replaces them, from its name, its index in the list and the
+    app itself. mergeAppUsers makes
     every app a user of the service, with the given fields of the app: the
     apps of this machine install the secrets of their user, and the apps of
     the cluster generate them.
@@ -29,7 +30,7 @@ let
           // {
             inherit name;
           }
-          // extend { inherit index name; }
+          // extend { inherit index name value; }
         ) (lib.attrsToList apps);
 
       clusterApps = toList (
@@ -128,6 +129,21 @@ in
           name = "local";
           user = "local";
           index = 0;
+        }
+      ];
+    };
+
+    test-machine-apps-extended-from-the-app = {
+      expr =
+        (ofCapability exampleConfig {
+          service = "forgejo";
+          capability = "git";
+          extend = { value, ... }: { user = "${value.user}-extended"; };
+        }).machineApps;
+      expected = [
+        {
+          name = "local";
+          user = "local-extended";
         }
       ];
     };

@@ -733,7 +733,10 @@ toh.capabilities.database.enable = true;
   with two numbers fails to evaluate. Two names on one number of two machines,
   which no register shows alone, fail an assertion of the implementation, made
   with `self.lib.registers.clashes`. The number of an app still comes from the
-  port of its service.
+  port of its service. The `database` of an app in `toh.capabilities.kv.apps` is
+  the name it registered, and the implementation finds the number in `at`, so a
+  name that nothing registered stops the evaluation. Its `instances` hold the
+  number, because the apps hand it to their software.
 
 Later, one option turns all of it on: `toh.enable`, with `defaultCapabilities`
 and `defaultImplementations`, both on by default, which turn on every capability

@@ -153,13 +153,17 @@
 
                       database = lib.mkOption {
                         type = lib.types.oneOf [
-                          lib.types.ints.unsigned
+                          lib.types.str
                           (lib.types.enum [
                             "all"
                             "none"
                           ])
                         ];
-                        description = "Database for ACL user";
+                        example = "forgejo-session";
+                        description = ''
+                          Database for the ACL user, by the name it has in
+                          `databases`, or all or none of them
+                        '';
                       };
 
                       permissions = lib.mkOption {
