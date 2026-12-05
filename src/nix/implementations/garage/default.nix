@@ -230,21 +230,21 @@
 
             toh.meta.backends.garage = {
               endpoint.tcp = {
-                port = s3Port;
+                port = "garage-s3";
                 layer7Protocol = "s3";
               };
               health.endpoint.http = {
-                port = adminPort;
+                port = "garage-admin";
                 path = "/health";
               };
             };
 
             toh.meta.backends.garage-web = {
               endpoint.http = {
-                port = webPort;
+                port = "garage-web";
               };
               health.endpoint.http = {
-                port = adminPort;
+                port = "garage-admin";
                 path = "/health";
               };
             };

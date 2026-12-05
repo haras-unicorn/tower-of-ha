@@ -154,9 +154,9 @@
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           toh.meta.backends.${name} = {
-            endpoint.http.port = cfg.port;
+            endpoint.http.port = "matrix-alertmanager-receiver";
             health.endpoint.http = {
-              inherit (cfg) port;
+              port = "matrix-alertmanager-receiver";
               path = cfg.metricsPath;
             };
           };

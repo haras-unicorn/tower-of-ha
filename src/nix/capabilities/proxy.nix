@@ -67,6 +67,52 @@
   };
 
   /**
+    The backends of one machine, with the names of their ports (the ones of
+    the endpoint and of the health check) replaced by the numbers that the
+    machine registered for them. A proxy needs the numbers, while a service
+    only knows the names. The numbers come from the register and not from
+    `at`, see `selfLib.registers.numberOf`.
+  */
+  self.lib.capabilities.proxy.backendsOf =
+    machine:
+    let
+      numberOf =
+        name:
+        let
+          number = selfLib.registers.numberOf machine.config.toh.meta.ports.tcp.register name;
+        in
+        if number == null then
+          builtins.throw "The port '${name}' of a backend of ${machine.meta.network.ip} is not registered in toh.meta.ports.tcp."
+        else
+          number;
+
+      resolveEndpoint =
+        endpoint: builtins.mapAttrs (_: attrs: attrs // { port = numberOf attrs.port; }) endpoint;
+
+      resolveBackend =
+        backend:
+        backend
+        // {
+          endpoint = resolveEndpoint backend.endpoint;
+          health = backend.health // {
+            endpoint =
+              if backend.health.endpoint == null then null else resolveEndpoint backend.health.endpoint;
+          };
+        };
+    in
+    builtins.mapAttrs (_: resolveBackend) machine.meta.backends;
+
+  /**
+    The backends of the cluster by service name, one entry per machine that
+    runs it, with their port numbers (see `backendsOf`).
+  */
+  self.lib.capabilities.proxy.backends =
+    config:
+    lib.zipAttrs (
+      builtins.map selfLib.capabilities.proxy.backendsOf config.toh.meta.cluster.machineList
+    );
+
+  /**
     The config that gives every service of the cluster its address on the
     proxies, which every implementation of the proxy capability serves: the
     relays, the machines that run a proxy, and the `toh.meta.proxies` of the
@@ -83,9 +129,7 @@
         machine: machine.config.toh.capabilities.proxy.enable
       ) config.toh.meta.cluster.machineList;
 
-      serviceNamesToMachineServices = lib.zipAttrs (
-        builtins.map (machine: machine.meta.backends) config.toh.meta.cluster.machineList
-      );
+      serviceNamesToMachineServices = selfLib.capabilities.proxy.backends config;
 
       # NOTE: a service with a route has no address of its own, it answers
       # on the address of the service it routes to
@@ -151,24 +195,60 @@
           {
             meta.network.ip = "10.0.0.1";
             meta.backends = {
-              web.endpoint.https = {
-                host = "10.0.0.1";
-                port = 8080;
+              web = {
+                endpoint.https = {
+                  host = "10.0.0.1";
+                  port = "web";
+                };
+                health.endpoint = null;
               };
-              db.endpoint.tcp = {
-                host = "10.0.0.1";
-                port = 5432;
-                layer7Protocol = "postgresql";
+              db = {
+                endpoint.tcp = {
+                  host = "10.0.0.1";
+                  port = "db";
+                  layer7Protocol = "postgresql";
+                };
+                health.endpoint.https = {
+                  host = "10.0.0.1";
+                  port = "db-api";
+                };
               };
             };
-            config.toh.capabilities.proxy.enable = true;
+            config.toh = {
+              capabilities.proxy.enable = true;
+              meta.ports.tcp.register = {
+                "8080" = "web";
+                "5432" = "db";
+                "8008" = "db-api";
+              };
+            };
           }
         ];
       };
 
       addresses = selfLib.capabilities.proxy.addresses exampleConfig;
+
+      backends = selfLib.capabilities.proxy.backends exampleConfig;
     in
     {
+      test-backends-have-the-numbers-of-their-ports = {
+        expr = {
+          web = (builtins.head backends.web).endpoint.https.port;
+          db = (builtins.head backends.db).endpoint.tcp.port;
+          dbHealth = (builtins.head backends.db).health.endpoint.https.port;
+        };
+        expected = {
+          web = 8080;
+          db = 5432;
+          dbHealth = 8008;
+        };
+      };
+
+      test-backends-keep-a-health-check-that-is-off = {
+        expr = (builtins.head backends.web).health.endpoint;
+        expected = null;
+      };
+
       test-relays-are-the-proxy-machines = {
         expr = addresses.toh.meta.relays;
         expected = [ "10.0.0.1" ];

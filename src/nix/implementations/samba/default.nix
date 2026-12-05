@@ -171,7 +171,7 @@
 
             toh.meta.backends.samba = {
               endpoint.tcp = {
-                port = 445;
+                port = "samba-smb";
                 layer7Protocol = "smb";
                 persistIp = true;
                 sslTermination = "passthrough";

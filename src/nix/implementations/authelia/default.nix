@@ -454,9 +454,9 @@
             ];
 
             toh.meta.backends.authelia = {
-              endpoint.http.port = port;
+              endpoint.http.port = "authelia";
               health.endpoint.http = {
-                inherit port;
+                port = "authelia";
                 path = "/api/health";
               };
             };

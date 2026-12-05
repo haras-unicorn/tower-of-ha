@@ -304,12 +304,12 @@
 
             toh.meta.backends.valkey = {
               endpoint.tcp = {
-                port = valkeyPort;
+                port = "valkey";
                 layer7Protocol = "redis";
                 sslTermination = "passthrough";
               };
               health.endpoint.tcp = {
-                port = valkeyPort;
+                port = "valkey";
                 ssl = true;
                 packets = [
                   {

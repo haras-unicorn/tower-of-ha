@@ -179,10 +179,10 @@
 
             toh.meta.backends.synapse = {
               endpoint.http = {
-                port = cfg.port;
+                port = "synapse";
               };
               health.endpoint.http = {
-                port = cfg.port;
+                port = "synapse";
                 path = "/health";
               };
             };
@@ -196,10 +196,10 @@
             # enforces TLS (invariant 4)
             toh.meta.backends.synapse-replication = {
               endpoint.tcp = {
-                port = cfg.replicationPort;
+                port = "synapse-replication";
                 layer7Protocol = "http";
               };
-              health.endpoint.tcp.port = cfg.replicationPort;
+              health.endpoint.tcp.port = "synapse-replication";
             };
 
             toh.services.synapse.createUserGroup = true;
@@ -341,14 +341,14 @@
 
           toh.meta.backends.synapse-worker = {
             endpoint.http = {
-              port = cfg.worker.port;
+              port = "synapse-worker";
               route = {
                 service = "synapse";
                 paths = builtins.map (regex: { inherit regex; }) (clientPaths ++ federationPaths);
               };
             };
             health.endpoint.http = {
-              port = cfg.worker.port;
+              port = "synapse-worker";
               path = "/health";
             };
           };

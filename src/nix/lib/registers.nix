@@ -17,6 +17,21 @@
       register: lib.mkMerge (lib.mapAttrsToList (number: name: { ${name} = lib.toInt number; }) register);
 
     /**
+      The number of a name in a register, or null when it is not in it. It
+      reads the register directly and not `at`, because `at` of a machine also
+      holds what depends on the numbers found here (the proxy ports of Envoy),
+      and the module system forces every definition of `at` to list its names,
+      so a number found through `at` would loop. A name on two numbers is no
+      problem here, since `at` fails on it.
+    */
+    numberOf =
+      register: name:
+      let
+        numbers = builtins.attrNames (lib.filterAttrs (_: registered: registered == name) register);
+      in
+      if numbers == [ ] then null else lib.toInt (builtins.head numbers);
+
+    /**
       The numbers that two names take among the registers of several
       machines, with the names, which no machine sees from its own register.
       The same name on the same number on two machines is no clash.
@@ -67,6 +82,19 @@
             }) true
           )).success;
         expected = false;
+      };
+
+      test-number-of = {
+        expr = selfLib.registers.numberOf {
+          "5432" = "patroni-postgres";
+          "8008" = "patroni-api";
+        } "patroni-api";
+        expected = 8008;
+      };
+
+      test-number-of-missing-name = {
+        expr = selfLib.registers.numberOf { "5432" = "patroni-postgres"; } "patroni-api";
+        expected = null;
       };
 
       test-clashes-none = {

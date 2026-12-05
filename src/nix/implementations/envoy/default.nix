@@ -33,9 +33,7 @@
           )
         );
 
-        serviceNamesToMachineServices = lib.zipAttrs (
-          builtins.map (machine: machine.meta.backends) config.toh.meta.cluster.machineList
-        );
+        serviceNamesToMachineServices = selfLib.capabilities.proxy.backends config;
 
         servicesOf =
           protocols:
@@ -52,10 +50,11 @@
         tcpServices = servicesOf [ "tcp" ];
 
         # NOTE: these ports are in `at` but not in `register`, because they come
-        # from the ports of the backends, which are looked up in `at` of the
-        # machine that runs them, and `at` reads the keys of `register`, so a
-        # registered proxy port would make the evaluation loop; the check of
-        # `proxyPortClashes` stands in for the registry
+        # from the ports of the backends, which are looked up in `register` of
+        # the machine that runs them, so a registered proxy port would make the
+        # evaluation loop; the check of `proxyPortClashes` stands in for the
+        # registry, and the lookup does not read `at`, which holds these ports
+        # (see `selfLib.registers.numberOf`)
         tcpProxyPorts = builtins.listToAttrs (
           builtins.map (serviceName: {
             name = "envoy-${serviceName}";

@@ -87,13 +87,26 @@
             # machine again, so no walk of it ends; it only ever ended
             # because it ran into an option that no machine sets, and that
             # failed the whole value, so the cluster was always null here
-            meta = builtins.mapAttrs (
-              name: value:
-              let
-                eval = builtins.tryEval (builtins.deepSeq value value);
-              in
-              if name != "cluster" && eval.success then eval.value else null
-            ) (builtins.removeAttrs attrs.meta newMeta // metaCapabilities machine.config.toh.capabilities);
+            meta =
+              builtins.mapAttrs
+                (
+                  name: value:
+                  let
+                    eval = builtins.tryEval (builtins.deepSeq value value);
+                  in
+                  if name != "cluster" && eval.success then eval.value else null
+                )
+                (
+                  builtins.removeAttrs attrs.meta newMeta
+                  // metaCapabilities machine.config.toh.capabilities
+                  # NOTE: the backends of 2026-12-05 name their ports, which the
+                  # scripts of the CLI never saw, so the CLI gets the numbers and
+                  # the tests that build it stay the same until the fourth pass
+                  # (see todo.md)
+                  // {
+                    backends = selfLib.capabilities.proxy.backendsOf machine;
+                  }
+                );
           }
         ) config.toh.meta.cluster.machines;
 

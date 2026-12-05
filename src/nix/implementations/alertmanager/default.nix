@@ -121,9 +121,9 @@
             };
 
             toh.meta.backends.alertmanager = {
-              endpoint.http.port = cfg.port;
+              endpoint.http.port = "alertmanager";
               health.endpoint.http = {
-                port = cfg.port;
+                port = "alertmanager";
                 path = "/-/healthy";
               };
             };

@@ -711,9 +711,18 @@ toh.capabilities.database.enable = true;
   does not set are registered without an option. One exception: the TCP ports
   that Envoy takes for the services it proxies are in `at` and not in the
   register, because they come from the ports of the backends, which are found in
-  `at` of the machine that runs them, and `at` reads the keys of the register,
-  so a registered proxy port makes the evaluation loop. An assertion of Envoy
-  stands in: no proxy port may be in the register or twice.
+  the register of the machine that runs them, so a registered proxy port makes
+  the evaluation loop. An assertion of Envoy stands in: no proxy port may be in
+  the register or twice. Backends find their ports in the register with
+  `self.lib.registers.numberOf` and not in `at`, because the module system reads
+  every definition of `at` to list its names, and `at` holds the proxy ports.
+- **Backends name their ports.** **Decided** on 2026-12-05. The port of an
+  endpoint or a health check in `toh.meta.backends` is the name that the service
+  registered, like `"patroni-postgres"`, and not a number. The proxy finds the
+  number in the register of the machine that runs the backend, with
+  `self.lib.capabilities.proxy.backends`, so a name that nothing registered
+  stops the evaluation. The ports of `toh.meta.proxies` stay numbers, because
+  the proxy makes them and everything else reads them.
 - **KV databases are registered across the cluster.** **Decided** on 2026-12-05.
   The databases are shared by every machine, so a number is taken for the
   cluster and not for a machine. An app registers the database it takes in

@@ -10,7 +10,23 @@
         ...
       }:
       let
-        baseEndpointSubmodule =
+        proxyPortOption = {
+          type = lib.types.port;
+          description = "Endpoint port";
+        };
+
+        backendPortOption = {
+          type = lib.types.str;
+          example = "patroni-postgres";
+          description = ''
+            Name of the endpoint port, as the service registers it in
+            `toh.meta.ports.tcp.register`, so the proxy finds the number in
+            `toh.meta.ports.tcp.at` of the machine of the backend.
+          '';
+        };
+
+        makeBaseEndpointSubmodule =
+          portOption:
           { lib, ... }:
           {
             options = {
@@ -20,10 +36,7 @@
                 description = "Endpoint host";
               };
 
-              port = lib.mkOption {
-                type = lib.types.port;
-                description = "Endpoint port";
-              };
+              port = lib.mkOption portOption;
             };
           };
 
@@ -222,11 +235,15 @@
 
         makeEndpointSubmodule =
           {
+            portOption ? proxyPortOption,
             makeExtraEndpointImports ? (_: [ ]),
             extraTags ? (_: { }),
             endpointNullable ? false,
           }@attrs:
           { lib, ... }:
+          let
+            baseEndpointSubmodule = makeBaseEndpointSubmodule portOption;
+          in
           {
             options = {
               endpoint =
@@ -398,6 +415,7 @@
                 {
                   imports = [
                     (makeEndpointSubmodule {
+                      portOption = backendPortOption;
                       makeExtraEndpointImports =
                         protocol:
                         makeExtraSecureEndpointSubmodules protocol
@@ -414,6 +432,7 @@
                       type = lib.types.submodule {
                         imports = [
                           (makeEndpointSubmodule {
+                            portOption = backendPortOption;
                             endpointNullable = true;
                             makeExtraEndpointImports =
                               protocol:
@@ -457,7 +476,7 @@
                           value = lib.mkOption {
                             type = lib.types.submodule {
                               imports = [
-                                baseEndpointSubmodule
+                                (makeBaseEndpointSubmodule proxyPortOption)
                               ]
                               ++ makeExtraEndpointImports protocol;
                             };

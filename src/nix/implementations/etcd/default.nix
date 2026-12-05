@@ -136,12 +136,12 @@
 
           toh.meta.backends.etcd = {
             endpoint.tcp = {
-              port = clientPort;
+              port = "etcd-client";
               layer7Protocol = "https";
               sslTermination = "passthrough";
             };
             health.endpoint.https = {
-              port = clientPort;
+              port = "etcd-client";
               path = "health";
             };
           };

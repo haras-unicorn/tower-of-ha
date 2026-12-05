@@ -188,7 +188,9 @@ From the human's read.
   (`shell`, `actions`, `webchat`, `alerts-chat` and `leasing`), so that the
   tests that build it stay the same; the fourth pass puts them back. It also
   leaves out `toh.meta.ports` and the `databases` of the kv capability of
-  2026-12-05, for the same reason.
+  2026-12-05, for the same reason, and gives the backends the numbers of their
+  ports (`selfLib.capabilities.proxy.backendsOf`), because the backends of
+  2026-12-05 name them.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name

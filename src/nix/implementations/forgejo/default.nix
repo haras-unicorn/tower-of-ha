@@ -131,21 +131,21 @@
 
             toh.meta.backends.forgejo = {
               endpoint.http = {
-                port = httpPort;
+                port = "forgejo-http";
               };
               health.endpoint.http = {
-                port = httpPort;
+                port = "forgejo-http";
                 path = "/api/healthz";
               };
             };
 
             toh.meta.backends.git = {
               endpoint.tcp = {
-                port = sshPort;
+                port = "forgejo-ssh";
                 sslTermination = "passthrough";
               };
               health.endpoint.tcp = {
-                port = sshPort;
+                port = "forgejo-ssh";
                 packets = [
                   {
                     send = null;

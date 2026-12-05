@@ -136,10 +136,10 @@
 
             toh.meta.backends.secrets = {
               endpoint.http = {
-                inherit port;
+                port = "openbao";
               };
               health.endpoint.http = {
-                inherit port;
+                port = "openbao";
                 path = "v1/sys/health";
               };
             };
@@ -150,10 +150,10 @@
             # one that is ready
             toh.meta.backends.secrets-init = {
               endpoint.http = {
-                inherit port;
+                port = "openbao";
               };
               health.endpoint.http = {
-                inherit port;
+                port = "openbao";
                 path = "v1/sys/health?activecode=200&standbycode=200&sealedcode=200&uninitcode=200";
               };
             };

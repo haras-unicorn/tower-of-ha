@@ -229,22 +229,22 @@
 
             toh.meta.backends.patroni = {
               endpoint.https = {
-                port = patroniPort;
+                port = "patroni-api";
               };
               health.endpoint.https = {
-                port = patroniPort;
+                port = "patroni-api";
                 path = "health";
               };
             };
 
             toh.meta.backends.postgresql = {
               endpoint.tcp = {
-                port = postgresPort;
+                port = "patroni-postgres";
                 layer7Protocol = "postgresql";
                 sslTermination = "passthrough";
               };
               health.endpoint.https = {
-                port = patroniPort;
+                port = "patroni-api";
                 path = "read-write";
               };
             };

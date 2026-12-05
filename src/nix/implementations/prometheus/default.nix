@@ -229,9 +229,9 @@
             ];
 
             toh.meta.backends.thanos-query = {
-              endpoint.http.port = cfg.thanos.queryHttpPort;
+              endpoint.http.port = "thanos-query-http";
               health.endpoint.http = {
-                port = cfg.thanos.queryHttpPort;
+                port = "thanos-query-http";
                 path = "/-/ready";
               };
             };

@@ -174,13 +174,13 @@ in
 
           makeRoute =
             {
-              port,
+              name,
               path,
               priority ? 0,
             }:
             {
               endpoint.https = {
-                inherit port;
+                port = name;
                 route = {
                   service = app;
                   inherit priority;
@@ -231,26 +231,34 @@ in
                 '';
               };
 
+              toh.meta.ports.tcp.register = {
+                ${builtins.toString defaultPort} = app;
+                ${builtins.toString routePorts.prefix} = "${app}-prefix";
+                ${builtins.toString routePorts.regex} = "${app}-regex";
+                ${builtins.toString routePorts.named} = "${app}-named-first";
+                ${builtins.toString routePorts.ranked} = "${app}-ranked-first";
+              };
+
               toh.meta.backends = {
-                ${app}.endpoint.https.port = defaultPort;
+                ${app}.endpoint.https.port = app;
 
                 "${app}-prefix" = makeRoute {
-                  port = routePorts.prefix;
+                  name = "${app}-prefix";
                   path.prefix = routedPath;
                 };
 
                 "${app}-regex" = makeRoute {
-                  port = routePorts.regex;
+                  name = "${app}-regex";
                   path.regex = regexPath;
                 };
 
                 "${app}-named-first" = makeRoute {
-                  port = routePorts.named;
+                  name = "${app}-named-first";
                   path.prefix = rankedPath;
                 };
 
                 "${app}-ranked-first" = makeRoute {
-                  port = routePorts.ranked;
+                  name = "${app}-ranked-first";
                   path.prefix = rankedPath;
                   priority = -1;
                 };
@@ -339,15 +347,17 @@ in
                 '';
               };
 
+              toh.meta.ports.tcp.register.${builtins.toString backendPort} = app;
+
               toh.meta.backends.${app} = {
                 endpoint.${protocol} = {
-                  port = backendPort;
+                  port = app;
                 }
                 // lib.optionalAttrs (protocol == "tcp") {
                   inherit (endpointAttrs) sslTermination;
                 };
                 health.endpoint.${healthProtocol} = {
-                  port = backendPort;
+                  port = app;
                 }
                 // lib.optionalAttrs (healthProtocol == "tcp") {
                   inherit (healthAttrs) ssl;

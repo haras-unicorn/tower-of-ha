@@ -76,9 +76,9 @@
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           toh.meta.backends.element = {
-            endpoint.http.port = cfg.port;
+            endpoint.http.port = "element";
             health.endpoint.http = {
-              port = cfg.port;
+              port = "element";
               path = "/health";
             };
           };

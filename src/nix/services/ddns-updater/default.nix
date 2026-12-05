@@ -121,7 +121,7 @@
           ];
 
           toh.meta.backends.ddns-updater = {
-            endpoint.http.port = httpPort;
+            endpoint.http.port = "ddns-updater-http";
           };
 
           toh.meta.sops.secrets."ddns-updater-settings" = {

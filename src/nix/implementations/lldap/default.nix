@@ -163,20 +163,20 @@
             ];
 
             toh.meta.backends.lldap = {
-              endpoint.http.port = httpPort;
+              endpoint.http.port = "lldap-http";
               health.endpoint.http = {
-                port = httpPort;
+                port = "lldap-http";
                 path = "/health";
               };
             };
 
             toh.meta.backends.ldap = {
               endpoint.tcp = {
-                port = ldapPort;
+                port = "lldap-ldap";
                 layer7Protocol = "ldaps";
               };
               health.endpoint.http = {
-                port = httpPort;
+                port = "lldap-http";
                 path = "/health";
               };
             };
