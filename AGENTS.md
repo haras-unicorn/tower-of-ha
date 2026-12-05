@@ -118,7 +118,9 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
 - Every port a service sets or opens is registered in `toh.meta.ports`, so that
   two services on one machine that want one port make it fail to evaluate. A
   port that the module sets is an option of the service; one that the software
-  takes by default is only registered.
+  takes by default is only registered. The TCP ports Envoy takes for proxied
+  services are the exception: they are in `at` and an assertion of Envoy checks
+  them, see the design.
 - A `kv` app numbers its databases from a port of its own service, like Forgejo
   with `3000` to `3002` from its HTTP port, and registers them in
   `toh.capabilities.kv.databases`, which fails to evaluate when two apps of the

@@ -51,6 +51,28 @@
 
         tcpServices = servicesOf [ "tcp" ];
 
+        # NOTE: these ports are in `at` but not in `register`, because they come
+        # from the ports of the backends, which are looked up in `at` of the
+        # machine that runs them, and `at` reads the keys of `register`, so a
+        # registered proxy port would make the evaluation loop; the check of
+        # `proxyPortClashes` stands in for the registry
+        tcpProxyPorts = builtins.listToAttrs (
+          builtins.map (serviceName: {
+            name = "envoy-${serviceName}";
+            value = (proxyAttrs serviceName).port;
+          }) (builtins.attrNames tcpServices)
+        );
+
+        proxyPortClashes =
+          let
+            ports =
+              builtins.attrNames config.toh.meta.ports.tcp.register
+              ++ builtins.map builtins.toString (builtins.attrValues tcpProxyPorts);
+          in
+          lib.unique (
+            builtins.filter (port: builtins.length (builtins.filter (other: other == port) ports) > 1) ports
+          );
+
         submitServices = builtins.concatLists (builtins.attrValues (servicesOf [ "submit" ]));
 
         proxiedHttpServiceNames = builtins.attrNames (
@@ -630,18 +652,23 @@
               RestartSec = cfg.restartDelay;
             };
 
-            toh.meta.ports.tcp.register = {
-              ${builtins.toString httpsPort} = "envoy-https";
-              ${builtins.toString submitPort} = "envoy-submit";
-              ${builtins.toString cfg.statsPort} = "envoy-stats";
-              ${builtins.toString cfg.adminPort} = "envoy-admin";
-            }
-            // builtins.listToAttrs (
-              builtins.map (serviceName: {
-                name = builtins.toString (proxyAttrs serviceName).port;
-                value = "envoy-${serviceName}";
-              }) (builtins.attrNames tcpServices)
-            );
+            toh.meta.ports.tcp = {
+              register = {
+                ${builtins.toString httpsPort} = "envoy-https";
+                ${builtins.toString submitPort} = "envoy-submit";
+                ${builtins.toString cfg.statsPort} = "envoy-stats";
+                ${builtins.toString cfg.adminPort} = "envoy-admin";
+              };
+
+              at = tcpProxyPorts;
+            };
+
+            assertions = [
+              {
+                assertion = proxyPortClashes == [ ];
+                message = "The proxy ports of the TCP services clash with other TCP ports of this machine or with each other: ${builtins.toJSON proxyPortClashes}.";
+              }
+            ];
 
             networking.firewall.allowedTCPPorts = [
               httpsPort

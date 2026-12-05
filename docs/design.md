@@ -708,7 +708,12 @@ toh.capabilities.database.enable = true;
   clash when it merges the value. The option of the service stays the source of
   truth, and its module registers it, so a port that a deployment changes moves
   in the register too. Ports that the software takes by default and the module
-  does not set are registered without an option.
+  does not set are registered without an option. One exception: the TCP ports
+  that Envoy takes for the services it proxies are in `at` and not in the
+  register, because they come from the ports of the backends, which are found in
+  `at` of the machine that runs them, and `at` reads the keys of the register,
+  so a registered proxy port makes the evaluation loop. An assertion of Envoy
+  stands in: no proxy port may be in the register or twice.
 - **KV databases are registered across the cluster.** **Decided** on 2026-12-05.
   The databases are shared by every machine, so a number is taken for the
   cluster and not for a machine. An app registers the database it takes in
