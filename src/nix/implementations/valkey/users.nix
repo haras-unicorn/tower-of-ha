@@ -104,12 +104,10 @@
                           "none"
                         ])
                       ];
-                      default = null;
                       description = "Database for ACL user";
                     };
                     permissions = lib.mkOption {
                       type = lib.types.listOf (lib.types.enum (builtins.attrValues selfLib.capabilities.kv.permissions));
-                      default = null;
                       description = "Permissions for ACL user";
                     };
                     denied = lib.mkOption {

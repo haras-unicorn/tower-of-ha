@@ -125,21 +125,17 @@ that a test builds, or the CLI (decided 2026-12-05).
 
 ### Small bugs
 
+What is left changes a script or the secrets of the tests, so it goes in the
+fourth pass (decided 2026-12-05).
+
 - `src/nix/implementations/patroni/init.nu`: one retry message says it waits
   `$max_attempts` seconds instead of `$retry_delay`.
 - `src/nix/implementations/patroni/init.nix`: the superuser passwords go into
   `psql -c`, so they are on the command line, in the process list.
-- `src/nix/implementations/valkey/users.nix`: `database` and `permissions`
-  default to `null`, which their types do not allow. It works only because every
-  caller sets them.
 - `src/nix/implementations/patroni/users.nix` and `valkey/users.nix`: the
   cluster makes a `tls-leaf` per user, with the address of whichever machine
-  evaluates it, and every machine makes its own leaf anyway. Check whether
-  anything reads the cluster one, and drop it if not.
-- `src/nix/implementations/patroni/users.nix`: `password` is described as the
-  environment file.
-- `src/nix/implementations/valkey/default.nix`: the `min` in `quorum` never
-  changes anything.
+  evaluates it, and every machine makes its own leaf anyway. Nothing reads the
+  cluster one, only the password next to it, so drop it.
 
 ### Style
 

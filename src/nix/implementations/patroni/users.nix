@@ -59,7 +59,7 @@
                 files = {
                   password = {
                     file = selfLib.services.patroni.password;
-                    description = "Path to user Patroni environment file";
+                    description = "Path to user Patroni password file";
                   };
                   env = {
                     file = selfLib.services.patroni.env;

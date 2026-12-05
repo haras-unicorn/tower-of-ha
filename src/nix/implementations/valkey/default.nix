@@ -45,9 +45,7 @@
         # primary only until it is there
         bootstrapped = "/var/lib/redis-valkey/toh-bootstrapped";
 
-        quorum = lib.trivial.min (builtins.ceil ((builtins.length valkeyMachines) / 2.0)) (
-          builtins.length valkeyMachines
-        );
+        quorum = builtins.ceil ((builtins.length valkeyMachines) / 2.0);
 
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.valkey.endpoint;
 
