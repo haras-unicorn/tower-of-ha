@@ -1,4 +1,4 @@
-{ lib, selfLib, ... }:
+{ selfLib, ... }:
 
 let
   protocols = [
@@ -44,7 +44,7 @@ in
 
         config = {
           toh.meta.ports = lib.genAttrs protocols (protocol: {
-            at = selfLib.ports.inverse config.toh.meta.ports.${protocol}.register;
+            at = selfLib.registers.inverse config.toh.meta.ports.${protocol}.register;
           });
 
           # NOTE: the module system finds a clash only when it merges the
@@ -60,61 +60,9 @@ in
   };
 
   /**
-    The helpers over the ports that services register in `toh.meta.ports`.
+    The values over the ports that services register in `toh.meta.ports`.
   */
   self.lib.ports = {
     inherit protocols;
-
-    /**
-      The definition of a registry the other way round: from the name to the
-      port number. It is a definition of the module system and not a plain
-      attribute set, so that a name on two ports fails to evaluate.
-    */
-    inverse =
-      register: lib.mkMerge (lib.mapAttrsToList (port: name: { ${name} = lib.toInt port; }) register);
   };
-
-  self.unitTests.ports =
-    let
-      inverse =
-        register:
-        (lib.evalModules {
-          modules = [
-            {
-              options.at = lib.mkOption {
-                type = lib.types.attrsOf lib.types.port;
-              };
-              config.at = selfLib.ports.inverse register;
-            }
-          ];
-        }).config.at;
-    in
-    {
-      test-inverse = {
-        expr = inverse {
-          "5432" = "patroni-postgres";
-          "8008" = "patroni-api";
-        };
-        expected = {
-          patroni-postgres = 5432;
-          patroni-api = 8008;
-        };
-      };
-
-      test-inverse-empty = {
-        expr = inverse { };
-        expected = { };
-      };
-
-      test-inverse-name-on-two-ports-fails = {
-        expr =
-          (builtins.tryEval (
-            builtins.deepSeq (inverse {
-              "5432" = "patroni";
-              "8008" = "patroni";
-            }) true
-          )).success;
-        expected = false;
-      };
-    };
 }

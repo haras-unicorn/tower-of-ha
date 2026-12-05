@@ -70,6 +70,38 @@
               description = "KV store port";
             };
 
+            databases = {
+              register = lib.mkOption {
+                type = lib.types.attrsOf lib.types.str;
+                default = { };
+                example = {
+                  "3000" = "forgejo-session";
+                };
+                description = ''
+                  The databases that the apps of this machine take, from the
+                  number of the database to the name of the app. The same
+                  number for two names makes the machine fail to evaluate, and
+                  so does the same number for two names on two machines of the
+                  cluster, because the databases are shared by all of them.
+                '';
+              };
+
+              at = lib.mkOption {
+                type = lib.types.attrsOf lib.types.ints.unsigned;
+                default = { };
+                example = {
+                  forgejo-session = 3000;
+                };
+                description = ''
+                  The databases of the apps of every machine of the cluster the
+                  other way round, from the name of the app to the number of its
+                  database, made from the `register` of every machine by the
+                  implementation. A name with two numbers makes the machine fail
+                  to evaluate.
+                '';
+              };
+            };
+
             apps = lib.mkOption {
               default = { };
               description = "App registration for ToH KV store";

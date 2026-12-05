@@ -472,6 +472,8 @@
               group = group;
             };
 
+            toh.capabilities.kv.databases.register.${builtins.toString port} = name;
+
             toh.capabilities.kv.apps.${name} = {
               user = owner;
               group = group;

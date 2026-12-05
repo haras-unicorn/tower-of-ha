@@ -378,6 +378,12 @@
             group = group;
           };
 
+          toh.capabilities.kv.databases.register = {
+            ${builtins.toString httpPort} = "forgejo-session";
+            ${builtins.toString (httpPort + 1)} = "forgejo-cache";
+            ${builtins.toString (httpPort + 2)} = "forgejo-queue";
+          };
+
           toh.capabilities.kv.apps.forgejo-session = {
             user = owner;
             group = group;

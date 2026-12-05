@@ -41,6 +41,9 @@
         # its meta, where they were before toh.capabilities, so the CLI keeps
         # that shape and the tests that build it stay the same until the
         # fourth pass (see todo.md)
+        #
+        # NOTE: the KV databases of 2026-12-05 are left out like the ports
+        # below
         metaCapabilities =
           capabilities:
           builtins.mapAttrs
@@ -49,6 +52,7 @@
               builtins.removeAttrs capability [
                 "enable"
                 "implementation"
+                "databases"
               ]
             )
             (

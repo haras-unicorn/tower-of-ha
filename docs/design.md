@@ -703,15 +703,23 @@ toh.capabilities.database.enable = true;
   so when two names take one port on a machine, the machine does not evaluate,
   and the error names both files. The same name twice is fine. `at` is the
   register the other way round, from the name to the port, and fails the same
-  way for a name on two ports; `self.lib.ports.inverse` makes it. An assertion
-  reads it on every machine, because the module system only finds a clash when
-  it merges the value. The option of the service stays the source of truth, and
-  its module registers it, so a port that a deployment changes moves in the
-  register too. Ports that the software takes by default and the module does not
-  set are registered without an option. Redis database numbers get the same
-  register in the kv capability, across the machines of the cluster, and then
-  the backends and the databases name their ports and numbers and look them up;
-  see [todo.md](./todo.md).
+  way for a name on two ports; `self.lib.registers.inverse` makes it. An
+  assertion reads it on every machine, because the module system only finds a
+  clash when it merges the value. The option of the service stays the source of
+  truth, and its module registers it, so a port that a deployment changes moves
+  in the register too. Ports that the software takes by default and the module
+  does not set are registered without an option.
+- **KV databases are registered across the cluster.** **Decided** on 2026-12-05.
+  The databases are shared by every machine, so a number is taken for the
+  cluster and not for a machine. An app registers the database it takes in
+  `toh.capabilities.kv.databases.register`, from the number to its name, on its
+  own machine, and the implementation of the capability makes
+  `toh.capabilities.kv.databases.at`, from the name to the number, out of the
+  registers of all machines with `self.lib.registers.inverse`, so that a name
+  with two numbers fails to evaluate. Two names on one number of two machines,
+  which no register shows alone, fail an assertion of the implementation, made
+  with `self.lib.registers.clashes`. The number of an app still comes from the
+  port of its service.
 
 Later, one option turns all of it on: `toh.enable`, with `defaultCapabilities`
 and `defaultImplementations`, both on by default, which turn on every capability

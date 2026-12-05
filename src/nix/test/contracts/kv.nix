@@ -92,6 +92,8 @@
                 };
               in
               {
+                toh.capabilities.kv.databases.register.${builtins.toString database} = app;
+
                 toh.capabilities.kv.apps.${app} = {
                   inherit prefix database;
                   # NOTE: with channels, so the ACL and not the missing

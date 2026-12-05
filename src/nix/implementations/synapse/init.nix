@@ -118,6 +118,8 @@
 
           # NOTE: the port is unique in the cluster, so it is also a database
           # of the key-value store that no other app uses, like Forgejo does
+          toh.capabilities.kv.databases.register.${builtins.toString cfg.port} = "synapse";
+
           toh.capabilities.kv.apps.synapse = {
             user = owner;
             group = group;

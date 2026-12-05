@@ -12,6 +12,12 @@
       let
         cfg = config.toh.services.valkey;
 
+        registers = builtins.map (
+          machine: machine.config.toh.capabilities.kv.databases.register
+        ) config.toh.meta.cluster.machineList;
+
+        clashes = selfLib.registers.clashes registers;
+
         inherit
           (selfLib.apps.ofCapability config {
             service = "valkey";
@@ -63,6 +69,17 @@
             };
           }
         );
+
+        toh.capabilities.kv.databases.at = lib.mkIf (selfLib.implementing.provides config "kv" "valkey") (
+          lib.mkMerge (builtins.map selfLib.registers.inverse registers)
+        );
+
+        assertions = lib.mkIf (selfLib.implementing.provides config "kv" "valkey") [
+          {
+            assertion = clashes == { };
+            message = "Apps of the cluster take the same KV database: ${builtins.toJSON clashes}.";
+          }
+        ];
 
         toh.services.valkey.users = mergeAppUsers [
           "group"
