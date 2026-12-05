@@ -167,6 +167,11 @@
 
             systemd.targets.toh-chat-online = selfLib.systemd.follows [ "toh-lease-synapse.service" ];
 
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString cfg.port} = "synapse";
+              ${builtins.toString cfg.replicationPort} = "synapse-replication";
+            };
+
             networking.firewall.allowedTCPPorts = [
               cfg.port
               cfg.replicationPort
@@ -329,6 +334,8 @@
               RestartSec = cfg.worker.restartSeconds;
             };
           };
+
+          toh.meta.ports.tcp.register.${builtins.toString cfg.worker.port} = "synapse-worker";
 
           networking.firewall.allowedTCPPorts = [ cfg.worker.port ];
 

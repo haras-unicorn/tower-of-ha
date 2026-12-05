@@ -104,6 +104,8 @@
 
           systemd.services.falco = selfLib.systemd.follows [ "toh-network-online.target" ];
 
+          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "falco";
+
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           toh.capabilities.metrics.targets.${job}.port = cfg.port;

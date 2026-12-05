@@ -57,6 +57,8 @@
 
           systemd.services.prometheus-node-exporter = selfLib.systemd.follows [ "toh-network-online.target" ];
 
+          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "node-exporter";
+
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           toh.capabilities.metrics.targets.node.port = cfg.port;

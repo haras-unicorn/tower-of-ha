@@ -34,6 +34,15 @@
             textFile = ./cli.nu;
           };
 
+          # NOTE: the ports of sshd are the ones of nixpkgs, which the module
+          # does not set
+          toh.meta.ports.tcp.register = builtins.listToAttrs (
+            builtins.map (port: {
+              name = builtins.toString port;
+              value = "openssh";
+            }) config.services.openssh.ports
+          );
+
           services.openssh.enable = true;
           services.openssh.allowSFTP = true;
           services.openssh.settings.PermitRootLogin = "no";

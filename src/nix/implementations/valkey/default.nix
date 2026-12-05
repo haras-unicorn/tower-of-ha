@@ -20,8 +20,8 @@
 
         valkeyMachines = selfLib.cluster.serviceMachines config "valkey";
 
-        valkeyPort = 6379;
-        sentinelPort = 26379;
+        valkeyPort = cfg.port;
+        sentinelPort = cfg.sentinel.port;
 
         bootstrapPrimary = lib.head valkeyMachines;
         bootstrapPrimaryIp = bootstrapPrimary.meta.network.ip;
@@ -91,6 +91,18 @@
             enable = lib.mkEnableOption "Valkey";
 
             createUserGroup = lib.mkEnableOption "valkey user and group";
+
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 6379;
+              description = "TLS port of the Valkey server.";
+            };
+
+            sentinel.port = lib.mkOption {
+              type = lib.types.port;
+              default = 26379;
+              description = "TLS port of the Valkey sentinel.";
+            };
 
             sentinel.askTimeout = lib.mkOption {
               type = lib.types.ints.positive;
@@ -222,6 +234,11 @@
                   };
                 };
               };
+            };
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString valkeyPort} = "valkey";
+              ${builtins.toString sentinelPort} = "valkey-sentinel";
             };
 
             networking.firewall.allowedTCPPorts = [

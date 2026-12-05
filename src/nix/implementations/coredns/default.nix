@@ -133,6 +133,9 @@
             networking.networkmanager.dns = "none";
             networking.nameservers = lib.mkBefore [ "127.0.0.1" ];
 
+            toh.meta.ports.udp.register."53" = "coredns";
+            toh.meta.ports.tcp.register."53" = "coredns";
+
             networking.firewall.allowedUDPPorts = [ 53 ];
             networking.firewall.allowedTCPPorts = [ 53 ];
 

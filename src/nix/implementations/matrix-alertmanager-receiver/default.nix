@@ -149,6 +149,8 @@
             };
           };
 
+          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "matrix-alertmanager-receiver";
+
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           toh.meta.backends.${name} = {

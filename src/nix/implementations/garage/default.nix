@@ -23,10 +23,10 @@
           else
             3;
 
-        s3Port = 3900;
-        webPort = 3902;
-        adminPort = 3903;
-        rpcPort = 3901;
+        s3Port = cfg.s3Port;
+        webPort = cfg.webPort;
+        adminPort = cfg.adminPort;
+        rpcPort = cfg.rpcPort;
 
         owner = selfLib.services.garage.user;
         group = selfLib.services.garage.group;
@@ -45,6 +45,30 @@
             enable = lib.mkEnableOption "Garage S3 storage";
 
             createUserGroup = lib.mkEnableOption "garage user and group";
+
+            s3Port = lib.mkOption {
+              type = lib.types.port;
+              default = 3900;
+              description = "Port of the S3 API of Garage.";
+            };
+
+            rpcPort = lib.mkOption {
+              type = lib.types.port;
+              default = 3901;
+              description = "Port on which the Garage nodes talk to each other.";
+            };
+
+            webPort = lib.mkOption {
+              type = lib.types.port;
+              default = 3902;
+              description = "Port that serves the buckets as web sites.";
+            };
+
+            adminPort = lib.mkOption {
+              type = lib.types.port;
+              default = 3903;
+              description = "Port of the admin API of Garage.";
+            };
 
             capacityInMB = lib.mkOption {
               type = lib.types.ints.unsigned;
@@ -127,6 +151,13 @@
                   admin_token_file = config.toh.meta.sops.secrets."garage-admin-token".path;
                 };
               };
+            };
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString s3Port} = "garage-s3";
+              ${builtins.toString webPort} = "garage-web";
+              ${builtins.toString adminPort} = "garage-admin";
+              ${builtins.toString rpcPort} = "garage-rpc";
             };
 
             networking.firewall.allowedTCPPorts = [

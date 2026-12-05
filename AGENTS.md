@@ -115,6 +115,10 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
 - Services find each other through `toh.meta.*` and `toh.capabilities.*`
   (endpoints, capabilities, readiness targets), not through hard-coded hosts or
   ports.
+- Every port a service sets or opens is registered in `toh.meta.ports`, so that
+  two services on one machine that want one port make it fail to evaluate. A
+  port that the module sets is an option of the service; one that the software
+  takes by default is only registered.
 - A `kv` app numbers its databases from a port of its own service, like Forgejo
   with `3000` to `3002` from its HTTP port. No two services share a port, so no
   two apps share a database, without a registry of numbers.

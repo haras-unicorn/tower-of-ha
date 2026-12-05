@@ -72,6 +72,10 @@
             '';
           };
 
+          toh.meta.ports.udp.register = lib.mkIf cfg.serve {
+            ${builtins.toString ntpPort} = "chronyd";
+          };
+
           networking.firewall.allowedUDPPorts = lib.mkIf cfg.serve [ ntpPort ];
 
           systemd.services.chronyd = selfLib.systemd.dependsOn [ "network-online.target" ] // {

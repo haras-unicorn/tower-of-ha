@@ -71,6 +71,8 @@
           # binds to an address the machine does not have yet
           systemd.sockets.static-web-server.socketConfig.FreeBind = true;
 
+          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "element";
+
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           toh.meta.backends.element = {

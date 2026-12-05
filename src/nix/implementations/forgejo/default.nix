@@ -13,8 +13,8 @@
       let
         cfg = config.toh.services.forgejo;
 
-        httpPort = 3000;
-        sshPort = 2222;
+        httpPort = cfg.httpPort;
+        sshPort = cfg.sshPort;
 
         proxyHttpAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.forgejo.endpoint;
         proxySshAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.git.endpoint;
@@ -34,6 +34,21 @@
             enable = lib.mkEnableOption "Forgejo git service";
 
             createUserGroup = lib.mkEnableOption "forgejo user and group creation";
+
+            httpPort = lib.mkOption {
+              type = lib.types.port;
+              default = 3000;
+              description = ''
+                Port of the web interface and the API of Forgejo. The key-value
+                databases of Forgejo are numbered from it.
+              '';
+            };
+
+            sshPort = lib.mkOption {
+              type = lib.types.port;
+              default = 2222;
+              description = "Port of the SSH server of Forgejo.";
+            };
           };
         };
 
@@ -102,6 +117,11 @@
               wantedBy = [ "forgejo.service" ];
               bindsTo = [ "forgejo.service" ];
               after = [ "forgejo.service" ];
+            };
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString httpPort} = "forgejo-http";
+              ${builtins.toString sshPort} = "forgejo-ssh";
             };
 
             networking.firewall.allowedTCPPorts = [

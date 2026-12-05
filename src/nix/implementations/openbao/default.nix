@@ -13,9 +13,9 @@
       let
         cfg = config.toh.services.openbao;
 
-        port = 8200;
+        port = cfg.port;
 
-        clusterPort = 8201;
+        clusterPort = cfg.clusterPort;
 
         # NOTE: database instead of raft because it eliminates the need
         # for a bootstrap node
@@ -55,6 +55,18 @@
             enable = lib.mkEnableOption "openbao";
 
             createUserGroup = lib.mkEnableOption "OpenBao user and group";
+
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 8200;
+              description = "Port of the API of OpenBao.";
+            };
+
+            clusterPort = lib.mkOption {
+              type = lib.types.port;
+              default = 8201;
+              description = "Port on which the OpenBao machines talk to each other.";
+            };
           };
         };
 
@@ -110,6 +122,11 @@
                 User = user;
                 Group = group;
               };
+            };
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString port} = "openbao";
+              ${builtins.toString clusterPort} = "openbao-cluster";
             };
 
             networking.firewall.allowedTCPPorts = [

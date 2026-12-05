@@ -15,6 +15,18 @@
 
         cephPackage = pkgs.ceph;
 
+        # NOTE: the ports that Ceph itself defaults to; the module does not
+        # set them, so they are no options
+        monitorPorts = {
+          v2 = 3300;
+          v1 = 6789;
+        };
+        dashboardPort = 8080;
+        daemonPorts = {
+          from = 6800;
+          to = 7568;
+        };
+
         machines = selfLib.cluster.serviceMachines config "cephfs";
         ips = builtins.concatStringsSep "," (builtins.map (machine: machine.meta.network.ip) machines);
         machineNames = builtins.concatStringsSep "," (builtins.map (machine: machine.name) machines);
@@ -254,20 +266,29 @@
               "d /var/lib/ceph/bootstrap-osd 0750 ceph ceph -"
             ];
 
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString monitorPorts.v2} = "ceph-monitor-v2";
+              ${builtins.toString monitorPorts.v1} = "ceph-monitor-v1";
+              ${builtins.toString dashboardPort} = "ceph-dashboard";
+            }
+            // builtins.listToAttrs (
+              builtins.map (port: {
+                name = builtins.toString port;
+                value = "ceph-daemon-${builtins.toString port}";
+              }) (lib.range daemonPorts.from daemonPorts.to)
+            );
+
             networking.firewall.allowedTCPPorts = [
-              # NOTE: monitor ports
-              3300
-              6789
-              # NOTE: manager dashboard HTTP port
-              8080
+              monitorPorts.v2
+              monitorPorts.v1
+              dashboardPort
             ];
 
             networking.firewall.allowedTCPPortRanges = [
               # NOTE: manager, object storage, metadata take
               # first available from this range
               {
-                from = 6800;
-                to = 7568;
+                inherit (daemonPorts) from to;
               }
             ];
 
@@ -349,7 +370,7 @@
                             let
                               ip = machine.meta.network.ip;
                             in
-                            ''--addv "${machine.name}" "[v2:${ip}:3300,v1:${ip}:6789]"''
+                            ''--addv "${machine.name}" "[v2:${ip}:${builtins.toString monitorPorts.v2},v1:${ip}:${builtins.toString monitorPorts.v1}]"''
                           ) machines
                         );
 

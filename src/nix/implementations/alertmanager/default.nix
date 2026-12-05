@@ -16,7 +16,7 @@
 
         # NOTE: the nixpkgs module joins the other managers on this port and
         # has no option for it
-        clusterPort = 9094;
+        clusterPort = cfg.clusterPort;
 
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager.endpoint;
 
@@ -47,6 +47,12 @@
             type = lib.types.port;
             default = 9093;
             description = "Port of the API and UI of Alertmanager.";
+          };
+
+          clusterPort = lib.mkOption {
+            type = lib.types.port;
+            default = 9094;
+            description = "Port, on TCP and UDP, on which the managers of the cluster talk to each other.";
           };
 
           groupWait = lib.mkOption {
@@ -101,6 +107,10 @@
             };
 
             systemd.services.alertmanager = selfLib.systemd.follows [ "toh-network-online.target" ];
+
+            toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "alertmanager";
+            toh.meta.ports.tcp.register.${builtins.toString clusterPort} = "alertmanager-cluster";
+            toh.meta.ports.udp.register.${builtins.toString clusterPort} = "alertmanager-cluster";
 
             networking.firewall = {
               allowedTCPPorts = [

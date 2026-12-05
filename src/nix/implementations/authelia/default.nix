@@ -19,7 +19,7 @@
         proxyUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.authelia.endpoint { };
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.authelia.endpoint;
 
-        port = 9091;
+        port = cfg.port;
 
         name = "authelia";
         owner = name;
@@ -54,6 +54,12 @@
         options.toh.services = {
           authelia = {
             enable = lib.mkEnableOption "Authelia";
+
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 9091;
+              description = "Port of Authelia.";
+            };
           };
         };
 
@@ -254,6 +260,8 @@
             ];
 
             systemd.targets.toh-oidc-online = selfLib.systemd.boundTo [ "authelia-authelia.service" ];
+
+            toh.meta.ports.tcp.register.${builtins.toString port} = "authelia";
 
             networking.firewall.allowedTCPPorts = [ port ];
 

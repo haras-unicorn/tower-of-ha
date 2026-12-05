@@ -15,7 +15,7 @@
 
         machines = selfLib.cluster.serviceMachines config "etcd";
 
-        peerPort = 2380;
+        peerPort = cfg.peerPort;
         peerPortString = builtins.toString peerPort;
         clientPort = cfg.clientPort;
         clientPortString = builtins.toString clientPort;
@@ -70,6 +70,12 @@
               default = 2379;
               description = "etcd client port";
             };
+
+            peerPort = lib.mkOption {
+              type = lib.types.port;
+              default = 2380;
+              description = "Port on which the etcd machines talk to each other.";
+            };
           };
         };
 
@@ -98,6 +104,11 @@
             peerCertFile = config.toh.meta.sops.secrets."etcd-public".path;
             peerKeyFile = config.toh.meta.sops.secrets."etcd-private".path;
             peerTrustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
+          };
+
+          toh.meta.ports.tcp.register = {
+            ${peerPortString} = "etcd-peer";
+            ${clientPortString} = "etcd-client";
           };
 
           # Open ports for client and peer communication

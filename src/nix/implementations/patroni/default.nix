@@ -16,8 +16,8 @@
         subnetAttrs = config.toh.meta.network.subnet;
         subnetCidr = "${subnetAttrs.ip}/${builtins.toString subnetAttrs.bits}";
 
-        postgresPort = 5432;
-        patroniPort = 8008;
+        postgresPort = cfg.postgresPort;
+        patroniPort = cfg.patroniPort;
 
         etcdProxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.etcd.endpoint;
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.postgresql.endpoint;
@@ -46,6 +46,18 @@
             enable = lib.mkEnableOption "Patroni";
 
             createUserGroup = lib.mkEnableOption "patroni user and group";
+
+            postgresPort = lib.mkOption {
+              type = lib.types.port;
+              default = 5432;
+              description = "Port of the PostgreSQL server that Patroni runs.";
+            };
+
+            patroniPort = lib.mkOption {
+              type = lib.types.port;
+              default = 8008;
+              description = "Port of the REST API of Patroni.";
+            };
 
             softwareWatchdog = lib.mkOption {
               type = lib.types.bool;
@@ -194,6 +206,11 @@
             systemd.tmpfiles.rules = [
               "d /run/postgresql 0755 patroni patroni -"
             ];
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString postgresPort} = "patroni-postgres";
+              ${builtins.toString patroniPort} = "patroni-api";
+            };
 
             networking.firewall.allowedTCPPorts = [
               postgresPort

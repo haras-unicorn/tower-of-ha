@@ -12,7 +12,7 @@
       let
         cfg = config.toh.services.easytier;
 
-        port = 11010;
+        port = cfg.port;
         network = "toh";
         instance = network;
         service = "easytier-${instance}";
@@ -40,6 +40,12 @@
         options.toh.services = {
           easytier = {
             enable = lib.mkEnableOption "EasyTier";
+
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 11010;
+              description = "UDP port that EasyTier listens on.";
+            };
 
             stunServers = lib.mkOption {
               type = lib.types.nullOr (lib.types.listOf lib.types.str);
@@ -131,6 +137,9 @@
             };
 
           systemd.targets.toh-network-online = selfLib.systemd.boundTo [ "${service}.service" ];
+
+          toh.meta.ports.udp.register.${builtins.toString port} = "easytier";
+          toh.meta.ports.tcp.register.${builtins.toString cfg.rpcPort} = "easytier-rpc";
 
           networking.firewall.allowedUDPPorts = lib.mkIf hasDomain [
             port

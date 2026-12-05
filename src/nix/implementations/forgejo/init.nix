@@ -17,8 +17,8 @@
 
         settingsFormat = pkgs.formats.ini { };
 
-        httpPort = 3000;
-        sshPort = 2222;
+        httpPort = cfg.httpPort;
+        sshPort = cfg.sshPort;
 
         dbConfig = config.toh.capabilities.database;
         dbInstance = config.toh.capabilities.database.instances.forgejo;

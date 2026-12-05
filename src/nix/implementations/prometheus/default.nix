@@ -213,6 +213,14 @@
             systemd.services.thanos-sidecar = networkDependencies;
             systemd.services.thanos-query = networkDependencies;
 
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString cfg.port} = "prometheus";
+              ${builtins.toString cfg.thanos.sidecarGrpcPort} = "thanos-sidecar-grpc";
+              ${builtins.toString cfg.thanos.sidecarHttpPort} = "thanos-sidecar-http";
+              ${builtins.toString cfg.thanos.queryGrpcPort} = "thanos-query-grpc";
+              ${builtins.toString cfg.thanos.queryHttpPort} = "thanos-query-http";
+            };
+
             networking.firewall.allowedTCPPorts = [
               cfg.port
               cfg.thanos.sidecarGrpcPort

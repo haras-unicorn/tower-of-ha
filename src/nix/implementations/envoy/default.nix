@@ -630,6 +630,19 @@
               RestartSec = cfg.restartDelay;
             };
 
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString httpsPort} = "envoy-https";
+              ${builtins.toString submitPort} = "envoy-submit";
+              ${builtins.toString cfg.statsPort} = "envoy-stats";
+              ${builtins.toString cfg.adminPort} = "envoy-admin";
+            }
+            // builtins.listToAttrs (
+              builtins.map (serviceName: {
+                name = builtins.toString (proxyAttrs serviceName).port;
+                value = "envoy-${serviceName}";
+              }) (builtins.attrNames tcpServices)
+            );
+
             networking.firewall.allowedTCPPorts = [
               httpsPort
               submitPort

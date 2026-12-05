@@ -19,8 +19,8 @@
 
         format = pkgs.formats.toml { };
 
-        httpPort = 17170;
-        ldapPort = 3890;
+        httpPort = cfg.httpPort;
+        ldapPort = cfg.ldapPort;
 
         name = "lldap";
         owner = name;
@@ -40,6 +40,18 @@
             enable = lib.mkEnableOption "LLDAP";
 
             createUserGroup = lib.mkEnableOption "LLDAP user and group creation";
+
+            httpPort = lib.mkOption {
+              type = lib.types.port;
+              default = 17170;
+              description = "Port of the web interface and the API of LLDAP.";
+            };
+
+            ldapPort = lib.mkOption {
+              type = lib.types.port;
+              default = 3890;
+              description = "Port of the LDAP server of LLDAP.";
+            };
 
             retrySeconds = lib.mkOption {
               type = lib.types.ints.positive;
@@ -139,6 +151,11 @@
             };
 
             systemd.targets.toh-ldap-online = selfLib.systemd.boundTo [ "lldap.service" ];
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString httpPort} = "lldap-http";
+              ${builtins.toString ldapPort} = "lldap-ldap";
+            };
 
             networking.firewall.allowedTCPPorts = [
               httpPort

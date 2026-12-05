@@ -10,13 +10,25 @@
       let
         cfg = config.toh.services.ddns-updater;
 
-        httpPort = 8000;
-        healthPort = 9999;
+        httpPort = cfg.httpPort;
+        healthPort = cfg.healthPort;
       in
       {
         options.toh.services = {
           ddns-updater = {
             enable = lib.mkEnableOption "ddns-updater";
+
+            httpPort = lib.mkOption {
+              type = lib.types.port;
+              default = 8000;
+              description = "Port of the web interface of ddns-updater.";
+            };
+
+            healthPort = lib.mkOption {
+              type = lib.types.port;
+              default = 9999;
+              description = "Port of the health server of ddns-updater.";
+            };
 
             period = lib.mkOption {
               type = lib.types.str;
@@ -96,6 +108,11 @@
               Group = lib.mkForce "ddns-updater";
               Restart = lib.mkForce "always";
             };
+          };
+
+          toh.meta.ports.tcp.register = {
+            ${builtins.toString httpPort} = "ddns-updater-http";
+            ${builtins.toString healthPort} = "ddns-updater-health";
           };
 
           networking.firewall.allowedTCPPorts = [

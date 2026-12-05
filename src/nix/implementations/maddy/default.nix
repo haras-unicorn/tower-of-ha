@@ -20,11 +20,9 @@
         envDirectory = "maddy-secrets";
         env = "/run/${envDirectory}/secrets.env";
 
-        # NOTE: not 25, which the proxy takes for mail submission on the
-        # same machines
-        smtpPort = 30025;
-        submissionPort = 587;
-        imapPort = 143;
+        smtpPort = cfg.smtpPort;
+        submissionPort = cfg.submissionPort;
+        imapPort = cfg.imapPort;
 
         owner = "maddy";
         group = "maddy";
@@ -57,6 +55,26 @@
             enable = lib.mkEnableOption "Maddy mail server";
 
             createUserGroup = lib.mkEnableOption "maddy user and group";
+
+            # NOTE: not 25, which the proxy takes for mail submission on the
+            # same machines
+            smtpPort = lib.mkOption {
+              type = lib.types.port;
+              default = 30025;
+              description = "Port on which Maddy takes mail from other servers.";
+            };
+
+            submissionPort = lib.mkOption {
+              type = lib.types.port;
+              default = 587;
+              description = "Port on which Maddy takes mail that its users send.";
+            };
+
+            imapPort = lib.mkOption {
+              type = lib.types.port;
+              default = 143;
+              description = "Port on which Maddy serves the mailboxes.";
+            };
 
             accountsRetrySeconds = lib.mkOption {
               type = lib.types.ints.positive;
@@ -314,6 +332,12 @@
             ];
 
             systemd.targets.toh-email-online = selfLib.systemd.boundTo [ "maddy.service" ];
+
+            toh.meta.ports.tcp.register = {
+              ${builtins.toString smtpPort} = "maddy-smtp";
+              ${builtins.toString submissionPort} = "maddy-submission";
+              ${builtins.toString imapPort} = "maddy-imap";
+            };
 
             networking.firewall.allowedTCPPorts = [
               smtpPort

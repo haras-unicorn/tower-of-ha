@@ -98,13 +98,11 @@ the tree only with searches.
 
 ### Magic values
 
-- **Ports.** 26 ports are `let` constants in 15 modules, not options, and
-  Forgejo defines its HTTP and SSH ports twice, in `default.nix` and `init.nix`.
-  As options, they could also feed the check of the port clashes.
-- **Port clashes.** Nothing checks that two services on one machine want
-  different ports. Synapse and Patroni both wanted 8008, and Ceph's dashboard
-  and others want 8080, and each clash only showed up as a crashed service in a
-  test. There should be a mechanism that finds these before anything runs.
+- **Ports without an option.** The ports that third-party software takes by
+  default, because the module does not set them, are registered in
+  `toh.meta.ports` but are no options: the ones of Ceph (the monitors, the
+  dashboard and the range of the daemons), Samba, sshd, Chrony and CoreDNS. The
+  helper servers of the tests (`src/nix/test/servers/`) register nothing.
 - `src/nix/test/defaults.nix`: the global test timeout of 300 seconds, and the
   `timeout=` of the waits in the test scripts, are magic numbers. Put them in
   `self.lib.test` and use them from there.
@@ -188,7 +186,8 @@ From the human's read.
   The CLI sets them to `null` itself now, and the fourth pass drops them, and
   with them the `tryEval`. It also leaves out the capabilities of 2026-12-04
   (`shell`, `actions`, `webchat`, `alerts-chat` and `leasing`), so that the
-  tests that build it stay the same; the fourth pass puts them back.
+  tests that build it stay the same; the fourth pass puts them back. It also
+  leaves out `toh.meta.ports` of 2026-12-05, for the same reason.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name

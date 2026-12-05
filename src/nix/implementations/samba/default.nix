@@ -162,6 +162,13 @@
               requires = services;
             };
 
+            # NOTE: the ports that smbd itself defaults to, which the module
+            # does not set
+            toh.meta.ports.tcp.register = {
+              "445" = "samba-smb";
+              "139" = "samba-netbios";
+            };
+
             toh.meta.backends.samba = {
               endpoint.tcp = {
                 port = 445;

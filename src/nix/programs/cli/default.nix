@@ -67,6 +67,11 @@
           }
           // lib.genAttrs nullCapabilities (_: null);
 
+        # NOTE: the ports of 2026-12-05 are not in the meta the scripts of the
+        # CLI got, so the CLI leaves them out, and the tests that build it stay
+        # the same until the fourth pass (see todo.md)
+        newMeta = [ "ports" ];
+
         machines = builtins.mapAttrs (
           _: machine:
           let
@@ -84,7 +89,7 @@
                 eval = builtins.tryEval (builtins.deepSeq value value);
               in
               if name != "cluster" && eval.success then eval.value else null
-            ) (attrs.meta // metaCapabilities machine.config.toh.capabilities);
+            ) (builtins.removeAttrs attrs.meta newMeta // metaCapabilities machine.config.toh.capabilities);
           }
         ) config.toh.meta.cluster.machines;
 
