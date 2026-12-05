@@ -1111,7 +1111,13 @@ and the move to NixOS 26.11 is pass 5.
    same defaults, at the level the design gives them, and a check for port
    clashes. Like the second pass, it leaves the derivation of every test as it
    was, and it is done when `dev test --compare` against the commit before the
-   step says so.
+   step says so. Changed on 2026-12-05: the ports and the KV databases are
+   registered, every port a service sets is an option, backends and KV apps name
+   their ports and databases, and clashes fail to evaluate. The rest of the
+   magic values moved to the fourth pass, because each fix changes a script, a
+   config that a test builds, or the CLI: the ports that third-party software
+   takes by default, the waits of the tests, the flags of the init scripts and
+   the LDAP schema of SSSD.
 4. **Changes that rebuild tests (M).** What changes the derivations of tests but
    not what they do: a shared Nushell library that the scripts `use`, found
    through `NU_LIB_DIRS` in the dev shell and `--include-path` in the built

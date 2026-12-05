@@ -98,21 +98,30 @@ the tree only with searches.
 
 ### Magic values
 
+What is left goes in the fourth pass, since each fix changes a script, a config
+that a test builds, or the CLI (decided 2026-12-05).
+
 - **Ports without an option.** The ports that third-party software takes by
   default, because the module does not set them, are registered in
   `toh.meta.ports` but are no options: the ones of Ceph (the monitors, the
   dashboard and the range of the daemons), Samba, sshd, Chrony and CoreDNS. The
-  helper servers of the tests (`src/nix/test/servers/`) register nothing.
-- `src/nix/test/defaults.nix`: the global test timeout of 300 seconds, and the
-  `timeout=` of the waits in the test scripts, are magic numbers. Put them in
-  `self.lib.test` and use them from there.
+  helper servers of the tests (`src/nix/test/servers/`) register nothing. An
+  option that the module sets writes the port into the config of the software.
+- **Waits of the tests.** The `timeout=` of about 150 waits in the test scripts
+  are magic numbers. Put them in `self.lib.test`, named by what they wait for,
+  like the first wait on a whole stack, a unit on one machine, or a check of
+  what is already up, and let the value follow the name. The global timeout
+  already comes from the budget of the tier.
 - **Init scripts.** Attempts, delays and timeouts are flag defaults of the
-  Nushell scripts, not options.
+  Nushell scripts, not options. They go with the retries of the shared Nushell
+  library.
 - `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
   the directory names the members of a group by their DN, which LLDAP does. That
   is a hidden dependency on the implementation of the directory. The capability
   could say which schema its implementation serves, and SSSD read it from there;
-  it may not be fixable if every implementation needs its own SSSD settings.
+  it may not be fixable if every implementation needs its own SSSD settings. It
+  goes with the contracts of the capabilities, since the CLI shows every option
+  of a capability.
 
 ### Small bugs
 
