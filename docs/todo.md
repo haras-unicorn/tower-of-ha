@@ -92,7 +92,9 @@ the tree only with searches.
 - **Retries in Nushell.** About 30 copies of the same loop
   (`for attempt in 1..$max_attempts`, `complete`, print, sleep) in 8 scripts,
   and the same `make error` and `handle error` pair, with a `try` around every
-  step. One shared Nushell module with a `retry` command.
+  step. The `retry` of the shared library in `src/nu/` replaces them, and plain
+  errors replace the pair; the runner uses it since 2026-12-06. Left: Forgejo,
+  Garage, OpenBao and Patroni.
 - `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
   `fault_freeze` each build the same line of a pid and its `/proc` fields.
 
@@ -235,10 +237,9 @@ From the human's read.
   and the `meta-overlays` module that hands it to the machines; the machines
   then only get the overlay of haraspkgs itself, for `harasPackages`. It goes in
   the fourth pass, because dropping our `flake-root` rebuilds every test and a
-  new haraspkgs may change its other helpers too. `makeNushellLib` is not used
-  yet, but it is the start of the shared Nushell library of the fourth pass, so
-  it moves with that library, and belongs in haraspkgs later, together with a
-  way for a Nushell application to find its libraries.
+  new haraspkgs may change its other helpers too. The `writeNushellApplication`
+  of haraspkgs needs a way to put a library on the include path first, like the
+  `includePath` of ours, which the scripts use to find `src/nu`.
 
 ## NixOS 26.11
 

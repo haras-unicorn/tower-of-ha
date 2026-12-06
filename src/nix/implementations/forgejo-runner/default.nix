@@ -72,6 +72,7 @@
             TOH_FORGEJO_RUNNER_USER = owner;
             TOH_FORGEJO_RUNNER_GROUP = group;
             TOH_FORGEJO_RUNNER_DB_INSTANCE = builtins.toJSON dbInstance;
+            TOH_FORGEJO_RUNNER_RETRIES = builtins.toJSON cfg.retries;
           };
         };
       in
@@ -80,6 +81,8 @@
 
         options.toh.services.forgejo-runner = {
           enable = lib.mkEnableOption "Forgejo Actions runner";
+
+          retries = selfLib.nushell.retriesOption;
 
           hostPackages = lib.mkOption {
             type = lib.types.listOf lib.types.package;

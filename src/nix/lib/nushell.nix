@@ -12,6 +12,46 @@ in
 {
   self.lib.nushell = {
     /**
+      The shared library of the Nushell scripts, which every application of
+      ToH finds on its include path, so a script says `use toh *`.
+    */
+    library = ../../nu;
+
+    /**
+      The option of how the scripts of a service retry a step, which the
+      scripts read as the settings of `retry` from the library: how many
+      times, how many seconds apart, and how many seconds each try may take.
+    */
+    retriesOption = lib.mkOption {
+      default = { };
+      description = ''
+        How the scripts of the service retry a step: how many times, how many
+        seconds apart, and how many seconds each try may take.
+      '';
+      type = lib.types.submodule {
+        options = {
+          attempts = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 10;
+            description = "How many times a script tries a step.";
+          };
+
+          delay = lib.mkOption {
+            type = lib.types.ints.unsigned;
+            default = 5;
+            description = "Seconds a script waits before it tries a step again.";
+          };
+
+          timeout = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 30;
+            description = "Seconds each try of a step may take.";
+          };
+        };
+      };
+    };
+
+    /**
       A Nushell application of ToH from one part, see
       `makeApplicationOfParts` for what a part holds.
     */
@@ -80,6 +120,7 @@ in
       in
       pkgs.tohPackages.writeNushellApplication {
         inherit name;
+        includePath = selfLib.nushell.library;
         runtimeInputs = [ pkgs.nushell ] ++ builtins.concatMap (part: part.runtimeInputs or [ ]) parts;
         text = ''
           def "toh name" [] {

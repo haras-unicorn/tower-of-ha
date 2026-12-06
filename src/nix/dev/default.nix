@@ -152,6 +152,13 @@
         ]
         ++ external;
 
+        # NOTE: the path of the repository is known only once the shell runs,
+        # so the library of the Nushell scripts is found from there for the
+        # editor and the checks
+        shellHook = ''
+          export NU_LIB_DIRS="$(flake-root)/src/nu"
+        '';
+
         git = {
           enable = true;
           ignore = {
@@ -391,6 +398,11 @@
         };
 
         check.checks = {
+          nu = {
+            packages = [ pkgs.nushell ];
+            commands = ''nu --include-path="$NU_LIB_DIRS" src/nu/toh/test.nu'';
+          };
+
           cspell = {
             packages = [ cspellWrapped ];
             commands = "cspell lint . --no-progress";
