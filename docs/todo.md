@@ -351,6 +351,11 @@ From the human's read.
 
 Service work that fits no step so far.
 
+- **Alerts by email.** Alertmanager can send alerts by email through any SMTP
+  server. It could be an app of the `email` capability, like Authelia, and send
+  through Maddy, so alerts still arrive when the chat is down. Asked for on
+  2026-12-06.
+
 - `src/nix/meta/cluster.nix`: `toh.meta.cluster.machines` uses `types.raw`. It
   should use the real NixOS configuration type. Step 9 leaves `meta` as it is.
 
