@@ -474,28 +474,18 @@
           machine: machine.config.toh.services.forgejo-runner.enable
         ) config.toh.meta.cluster.machineList;
 
-        forgejoAuth = selfLib.nushell.makeApplication pkgs {
-          name = "forgejo-auth";
-          runtimeInputs = [
-            forgejoCfg.package
-          ];
-          textFile = ./auth.nu;
-          textVariables = {
-            TOH_FORGEJO_CONFIG = configFile;
-            TOH_FORGEJO_OAUTH_BASE_URL = oidcConfig.baseUrl;
-            TOH_FORGEJO_OAUTH_CLIENT_SECRET = oidcClient.clientSecret;
-          };
-        };
-
-        forgejoActions = selfLib.nushell.makeApplication pkgs {
-          name = "forgejo-actions";
+        forgejoInit = selfLib.nushell.makeApplication pkgs {
+          name = "forgejo-init";
           runtimeInputs = [
             forgejoCfg.package
             pkgs.usql
           ];
-          textFile = ./actions.nu;
+          textFile = ./init.nu;
           textVariables = {
             TOH_FORGEJO_CONFIG = configFile;
+            TOH_FORGEJO_OAUTH_BASE_URL = oidcConfig.baseUrl;
+            TOH_FORGEJO_OAUTH_CLIENT_SECRET = oidcClient.clientSecret;
+            TOH_FORGEJO_RETRIES = builtins.toJSON cfg.init.retries;
             TOH_FORGEJO_DB_INSTANCE = builtins.toJSON dbInstance;
             TOH_FORGEJO_RUNNERS = builtins.toJSON (
               builtins.map (machine: {
@@ -513,6 +503,8 @@
               enable = lib.mkEnableOption "Forgejo initialization" // {
                 default = cfg.enable;
               };
+
+              retries = selfLib.nushell.retriesOption;
             };
           };
         };
@@ -529,8 +521,8 @@
           };
 
           systemd.services.forgejo-auth = {
-            path = [ forgejoAuth ];
-            script = "forgejo-auth";
+            path = [ forgejoInit ];
+            script = "forgejo-init auth";
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
@@ -542,8 +534,8 @@
           };
 
           systemd.services.forgejo-actions = selfLib.systemd.dependsOn [ "forgejo.service" ] // {
-            path = [ forgejoActions ];
-            script = "forgejo-actions";
+            path = [ forgejoInit ];
+            script = "forgejo-init actions";
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;

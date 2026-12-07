@@ -20,7 +20,7 @@ Found while fixing the tests, not `TODO` comments.
   init at the same time, and when the `alter user ... with password` statements
   race (`tuple concurrently updated`), Postgres logs the failed statement with
   the superuser passwords into the journal.
-- `src/nix/implementations/forgejo/apps.nu` and `auth.nu`: the Forgejo CLI takes
+- `src/nix/implementations/forgejo/apps.nu` and `init.nu`: the Forgejo CLI takes
   passwords and the OAuth client secret only as arguments, so they show up in
   the process list of the Forgejo machine while the init runs.
 - `src/nix/test/secrets.nix`: cryl only reads the VM nodes of a test, through
@@ -93,8 +93,8 @@ the tree only with searches.
   (`for attempt in 1..$max_attempts`, `complete`, print, sleep) in 8 scripts,
   and the same `make error` and `handle error` pair, with a `try` around every
   step. The `retry` of the shared library in `src/nu/` replaces them, and plain
-  errors replace the pair; the runner uses it since 2026-12-06. Left: Forgejo,
-  Garage, OpenBao and Patroni.
+  errors replace the pair; the runner uses it since 2026-12-06, Forgejo since
+  2026-12-07. Left: Garage, OpenBao and Patroni.
 - `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
   `fault_freeze` each build the same line of a pid and its `/proc` fields.
 
@@ -435,7 +435,7 @@ Service work that fits no step so far.
   test lifts the limit for now. Ways out: log in once per app and run, get
   tokens through the admin API instead of logging in, or raise the limit for the
   addresses of the cluster.
-- `src/nix/implementations/forgejo/auth.nu`: SSH keys of users could come from
+- `src/nix/implementations/forgejo/init.nu`: SSH keys of users could come from
   LLDAP, through a custom claim of Authelia (an `sshpubkey` claim behind a scope
   of its own) and `--attribute-ssh-public-key` of the OAuth source of Forgejo.
   The source asked for a `forgejo` scope for this with no Authelia side, which
