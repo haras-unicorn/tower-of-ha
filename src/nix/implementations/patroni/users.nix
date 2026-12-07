@@ -325,12 +325,7 @@
           );
 
           toh.meta.cryl.cluster = mergeByUser (
-            {
-              user,
-              generateSecrets,
-              dbUser,
-              ...
-            }:
+            { user, generateSecrets, ... }:
             lib.mkIf generateSecrets [
               {
                 "patroni-${user}" = {
@@ -341,12 +336,6 @@
                         name = "patroni-${user}-pass";
                       };
                     }
-                    (selfLib.programs.pki.tlsLeaf {
-                      name = "patroni-${user}";
-                      commonName = dbUser;
-                      inherit sans;
-                      inCluster = true;
-                    })
                   ];
                 };
               }

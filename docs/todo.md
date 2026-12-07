@@ -116,16 +116,6 @@ that a test builds, or the CLI (decided 2026-12-05).
   goes with the contracts of the capabilities, since the CLI shows every option
   of a capability.
 
-### Small bugs
-
-What is left changes a script or the secrets of the tests, so it goes in the
-fourth pass (decided 2026-12-05).
-
-- `src/nix/implementations/patroni/users.nix` and `valkey/users.nix`: the
-  cluster makes a `tls-leaf` per user, with the address of whichever machine
-  evaluates it, and every machine makes its own leaf anyway. Nothing reads the
-  cluster one, only the password next to it, so drop it.
-
 ### Style
 
 - **Mustache in Nushell.** `cli/backup.nu` and `cli/restore.nu` use double

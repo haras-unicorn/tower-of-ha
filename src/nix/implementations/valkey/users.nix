@@ -364,12 +364,6 @@
                         name = "valkey-${user}-pass";
                       };
                     }
-                    (selfLib.programs.pki.tlsLeaf {
-                      name = "valkey-${user}";
-                      commonName = user;
-                      inherit sans;
-                      inCluster = true;
-                    })
                   ];
                 };
               }
