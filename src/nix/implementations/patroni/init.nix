@@ -57,27 +57,14 @@
                 }
               ) cfg.init.systemd.units;
 
-              initPasswordSql = builtins.concatStringsSep "\n" (
-                lib.mapAttrsToList (
-                  _: name:
-                  let
-                    passwordFile = cfg.users.${name}.password;
-                  in
-                  ''alter user ${name} with password '(open --raw "${passwordFile}")';''
-                ) selfLib.services.patroni.superusers
-              );
+              superusers = lib.mapAttrsToList (_: name: {
+                inherit name;
+                password = cfg.users.${name}.password;
+              }) selfLib.services.patroni.superusers;
             in
             {
               TOH_DATABASE_INIT_HASH = cfg.init.hash;
-              TOH_DATABASE_INIT_COMMAND = ''
-                with-env {
-                  PGPASSWORD: null
-                } {
-                  psql -c $"
-                    ${selfLib.strings.indentTail "    " initPasswordSql}
-                  "
-                }
-              '';
+              TOH_DATABASE_INIT_SUPERUSERS = builtins.toJSON superusers;
               TOH_DATABASE_INIT_DATABASE_ENV_FILE =
                 cfg.users.${selfLib.services.patroni.superusers.superuser}.env;
               TOH_DATABASE_INIT_SQL_SCRIPTS = builtins.toJSON sqlScripts;

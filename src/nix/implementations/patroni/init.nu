@@ -2,7 +2,7 @@ use toh *
 
 let database_env_file = r#'{{{TOH_DATABASE_INIT_DATABASE_ENV_FILE}}}'#
 let hash = r#'{{{TOH_DATABASE_INIT_HASH}}}'#
-let init_command = r#'{{{TOH_DATABASE_INIT_COMMAND}}}'#
+let superusers = r#'{{{TOH_DATABASE_INIT_SUPERUSERS}}}'# | from json
 let sql_scripts = r#'{{{TOH_DATABASE_INIT_SQL_SCRIPTS}}}'# | from json
 let nushell_scripts = r#'{{{TOH_DATABASE_INIT_NUSHELL_SCRIPTS}}}'# | from json
 let systemd_units = r#'{{{TOH_DATABASE_INIT_SYSTEMD_UNITS}}}'# | from json
@@ -50,9 +50,25 @@ def "main" [] {
   print $"The init of the hash '($hash)' is done"
 }
 
+# Sets the passwords of the superusers, through stdin so that they are not in
+# the process list
 def "initialize cluster" [] {
+  let sql = (
+    $superusers
+      | each { |user|
+        let password = open --raw $user.password | str replace --all "'" "''"
+        $"alter user ($user.name) with password '($password)';"
+      }
+      | str join "\n"
+  )
+
   retry "Initializing the cluster" $retries {
-    (timeout $"($retries.timeout)s" nu -c $init_command) | complete
+    with-env { PGPASSWORD: null } {
+      (
+        $sql | timeout $"($retries.timeout)s"
+          psql --set=ON_ERROR_STOP=on --single-transaction -f -
+      ) | complete
+    }
   } | ignore
 }
 

@@ -121,8 +121,6 @@ that a test builds, or the CLI (decided 2026-12-05).
 What is left changes a script or the secrets of the tests, so it goes in the
 fourth pass (decided 2026-12-05).
 
-- `src/nix/implementations/patroni/init.nix`: the superuser passwords go into
-  `psql -c`, so they are on the command line, in the process list.
 - `src/nix/implementations/patroni/users.nix` and `valkey/users.nix`: the
   cluster makes a `tls-leaf` per user, with the address of whichever machine
   evaluates it, and every machine makes its own leaf anyway. Nothing reads the
