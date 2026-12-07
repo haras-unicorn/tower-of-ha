@@ -196,9 +196,9 @@ From the human's read.
   offer. No test runs either of them on a machine without its parent yet.
 - `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
   `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
-  parked), so it stays a file of its own. `build.nix` holds the script of the
-  program, in Bash; in Nushell as `script.nu` it changes every test, so it moves
-  in the fourth pass.
+  parked), so it stays a file of its own. `build.nix` is the module that builds
+  the bundle, and its script is the `script.nu` of the program since 2026-12-07;
+  the module keeps its name until the names of the modules change.
 - `src/nix/programs/cli/`: the scripts of the CLI are in `toh/` and `nixos/`,
   one folder per part, because a part reads every `.nu` file of its folder. They
   become the one `script.nu` of the anatomy in the fourth pass, since joining
