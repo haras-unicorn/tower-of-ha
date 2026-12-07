@@ -341,6 +341,13 @@ From the human's read.
 
 Service work that fits no step so far.
 
+- **The client side of secrets as a service of its own.** Every machine fetches
+  and shreds its age key and refreshes its token of OpenBao, through
+  `openbao-users` of the OpenBao implementation, though it only uses the
+  `secrets` capability. Like the client side of Chrony, it should be a service
+  of its own in `src/nix/services/`, and OpenBao only the server. Asked for on
+  2026-12-07.
+
 - **Alerts by email.** Alertmanager can send alerts by email through any SMTP
   server. It could be an app of the `email` capability, like Authelia, and send
   through Maddy, so alerts still arrive when the chat is down. Asked for on

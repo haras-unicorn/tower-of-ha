@@ -183,7 +183,7 @@ in
               "toh-name-service-online.target"
             ];
             timerConfig = {
-              Unit = "openbao-fetch-two-hour-token.service";
+              Unit = "openbao-fetch-token.service";
               OnUnitActiveSec = "${builtins.toString refreshHours}h";
               Persistent = true;
             };

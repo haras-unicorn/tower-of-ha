@@ -105,10 +105,10 @@ These stop the stack from being used at all.
 - **The token timer runs the wrong unit (read).** It starts
   `openbao-fetch-two-hour-token.service`, but the service is
   `openbao-fetch-token` (`src/nix/modules/openbao/token.nix`). The token is
-  never refreshed and runs out after two hours.
+  never refreshed and runs out after two hours. Fixed on 2026-12-07.
 - **The age key shred forgets a file (read).** It shreds the age key twice and
   never the response file (`src/nix/modules/openbao/secrets.nu`,
-  `openbao shred age key`).
+  `openbao shred age key`). Fixed on 2026-12-07.
 - **`makePath` with a base path fails (read).** `lib.removePrefix basePath` is
   missing its second argument (`src/nix/lib/url.nix`), so any HTTP endpoint with
   a `path` throws when turned into a URL. There are no unit tests for `url.nix`.

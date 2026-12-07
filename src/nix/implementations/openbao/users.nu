@@ -37,7 +37,7 @@ def "main fetch-age-key" [] {
 def "main shred-age-key" [] {
   shred $age_path
   if ($response_path | path exists) {
-    shred $age_path
+    shred $response_path
   }
   print "The age key is shredded"
 }
@@ -65,28 +65,44 @@ def "age key from openbao" [] {
   let metadata = open $metadata_path
   let token = open --raw $token_path | str trim
 
-  for server in $metadata.servers {
-    let output = retry $"Fetching the age key from OpenBao at ($server)" $retries {
-      (bao-run $server $token
-        kv get -format=json $"-mount=($keys_mount)"
-        $"($machines_key)/($machine_name)")
-    }
-    return ($output.stdout | from json | get data.data | get $age_key | str trim)
+  let output = first answer "OpenBao" $metadata.servers { |server|
+    (bao-run $server $token
+      kv get -format=json $"-mount=($keys_mount)"
+      $"($machines_key)/($machine_name)")
   }
+  $output.stdout | from json | get data.data | get $age_key | str trim
 }
 
 def "age key from offerers" [] {
-  let servers = offerers
+  let output = first answer "an offerer" (offerers) { |server|
+    (timeout $"($retries.timeout)s" curl -kv $"https://($server)") | complete
+  }
+  $output.stdout
+}
+
+# The record of `complete` of the first server that answers the task, tried
+# one after the other
+def "first answer" [what: string, servers: list, task: closure] {
   if $servers == [ ] {
-    print "No machine offers the age key"
+    error make { msg: $"No server of ($what) to fetch the age key from" }
   }
 
   for server in $servers {
-    let output = retry $"Fetching the age key from ($server)" $retries {
-      (timeout $"($retries.timeout)s" curl -kv $"https://($server)") | complete
+    let output = try {
+      retry $"Fetching the age key from ($what) at ($server)" $retries {
+        do $task $server
+      }
+    } catch { |error|
+      print $"($what) at ($server) did not answer: ($error.msg)"
+      null
     }
-    return $output.stdout
+
+    if $output != null {
+      return $output
+    }
   }
+
+  error make { msg: $"No server of ($what) answered with the age key" }
 }
 
 # The machines of the local networks that listen on the port of the offer

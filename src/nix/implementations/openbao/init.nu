@@ -7,7 +7,7 @@ let address = r#'{{{TOH_OPENBAO_ADDRESS}}}'#
 let machine_name = r#'{{{TOH_OPENBAO_MACHINE_NAME}}}'#
 let machine_passwords = r#'{{{TOH_OPENBAO_MACHINE_PASSWORDS}}}'# | from json
 let admin_password = r#'{{{TOH_OPENBAO_ADMIN_PASSWORD}}}'#
-let root_fail_path = r#'{{{TOH_OPENBAO_ROOT_FAIL_PATH}}}'#
+let saved_root_path = r#'{{{TOH_OPENBAO_ROOT_FAIL_PATH}}}'#
 let machines_key = r#'{{{TOH_OPENBAO_MACHINES_KEY}}}'#
 let root_key = r#'{{{TOH_OPENBAO_ROOT_KEY}}}'#
 let keys_mount = r#'{{{TOH_OPENBAO_KEYS_MOUNT}}}'#
@@ -15,59 +15,92 @@ let age_key_path = r#'{{{TOH_OPENBAO_AGE_KEY_PATH}}}'#
 let retries = r#'{{{TOH_OPENBAO_RETRIES}}}'# | from json
 
 def "main" [] {
-  let root = initialize
-
+  let root = root
   if $root != null {
-    let token = $root.root_token
-
-    # NOTE: the root token is saved when keeping it in OpenBao fails, so it
-    # is not lost with this run
-    try {
-      enable kv $token
-      upload $token $root_key $root
-    } catch { |error|
-      $root | to json | save -f $root_fail_path
-      error make { msg: $error.msg }
-    }
-
-    enable userpass $token
-    let accessor = userpass accessor $token
-
-    let policies = [
-      {
-        name: machine
-        value: (
-          open --raw $machine_acl_template
-            | str replace --all "<USERPASS_ACCESSOR>" $accessor
-        )
-      }
-      { name: admin value: (open --raw $admin_acl) }
-    ]
-    for policy in $policies {
-      create policy $token $policy.name $policy.value
-    }
-
-    let users = (
-      $machine_passwords
-        | transpose name password
-        | insert policy machine
-        | append { name: admin password: $admin_password policy: admin }
-    )
-    for user in $users {
-      create user $token $user.name (open --raw $user.password) $user.policy
-    }
-
-    revoke $token
-
-    if ($root_fail_path | path exists) {
-      print $"Shredding the root token in '($root_fail_path)'..."
-      shred -zu $root_fail_path
-    }
+    set up $root
+    revoke $root.root_token
+    forget root
   }
 
   let secrets = decrypt sops
   let token = login
   upload $token $"($machines_key)/($machine_name)" $secrets
+}
+
+# The root token and recovery keys of OpenBao when this machine sets it up:
+# from a fresh init, which saves them before anything else, or from an
+# earlier run that stopped halfway; null when there is nothing to set up
+def root [] {
+  let fresh = initialize
+  if $fresh != null {
+    $fresh | to json | save -f $saved_root_path
+    chmod 400 $saved_root_path
+    return $fresh
+  }
+
+  if not ($saved_root_path | path exists) {
+    return null
+  }
+
+  let saved = open --raw $saved_root_path | from json
+  let lookup = retry "Looking up the saved root token" $retries {
+    bao-run $saved.root_token token lookup
+  } --until { |output|
+    (
+      $output.exit_code == 0
+      or ($output.stderr | str contains "permission denied")
+    )
+  }
+
+  if $lookup.exit_code != 0 {
+    print "The saved root token is revoked, so the setup was done"
+    forget root
+    return null
+  }
+
+  print "Resuming the setup with the saved root token"
+  $saved
+}
+
+# Every step is done again when a run resumes, so each one does nothing when
+# it finds its work done
+def "set up" [root: record] {
+  let token = $root.root_token
+  enable kv $token
+  upload $token $root_key $root
+  enable userpass $token
+  let accessor = userpass accessor $token
+
+  let policies = [
+    {
+      name: machine
+      value: (
+        open --raw $machine_acl_template
+          | str replace --all "<USERPASS_ACCESSOR>" $accessor
+      )
+    }
+    { name: admin value: (open --raw $admin_acl) }
+  ]
+  for policy in $policies {
+    create policy $token $policy.name $policy.value
+  }
+
+  let users = (
+    $machine_passwords
+      | transpose name password
+      | insert policy machine
+      | append { name: admin password: $admin_password policy: admin }
+  )
+  for user in $users {
+    create user $token $user.name (open --raw $user.password) $user.policy
+  }
+}
+
+def "forget root" [] {
+  if ($saved_root_path | path exists) {
+    print $"Shredding the saved root token in '($saved_root_path)'..."
+    shred -zu $saved_root_path
+  }
 }
 
 # Initializes OpenBao and returns its root token and recovery keys, or null
@@ -97,7 +130,7 @@ def initialize [] {
 def "enable kv" [token: string] {
   retry "Enabling the KV store" $retries {
     bao-run $token secrets enable $"-path=($keys_mount)" kv-v2
-  } | ignore
+  } --until { |output| enabled $output } | ignore
 }
 
 def upload [token: string, path: string, data: record] {
@@ -109,7 +142,15 @@ def upload [token: string, path: string, data: record] {
 def "enable userpass" [token: string] {
   retry "Enabling the userpass login" $retries {
     bao-run $token auth enable userpass
-  } | ignore
+  } --until { |output| enabled $output } | ignore
+}
+
+# Whether a run of `bao ... enable` enabled something, or found it enabled
+def enabled [output: record] {
+  (
+    $output.exit_code == 0
+    or ($output.stderr | str contains "path is already in use")
+  )
 }
 
 def "userpass accessor" [token: string] {
