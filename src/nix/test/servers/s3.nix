@@ -45,7 +45,12 @@
           }
           (selfLib.test.ofKind testConfig.toh.test.kind {
             s3 =
-              { pkgs, lib, ... }:
+              {
+                config,
+                pkgs,
+                lib,
+                ...
+              }:
               {
                 services.minio = {
                   enable = true;
@@ -59,6 +64,11 @@
                   (getPort config.services.minio.listenAddress)
                   (getPort config.services.minio.consoleAddress)
                 ];
+
+                toh.meta.ports.tcp.register = {
+                  ${builtins.toString (getPort config.services.minio.listenAddress)} = "test-s3";
+                  ${builtins.toString (getPort config.services.minio.consoleAddress)} = "test-s3-console";
+                };
 
                 systemd.services.minio-bucket-init = lib.mkIf (testConfig.toh.test.s3.buckets != [ ]) (
                   selfLib.systemd.dependsOn [ "minio.service" ]

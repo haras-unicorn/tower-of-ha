@@ -100,9 +100,9 @@ that a test builds, or the CLI (decided 2026-12-05).
 - **Ports without an option.** The ports that third-party software takes by
   default, because the module does not set them, are registered in
   `toh.meta.ports` but are no options: the ones of Ceph (the monitors, the
-  dashboard and the range of the daemons), Samba, sshd, Chrony and CoreDNS. The
-  helper servers of the tests (`src/nix/test/servers/`) register nothing. An
+  dashboard and the range of the daemons), Samba, sshd, Chrony and CoreDNS. An
   option that the module sets writes the port into the config of the software.
+  The helper servers of the tests register theirs since 2026-12-07.
 - **Waits of the tests.** The `timeout=` of about 150 waits in the test scripts
   are magic numbers. Put them in `self.lib.test`, named by what they wait for,
   like the first wait on a whole stack, a unit on one machine, or a check of

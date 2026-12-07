@@ -10,12 +10,18 @@
     let
       testConfig = config;
 
-      port = 123;
+      port = testConfig.toh.test.ntp.port;
     in
     {
       options.toh.test = {
         ntp = {
           enable = lib.mkEnableOption "NTP test server";
+
+          port = lib.mkOption {
+            type = lib.types.port;
+            default = 123;
+            description = "Port on which the NTP test server answers.";
+          };
         };
       };
 
@@ -60,6 +66,8 @@
                 systemd.services.chronyd.requires = [ "network-online.target" ];
 
                 networking.firewall.allowedUDPPorts = [ port ];
+
+                toh.meta.ports.udp.register.${builtins.toString port} = "test-ntp";
               };
           })
         ]

@@ -22,6 +22,24 @@ let
           addresses of the proxies of the cluster.
         '';
       };
+
+      federationPort = lib.mkOption {
+        type = lib.types.port;
+        default = 8448;
+        description = ''
+          Port of the HTTPS listener of the test server, which other servers
+          and the tests reach.
+        '';
+      };
+
+      localPort = lib.mkOption {
+        type = lib.types.port;
+        default = 8008;
+        description = ''
+          Port of the plain HTTP listener of the test server, which only the
+          machine itself reaches.
+        '';
+      };
     };
   };
 in
@@ -80,8 +98,8 @@ in
 
       owner = "matrix-synapse";
 
-      federationPort = 8448;
-      localPort = 8008;
+      federationPort = cfg.federationPort;
+      localPort = cfg.localPort;
 
       # NOTE: tests retry what fails while the cluster comes up, and the
       # default rate limits of Synapse would answer the retries for good
@@ -183,6 +201,12 @@ in
         environment.systemPackages = [ registerUser ];
 
         networking.firewall.allowedTCPPorts = [ federationPort ];
+
+        toh.meta.ports.tcp.register = {
+          ${builtins.toString federationPort} = "test-matrix-federation";
+          ${builtins.toString localPort} = "test-matrix";
+        };
+
         # NOTE: other servers first ask for a well-known file on 443, and a
         # dropped connection makes them wait until it times out and then back
         # off from this server, where a refused one sends them on to 8448

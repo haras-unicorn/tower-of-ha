@@ -11,6 +11,7 @@
     let
       testConfig = config;
 
+      # NOTE: the port CoreDNS takes by default, which the server does not set
       port = 53;
     in
     {
@@ -124,6 +125,9 @@
 
               networking.firewall.allowedUDPPorts = [ port ];
               networking.firewall.allowedTCPPorts = [ port ];
+
+              toh.meta.ports.udp.register.${builtins.toString port} = "test-dns";
+              toh.meta.ports.tcp.register.${builtins.toString port} = "test-dns";
             };
           })
         ]

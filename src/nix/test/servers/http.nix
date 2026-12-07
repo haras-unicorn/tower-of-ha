@@ -349,6 +349,17 @@ in
           ++ lib.optionals cfg.ssl httpsPorts
         );
 
+        # NOTE: defaults, because a test that puts the server behind the proxy
+        # registers its ports under the names that its backends point at
+        toh.meta.ports.tcp.register = builtins.mapAttrs (_: lib.mkDefault) (
+          {
+            ${builtins.toString httpPort} = "test-http";
+          }
+          // lib.optionalAttrs cfg.ssl (
+            lib.genAttrs (builtins.map builtins.toString httpsPorts) (_: "test-https")
+          )
+        );
+
         users.users.http = {
           isSystemUser = true;
           group = "http";
