@@ -171,11 +171,8 @@ From the human's read.
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name
   until the fourth pass, when the tests are built again anyway. Renamed on
-  2026-12-07 to `<kind>-<folder>-<file>`, like `programs-pki-build`. Left: a
-  file that was folded into another keeps its module there under its old name,
-  like `services-forgejo-config` in `forgejo/init.nix`, `services-openbao-token`
-  in `openbao/users.nix` and `services-synapse-worker` in `synapse/default.nix`;
-  they become one module of the part.
+  2026-12-07 to `<kind>-<folder>-<file>`, like `programs-pki-build`, and the
+  three files that held two modules each hold one now.
 - **Services of their own that still lean on their parent.** The Forgejo runner
   runs as the `forgejo` user, reads the database of Forgejo to find its own id,
   and needs `forgejo-config`, which `forgejo/init.nix` also orders before it.
