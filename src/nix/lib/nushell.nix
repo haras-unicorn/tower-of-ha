@@ -37,7 +37,7 @@ in
           };
 
           delay = lib.mkOption {
-            type = lib.types.ints.unsigned;
+            type = lib.types.ints.positive;
             default = 5;
             description = "Seconds a script waits before it tries a step again.";
           };

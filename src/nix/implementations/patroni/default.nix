@@ -47,6 +47,8 @@
 
             createUserGroup = lib.mkEnableOption "patroni user and group";
 
+            retries = selfLib.nushell.retriesOption;
+
             postgresPort = lib.mkOption {
               type = lib.types.port;
               default = 5432;

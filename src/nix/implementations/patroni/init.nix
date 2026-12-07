@@ -80,9 +80,12 @@
               '';
               TOH_DATABASE_INIT_DATABASE_ENV_FILE =
                 cfg.users.${selfLib.services.patroni.superusers.superuser}.env;
-              TOH_DATABASE_INIT_SQL_SCRIPTS = "${builtins.toJSON sqlScripts}";
-              TOH_DATABASE_INIT_NUSHELL_SCRIPTS = "${builtins.toJSON nushellScripts}";
-              TOH_DATABASE_INIT_SYSTEMD_UNITS = "${builtins.toJSON systemdUnits}";
+              TOH_DATABASE_INIT_SQL_SCRIPTS = builtins.toJSON sqlScripts;
+              TOH_DATABASE_INIT_NUSHELL_SCRIPTS = builtins.toJSON nushellScripts;
+              TOH_DATABASE_INIT_SYSTEMD_UNITS = builtins.toJSON systemdUnits;
+              TOH_DATABASE_INIT_RETRIES = builtins.toJSON cfg.retries;
+              TOH_DATABASE_INIT_SCRIPT_TIMEOUT = builtins.toString cfg.init.scriptTimeout;
+              TOH_DATABASE_INIT_WAIT_TIMEOUT = builtins.toString cfg.init.waitTimeout;
             };
         };
       in
@@ -98,6 +101,24 @@
                 type = lib.types.str;
                 default = config.toh.meta.source.hash;
                 description = "Current initialization hash";
+              };
+
+              scriptTimeout = lib.mkOption {
+                type = lib.types.ints.positive;
+                default = 600;
+                description = ''
+                  Seconds each try of a script, unit or query of the init of
+                  the apps may take.
+                '';
+              };
+
+              waitTimeout = lib.mkOption {
+                type = lib.types.ints.positive;
+                default = 3600;
+                description = ''
+                  Seconds a machine waits for another one to finish the init of
+                  the apps before it fails.
+                '';
               };
 
               packages = lib.mkOption {

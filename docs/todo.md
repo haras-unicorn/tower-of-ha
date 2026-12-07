@@ -89,12 +89,6 @@ the tree only with searches.
 
 ### Repeated code
 
-- **Retries in Nushell.** About 30 copies of the same loop
-  (`for attempt in 1..$max_attempts`, `complete`, print, sleep) in 8 scripts,
-  and the same `make error` and `handle error` pair, with a `try` around every
-  step. The `retry` of the shared library in `src/nu/` replaces them, and plain
-  errors replace the pair; the runner uses it since 2026-12-06, Forgejo, Garage
-  and OpenBao since 2026-12-07. Left: Patroni.
 - `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
   `fault_freeze` each build the same line of a pid and its `/proc` fields.
 
@@ -114,9 +108,6 @@ that a test builds, or the CLI (decided 2026-12-05).
   like the first wait on a whole stack, a unit on one machine, or a check of
   what is already up, and let the value follow the name. The global timeout
   already comes from the budget of the tier.
-- **Init scripts.** Attempts, delays and timeouts are flag defaults of the
-  Nushell scripts, not options. They go with the retries of the shared Nushell
-  library.
 - `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
   the directory names the members of a group by their DN, which LLDAP does. That
   is a hidden dependency on the implementation of the directory. The capability
@@ -130,8 +121,6 @@ that a test builds, or the CLI (decided 2026-12-05).
 What is left changes a script or the secrets of the tests, so it goes in the
 fourth pass (decided 2026-12-05).
 
-- `src/nix/implementations/patroni/init.nu`: one retry message says it waits
-  `$max_attempts` seconds instead of `$retry_delay`.
 - `src/nix/implementations/patroni/init.nix`: the superuser passwords go into
   `psql -c`, so they are on the command line, in the process list.
 - `src/nix/implementations/patroni/users.nix` and `valkey/users.nix`: the
@@ -146,10 +135,10 @@ fourth pass (decided 2026-12-05).
   second pass left them for the fourth. Three need words: `chronyd/test.nix`
   labels its stops "expected stop", "unexpected stop" and "failure" and says
   nothing more. The two of OpenBao got their words on 2026-12-07.
-- **Mustache in Nushell.** `cli/toh/version.nu` and `patroni/init.nu` put values
-  in quoted strings, not raw strings. `cli/backup.nu` and `cli/restore.nu` use
-  double braces, which escape HTML, in the name of a command, so the template
-  makes code; they go with the CLI.
+- **Mustache in Nushell.** `cli/toh/version.nu` puts a value in a quoted string,
+  not a raw string. `cli/backup.nu` and `cli/restore.nu` use double braces,
+  which escape HTML, in the name of a command, so the template makes code; they
+  go with the CLI.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
   asset with its values passed in as JSON, it can be read as Python, with `ruff`
   in the dev shell for the editor.
