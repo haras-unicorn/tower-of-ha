@@ -46,6 +46,8 @@
 
             createUserGroup = lib.mkEnableOption "garage user and group";
 
+            retries = selfLib.nushell.retriesOption;
+
             s3Port = lib.mkOption {
               type = lib.types.port;
               default = 3900;

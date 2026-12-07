@@ -485,7 +485,7 @@
             TOH_FORGEJO_CONFIG = configFile;
             TOH_FORGEJO_OAUTH_BASE_URL = oidcConfig.baseUrl;
             TOH_FORGEJO_OAUTH_CLIENT_SECRET = oidcClient.clientSecret;
-            TOH_FORGEJO_RETRIES = builtins.toJSON cfg.init.retries;
+            TOH_FORGEJO_RETRIES = builtins.toJSON cfg.retries;
             TOH_FORGEJO_DB_INSTANCE = builtins.toJSON dbInstance;
             TOH_FORGEJO_RUNNERS = builtins.toJSON (
               builtins.map (machine: {
@@ -503,8 +503,6 @@
               enable = lib.mkEnableOption "Forgejo initialization" // {
                 default = cfg.enable;
               };
-
-              retries = selfLib.nushell.retriesOption;
             };
           };
         };

@@ -35,6 +35,8 @@
 
             createUserGroup = lib.mkEnableOption "forgejo user and group creation";
 
+            retries = selfLib.nushell.retriesOption;
+
             httpPort = lib.mkOption {
               type = lib.types.port;
               default = 3000;
