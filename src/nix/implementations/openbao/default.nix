@@ -56,6 +56,8 @@
 
             createUserGroup = lib.mkEnableOption "OpenBao user and group";
 
+            retries = selfLib.nushell.retriesOption;
+
             port = lib.mkOption {
               type = lib.types.port;
               default = 8200;

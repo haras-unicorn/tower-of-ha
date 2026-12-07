@@ -1,5 +1,36 @@
 { selfLib, ... }:
 
+let
+  # NOTE: the age key and the token are both parts of the users, so one
+  # application serves the units of both modules
+  makeUsers =
+    { config, pkgs }:
+    selfLib.nushell.makeApplication pkgs {
+      name = "openbao-users";
+      runtimeInputs = [
+        pkgs.openbao
+        pkgs.ipcalc
+        pkgs.rustscan
+        pkgs.curl
+      ];
+      textFile = ./users.nu;
+      textVariables = {
+        TOH_OPENBAO_KEYS_MOUNT = config.toh.capabilities.secrets.keys.mount;
+        TOH_OPENBAO_AGE_PATH = config.toh.capabilities.secrets.files.age;
+        TOH_OPENBAO_RESPONSE_PATH = config.toh.capabilities.secrets.files.response;
+        TOH_OPENBAO_METADATA_PATH = config.toh.capabilities.secrets.files.metadata;
+        TOH_OPENBAO_TOKEN_PATH = config.toh.capabilities.secrets.files.token;
+        TOH_OPENBAO_MACHINE_NAME = config.toh.meta.machine.name;
+        TOH_OPENBAO_MACHINES_KEY = config.toh.capabilities.secrets.keys.machines;
+        TOH_OPENBAO_AGE_KEY = config.toh.capabilities.secrets.keys.age;
+        TOH_OPENBAO_MACHINE_PASSWORD_PATH =
+          config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
+        TOH_OPENBAO_ADDRESS = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
+        TOH_OPENBAO_OFFER_PORT = builtins.toString config.toh.services.openbao.secrets.offerPort;
+        TOH_OPENBAO_RETRIES = builtins.toJSON config.toh.services.openbao.retries;
+      };
+    };
+in
 {
   # NOTE: the module names of the old files stay until the fourth pass, so the
   # tests import the modules in the same order (see todo.md)
@@ -15,26 +46,7 @@
       let
         cfg = config.toh.services.openbao;
 
-        openbaoSecrets = selfLib.nushell.makeApplication pkgs {
-          name = "openbao-secrets";
-          runtimeInputs = [
-            pkgs.openbao
-            pkgs.ipcalc
-            pkgs.rustscan
-            pkgs.curl
-          ];
-          textFile = ./secrets.nu;
-          textVariables = {
-            TOH_OPENBAO_KEYS_MOUNT = config.toh.capabilities.secrets.keys.mount;
-            TOH_OPENBAO_AGE_PATH = config.toh.capabilities.secrets.files.age;
-            TOH_OPENBAO_RESPONSE_PATH = config.toh.capabilities.secrets.files.response;
-            TOH_OPENBAO_METADATA_PATH = config.toh.capabilities.secrets.files.metadata;
-            TOH_OPENBAO_TOKEN_PATH = config.toh.capabilities.secrets.files.token;
-            TOH_OPENBAO_MACHINE_NAME = config.toh.meta.machine.name;
-            TOH_OPENBAO_MACHINES_KEY = config.toh.capabilities.secrets.keys.machines;
-            TOH_OPENBAO_AGE_KEY = config.toh.capabilities.secrets.keys.age;
-          };
-        };
+        openbaoUsers = makeUsers { inherit config pkgs; };
       in
       {
         options.toh.services = {
@@ -43,6 +55,15 @@
               enable = lib.mkEnableOption "OpenBao secret management" // {
                 default = cfg.enable;
               };
+
+              offerPort = lib.mkOption {
+                type = lib.types.port;
+                default = 42069;
+                description = ''
+                  Port on which a machine of the local network offers the age
+                  key to a machine that has no token of OpenBao yet.
+                '';
+              };
             };
           };
         };
@@ -50,8 +71,8 @@
         config = lib.mkIf cfg.secrets.enable {
           systemd.services.openbao-age-key-fetch = {
             description = "OpenBao age key fetch";
-            path = [ openbaoSecrets ];
-            script = "openbao-secrets fetch-age-key";
+            path = [ openbaoUsers ];
+            script = "openbao-users fetch-age-key";
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
@@ -69,8 +90,8 @@
 
           systemd.services.openbao-age-key-shred = {
             description = "OpenBao age key shred";
-            path = [ openbaoSecrets ];
-            script = "openbao-secrets shred-age-key";
+            path = [ openbaoUsers ];
+            script = "openbao-users shred-age-key";
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
@@ -111,19 +132,7 @@
         hours = 2;
         refreshHours = hours / 2;
 
-        openbaoToken = selfLib.nushell.makeApplication pkgs {
-          name = "openbao-token";
-          runtimeInputs = [ pkgs.openbao ];
-          textFile = ./token.nu;
-          textVariables = {
-            TOH_OPENBAO_TOKEN_PATH = config.toh.capabilities.secrets.files.token;
-            TOH_OPENBAO_RESPONSE_PATH = config.toh.capabilities.secrets.files.response;
-            TOH_OPENBAO_MACHINE_USERNAME = config.toh.meta.machine.name;
-            TOH_OPENBAO_MACHINE_PASSWORD_PATH =
-              config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
-            TOH_OPENBAO_ADDRESS = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
-          };
-        };
+        openbaoUsers = makeUsers { inherit config pkgs; };
       in
       {
         options.toh.services = {
@@ -152,8 +161,8 @@
               "toh-time-synchronized.target"
               "toh-name-service-online.target"
             ];
-            path = [ openbaoToken ];
-            script = "openbao-token ${builtins.toString hours}";
+            path = [ openbaoUsers ];
+            script = "openbao-users token ${builtins.toString hours}";
             serviceConfig = {
               Type = "oneshot";
               Restart = "on-failure";

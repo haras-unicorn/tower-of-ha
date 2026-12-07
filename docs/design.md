@@ -574,7 +574,8 @@ For the files of today that means:
   `init.nu`, and renamed, like `valkey/primary.nu` to `default.nu`. **Done** on
   2026-12-05 for the renames. The joins change the text of the scripts, so they
   wait for the fourth pass: `forgejo/auth.nu` and `actions.nu` into `init.nu`,
-  done on 2026-12-07, and `openbao/secrets.nu` and `token.nu` into `users.nu`.
+  and `openbao/secrets.nu` and `token.nu` into `users.nu`, both done on
+  2026-12-07.
 - `forgejo/runner.nix` and `alertmanager/matrix.nix` become services of their
   own. **Done** on 2026-12-03, as `forgejo-runner` and
   `matrix-alertmanager-receiver`, named after their programs like every other

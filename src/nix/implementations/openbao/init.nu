@@ -1,3 +1,5 @@
+use toh *
+
 let sops_file = r#'{{{TOH_OPENBAO_SOPS_FILE}}}'#
 let machine_acl_template = r#'{{{TOH_OPENBAO_MACHINE_ACL_TEMPLATE_FILE}}}'#
 let admin_acl = r#'{{{TOH_OPENBAO_ADMIN_ACL_FILE}}}'#
@@ -6,532 +8,173 @@ let machine_name = r#'{{{TOH_OPENBAO_MACHINE_NAME}}}'#
 let machine_passwords = r#'{{{TOH_OPENBAO_MACHINE_PASSWORDS}}}'# | from json
 let admin_password = r#'{{{TOH_OPENBAO_ADMIN_PASSWORD}}}'#
 let root_fail_path = r#'{{{TOH_OPENBAO_ROOT_FAIL_PATH}}}'#
-let machines_key = r#'{{TOH_OPENBAO_MACHINES_KEY}}'#
-let root_key = r#'{{TOH_OPENBAO_ROOT_KEY}}'#
+let machines_key = r#'{{{TOH_OPENBAO_MACHINES_KEY}}}'#
+let root_key = r#'{{{TOH_OPENBAO_ROOT_KEY}}}'#
 let keys_mount = r#'{{{TOH_OPENBAO_KEYS_MOUNT}}}'#
 let age_key_path = r#'{{{TOH_OPENBAO_AGE_KEY_PATH}}}'#
+let retries = r#'{{{TOH_OPENBAO_RETRIES}}}'# | from json
 
-def "main" [
-  --max-attempts: int = 10,
-  --retry-delay: int = 5,
-  --timeout: int = 30,
-] {
-  let root = try {
-    openbao initialize
-  } catch { |e|
-    openbao handle error $e
-    if ($root_fail_path | path exists) {
-      print $"Reading root from '($root_fail_path)'..."
-      open --raw $root_fail_path | from json
-    } else {
-      exit 1
-    }
-  }
+def "main" [] {
+  let root = initialize
 
   if $root != null {
+    let token = $root.root_token
+
+    # NOTE: the root token is saved when keeping it in OpenBao fails, so it
+    # is not lost with this run
     try {
-      openbao enable kv $root.root_token
-    } catch { |e|
-      openbao handle error $e
+      enable kv $token
+      upload $token $root_key $root
+    } catch { |error|
       $root | to json | save -f $root_fail_path
-      exit 1
+      error make { msg: $error.msg }
     }
 
-    try {
-      openbao upload $root.root_token $root_key $root
-    } catch { |e|
-      openbao handle error $e
-      $root | to json | save -f $root_fail_path
-      exit 1
-    }
+    enable userpass $token
+    let accessor = userpass accessor $token
 
-    try {
-      openbao enable userpass $root.root_token
-    } catch { |e|
-      openbao handle error $e
-      exit 1
-    }
-
-    let userpass_accessor = try {
-      openbao fetch userpass accessor $root.root_token
-    } catch { |e|
-      openbao handle error $e
-      exit 1
-    }
-
-    for policy in [
+    let policies = [
       {
         name: machine
         value: (
           open --raw $machine_acl_template
-            | str replace --all "<USERPASS_ACCESSOR>" $userpass_accessor
+            | str replace --all "<USERPASS_ACCESSOR>" $accessor
         )
       }
       { name: admin value: (open --raw $admin_acl) }
-    ] {
-      try {
-        (openbao create policy
-          $root.root_token
-          $policy.name
-          $policy.value)
-      } catch { |e|
-        openbao handle error $e
-        exit 1
-      }
+    ]
+    for policy in $policies {
+      create policy $token $policy.name $policy.value
     }
 
-    for user in (
-      ($machine_passwords | transpose name password | insert policy machine)
-      ++ [{ name: admin password: $admin_password policy: admin }]
-    ) {
-      try {
-        (openbao create user
-          $root.root_token
-          $user.name
-          (open --raw $user.password)
-          $user.policy)
-      } catch { |e|
-        openbao handle error $e
-        exit 1
-      }
+    let users = (
+      $machine_passwords
+        | transpose name password
+        | insert policy machine
+        | append { name: admin password: $admin_password policy: admin }
+    )
+    for user in $users {
+      create user $token $user.name (open --raw $user.password) $user.policy
     }
 
-    try {
-      openbao revoke token root $root.root_token
-    } catch { |e|
-      openbao handle error $e
-      exit 1
-    }
+    revoke $token
 
     if ($root_fail_path | path exists) {
-      print $"Shredding root from '($root_fail_path)'..."
+      print $"Shredding the root token in '($root_fail_path)'..."
       shred -zu $root_fail_path
     }
   }
 
-  let secrets = try {
-    openbao decrypt sops
-  } catch { |e|
-    openbao handle error $e
-    exit 1
+  let secrets = decrypt sops
+  let token = login
+  upload $token $"($machines_key)/($machine_name)" $secrets
+}
+
+# Initializes OpenBao and returns its root token and recovery keys, or null
+# when it is initialized already
+def initialize [] {
+  let output = retry $"Initializing OpenBao at ($address)" $retries {
+    # NOTE: bao looks for its token helper under the home directory and
+    # fails without one, and systemd sets no HOME for a service of root
+    with-env { BAO_ADDR: $address BAO_TOKEN: null HOME: "/root" } {
+      (timeout $"($retries.timeout)s" bao operator init -format=json) | complete
+    }
+  } --until { |output|
+    (
+      $output.exit_code == 0
+      or ($output.stderr | str contains "Vault is already initialized")
+    )
   }
 
-  mut token = ""
-  loop {
-    try {
-      $token = openbao login
-      break
-    } catch { |e|
-      openbao handle error $e
-    }
+  if $output.exit_code == 0 {
+    $output.stdout | from json
+  } else {
+    print "OpenBao is initialized already"
+    null
+  }
+}
+
+def "enable kv" [token: string] {
+  retry "Enabling the KV store" $retries {
+    bao-run $token secrets enable $"-path=($keys_mount)" kv-v2
+  } | ignore
+}
+
+def upload [token: string, path: string, data: record] {
+  retry $"Uploading ($path)" $retries {
+    $data | to json | bao-run $token kv put $"-mount=($keys_mount)" $path -
+  } | ignore
+}
+
+def "enable userpass" [token: string] {
+  retry "Enabling the userpass login" $retries {
+    bao-run $token auth enable userpass
+  } | ignore
+}
+
+def "userpass accessor" [token: string] {
+  let output = retry "Fetching the accessor of the userpass login" $retries {
+    bao-run $token read -field=accessor sys/mounts/auth/userpass
+  }
+  $output.stdout | str trim
+}
+
+def "create policy" [token: string, name: string, policy: string] {
+  retry $"Creating the policy ($name)" $retries {
+    $policy | bao-run $token policy write $name -
+  } | ignore
+}
+
+def "create user" [
+  token: string
+  name: string
+  password: string
+  policy: string
+] {
+  retry $"Creating the user ($name)" $retries {
+    (bao-run $token
+      write $"auth/userpass/users/($name)"
+      $"password=($password)"
+      $"policies=($policy)")
+  } | ignore
+}
+
+def revoke [token: string] {
+  retry "Revoking the root token" $retries {
+    bao-run $token token revoke $token
+  } | ignore
+}
+
+def "decrypt sops" [] {
+  print $"Decrypting the sops file with the age key '($age_key_path)'..."
+  let output = with-env { SOPS_AGE_KEY_FILE: $age_key_path } {
+    sops decrypt --output-type json $sops_file | complete
   }
 
-  try {
-    (openbao upload
-      $token
-      $"($machines_key)/($machine_name)"
-      $secrets)
-  } catch { |e|
-    openbao handle error $e
-    exit 1
+  if $output.exit_code != 0 {
+    error make { msg: $"Failed to decrypt the sops file:\n($output.stderr)" }
   }
 
-  def "openbao upload" [
-    token: string,
-    path: string,
-    data: record
-  ] {
-    print $"Uploading ($path) to OpenBao..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        $data
-          | to json
-          | timeout $"($timeout)s" bao kv put $"-mount=($keys_mount)" $path -
-          | complete
-      }
+  $output.stdout | from json
+}
 
-      if $output.exit_code == 0 {
-        print $"OpenBao ($path) upload completed successfully"
-        return
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to upload ($path) to OpenBao after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao upload of ($path) attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
+def login [] {
+  let output = retry "Logging into OpenBao" $retries {
+    (bao-run null
+      login
+      -token-only
+      -method=userpass
+      $"username=($machine_name)"
+      $"password=(open --raw ($machine_passwords | get $machine_name))")
   }
+  $output.stdout | str trim
+}
 
-  def "openbao decrypt sops" [] {
-    print $"Decrypting SOPS file with age key '($age_key_path)'..."
-    let output = with-env {
-      SOPS_AGE_KEY_FILE: $age_key_path
-    } {
-      sops decrypt --output-type json $sops_file | complete
-    }
-
-    if $output.exit_code == 0 {
-      print "SOPS file decrypted successfully"
-      return ($output.stdout | from json)
-    }
-
-    openbao make error {
-      msg: (
-        $"Failed to decrypt SOPS file"
-        + $":\n($output.stderr)"
-      )
-    }
-  }
-
-  def "openbao create user" [
-    token: string,
-    name: string,
-    password: string,
-    policy: string
-  ] {
-    print $"Writing policy ($name) to OpenBao..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        (
-          timeout $"($timeout)s"
-            bao write $"auth/userpass/users/($name)"
-              $"password=($password)"
-              $"policies=($policy)"
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print $"OpenBao ($name) user created successfully"
-        return
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to create ($name) OpenBao user after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao ($name) user creation attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao create policy" [
-    token: string,
-    name: string,
-    policy: string
-  ] {
-    print $"Creating policy ($name) to OpenBao..."
-    print $policy
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        $policy
-          | timeout $"($timeout)s" bao policy write $name -
-          | complete
-      }
-
-      if $output.exit_code == 0 {
-        print $"OpenBao ($name) policy created successfully"
-        return
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to create ($name) OpenBao policy after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao ($name) policy creation attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao revoke token" [name: string, token: string] {
-    print $"Revoking OpenBao ($name) token..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        (
-          timeout $"($timeout)s"
-            bao token revoke $token
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print $"OpenBao ($name) token revoked successfully"
-        return
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to revoke ($name) OpenBao token after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao ($name) token revoke attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao fetch userpass accessor" [token: string] {
-    print "Fetching OpenBao userpass accessor..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        (
-          timeout $"($timeout)s"
-            bao read -field=accessor sys/mounts/auth/userpass
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print "OpenBao userpass accessor fetched successfully"
-        return ($output.stdout | str trim)
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to fetch OpenBao userpass accessor after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao userpass accessor fetch attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao enable userpass" [token: string] {
-    print "Enabling userpass auth in OpenBao..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        (
-          timeout $"($timeout)s"
-            bao auth enable userpass
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print "OpenBao userpass enabled successfully"
-        return
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to enable OpenBao userpass after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao userpass enable attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao enable kv" [token: string] {
-    print "Enabling kv store in OpenBao..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: $token
-      } {
-        (
-          timeout $"($timeout)s"
-            bao secrets enable
-              $"-path=($keys_mount)"
-              kv-v2
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print "OpenBao kv enabled successfully"
-        return
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to enable OpenBao kv after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao kv enable attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao login" [] {
-    print "Logging into OpenBao..."
-    for attempt in 1..$max_attempts {
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: null
-      } {
-        (
-          timeout $"($timeout)s"
-            bao login
-              -token-only
-              -method=userpass
-              $"username=($machine_name)"
-              $"password=(open --raw ($machine_passwords | get $machine_name))"
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print "Logged into OpenBao successfully"
-        return $output.stdout | str trim
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to log into OpenBao after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao login attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao initialize" [] {
-    print "Initializing OpenBao..."
-    for attempt in 1..$max_attempts {
-      # NOTE: HOME because it tries to spawn the token helper
-      # without it for some reason
-      let output = with-env {
-        BAO_ADDR: $address
-        BAO_TOKEN: null
-        HOME: "/root"
-      } {
-        (
-          timeout $"($timeout)s"
-            bao operator init -format=json
-        ) | complete
-      }
-
-      if $output.exit_code == 0 {
-        print "Initialized OpenBao successfully"
-        return ($output.stdout | from json)
-      }
-
-      if ($output.stderr | str contains "Vault is already initialized") {
-        print "OpenBao already initialized"
-        return null
-      }
-
-      if $attempt == $max_attempts {
-        openbao make error {
-          msg: (
-            $"Failed to initialize OpenBao after ($max_attempts) attempts"
-            + $":\n($output.stderr)"
-          )
-        }
-      }
-
-      print (
-        $"OpenBao initialization at '($address)' attempt ($attempt) failed"
-        + $" with stdout '($output.stdout)'"
-        + $" and stderr '($output.stderr)'"
-        + $", retrying in ($retry_delay) seconds..."
-      )
-      sleep ($retry_delay | into duration --unit sec)
-    }
-  }
-
-  def "openbao make error" [msg] {
-    error make {
-      msg: ($msg | to json)
-    }
-  }
-
-  def "openbao handle error" [e] {
-    let data = $e.msg | from json
-    if ($data | describe) == "string" {
-      print -e $e.msg
-    } else {
-      print -e $data.msg
-    }
-    exit 1
+# One try of a bao command with the token, or none when it is null, and what
+# comes in as its input
+def --wrapped bao-run [token: any, ...arguments] {
+  let input = $in
+  with-env { BAO_ADDR: $address BAO_TOKEN: $token } {
+    $input | timeout $"($retries.timeout)s" bao ...$arguments | complete
   }
 }

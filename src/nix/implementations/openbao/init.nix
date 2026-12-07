@@ -91,6 +91,7 @@
               )
             );
             TOH_OPENBAO_ADMIN_PASSWORD = config.toh.meta.sops.secrets."openbao-admin-pass".path;
+            TOH_OPENBAO_RETRIES = builtins.toJSON config.toh.services.openbao.retries;
           };
         };
       in
