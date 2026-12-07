@@ -59,7 +59,6 @@ in
 
         node1.succeed("systemctl stop openbao-initialization.service")
         node1.succeed("mv ${adminPassword}.away ${adminPassword}")
-        node1.succeed("systemctl reset-failed openbao-initialization.service")
         node1.succeed("systemctl start openbao-initialization.service")
         node1.succeed("! test -e ${savedRoot}")
 
