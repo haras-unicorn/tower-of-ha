@@ -30,7 +30,8 @@ in
         machine.wait_for_unit("toh-time-synchronized.target", timeout=60)
         machine.wait_until_succeeds("chronyc -n sources | grep -q '${nodes.ntp.toh.meta.network.ip}'", timeout=60)
 
-        # NOTE: expected stop
+        # NOTE: a stop through systemd, which does not restart chronyd, so the
+        # test starts it again; the target and what follows it go down with it
         machine.succeed("systemctl stop chronyd")
         machine.fail("systemctl is-active toh-time-synchronized.target")
         machine.fail("systemctl is-active time-dependant.service")
@@ -39,7 +40,8 @@ in
         machine.wait_until_succeeds("systemctl is-active toh-time-synchronized.target", timeout=60)
         machine.wait_until_succeeds("systemctl is-active time-dependant.service", timeout=60)
 
-        # NOTE: unexpected stop
+        # NOTE: chronyd exits on its own, and systemd restarts it
+        # (`Restart=always`), with the target and what follows it
         machine.succeed("pkill -sigterm chronyd")
         machine.wait_until_fails("systemctl is-active toh-time-synchronized.target", timeout=60)
         machine.wait_until_fails("systemctl is-active time-dependant.service", timeout=60)
@@ -47,7 +49,8 @@ in
         machine.wait_until_succeeds("systemctl is-active toh-time-synchronized.target", timeout=60)
         machine.wait_until_succeeds("systemctl is-active time-dependant.service", timeout=60)
 
-        # NOTE: failure
+        # NOTE: chronyd crashes; systemd restarts it too, and the start only
+        # makes sure it runs
         machine.succeed("pkill -sigkill chronyd")
         machine.wait_until_fails("systemctl is-active toh-time-synchronized.target", timeout=60)
         machine.wait_until_fails("systemctl is-active time-dependant.service", timeout=60)

@@ -128,15 +128,9 @@ fourth pass (decided 2026-12-05).
 
 ### Style
 
-- **`NOTE` comments in scripts.** The comments of the Nushell scripts and of the
-  Python in test strings are part of what the tests build, so the audit of the
-  second pass left them for the fourth. Three need words: `chronyd/test.nix`
-  labels its stops "expected stop", "unexpected stop" and "failure" and says
-  nothing more. The two of OpenBao got their words on 2026-12-07.
-- **Mustache in Nushell.** `cli/toh/version.nu` puts a value in a quoted string,
-  not a raw string. `cli/backup.nu` and `cli/restore.nu` use double braces,
-  which escape HTML, in the name of a command, so the template makes code; they
-  go with the CLI.
+- **Mustache in Nushell.** `cli/backup.nu` and `cli/restore.nu` use double
+  braces, which escape HTML, in the name of a command, so the template makes
+  code; they go with the CLI.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
   asset with its values passed in as JSON, it can be read as Python, with `ruff`
   in the dev shell for the editor.
