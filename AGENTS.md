@@ -55,8 +55,8 @@ flake-parts module.
 The dev shell loads through direnv. It provides one `dev` command:
 
 - `dev format` formats everything.
-- `dev check` runs spelling, markdown, `nil`, `deadnix` and generated-file
-  checks, and the tests of the Nushell library.
+- `dev check` runs spelling, markdown, `nil`, `deadnix`, `ruff` and
+  generated-file checks, and the tests of the Nushell library.
 - `dev test` runs the NixOS tests, see below.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS
