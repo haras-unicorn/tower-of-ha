@@ -71,6 +71,14 @@
           }
         );
 
+        # NOTE: ruff does not read the editorconfig, so it gets its values
+        ruffSettings = [
+          "--config"
+          "indent-width = 2"
+          "--config"
+          "line-length = 80"
+        ];
+
         nixfmtWrapped = pkgs.harasPackages.makeBubblewrapWrapper {
           name = "nixfmt";
           package = pkgs.nixfmt;
@@ -293,7 +301,17 @@
 
             nu.servers = [ "nu-lsp" ];
 
-            python.servers = [ "ruff" ];
+            python = {
+              servers = [ "ruff" ];
+              formatter = {
+                command = lib.getExe pkgs.ruff;
+                arguments = [
+                  "format"
+                  "-"
+                ]
+                ++ ruffSettings;
+              };
+            };
           };
         };
 
@@ -408,6 +426,11 @@
             commands = "cspell lint . --no-progress";
           };
 
+          ruff = {
+            packages = [ pkgs.ruff ];
+            commands = "ruff check ${lib.escapeShellArgs ruffSettings} .";
+          };
+
           markdownlint = {
             packages = [ pkgs.markdownlint-cli ];
             commands = ''
@@ -449,6 +472,13 @@
             packages = [ nixfmtWrapped ];
             command = "nixfmt";
             includes = [ "*.nix" ];
+          };
+
+          ruff = {
+            packages = [ pkgs.ruff ];
+            command = "ruff";
+            options = [ "format" ] ++ ruffSettings;
+            includes = [ "*.py" ];
           };
 
           taplo = {
