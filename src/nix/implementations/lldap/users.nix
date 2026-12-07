@@ -1,5 +1,5 @@
 {
-  self.nixosModules.services-lldap-admin = {
+  self.nixosModules.services-lldap-users = {
     flake = true;
     value =
       {

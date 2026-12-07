@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.services-alertmanager-matrix = {
+  self.nixosModules.services-matrix-alertmanager-receiver = {
     flake = true;
     value =
       {

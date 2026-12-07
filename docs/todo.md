@@ -170,13 +170,12 @@ From the human's read.
 - **Names of the NixOS modules.** The modules of the flake are an attribute set,
   so the tests import them in the order of their names, and that is the order of
   lists like `environment.systemPackages`. So a module that moves keeps its name
-  until the fourth pass, when the tests are built again anyway: `pki`, `pki-ca`
-  and `pki-build-on-activation` become `programs-pki` and its parts then. A file
-  that was folded into another keeps its module there under its old name, like
-  `services-forgejo-config` in `forgejo/init.nix`; they become one module of the
-  part then. The same goes for the module and the test of
-  `matrix-alertmanager-receiver`, which are still named
-  `services-alertmanager-matrix`.
+  until the fourth pass, when the tests are built again anyway. Renamed on
+  2026-12-07 to `<kind>-<folder>-<file>`, like `programs-pki-build`. Left: a
+  file that was folded into another keeps its module there under its old name,
+  like `services-forgejo-config` in `forgejo/init.nix`, `services-openbao-token`
+  in `openbao/users.nix` and `services-synapse-worker` in `synapse/default.nix`;
+  they become one module of the part.
 - **Services of their own that still lean on their parent.** The Forgejo runner
   runs as the `forgejo` user, reads the database of Forgejo to find its own id,
   and needs `forgejo-config`, which `forgejo/init.nix` also orders before it.
@@ -205,7 +204,7 @@ From the human's read.
   `mustacheRenderer` goes into haraspkgs in its next release. Once that release
   is out, update haraspkgs, take all three from there, and drop
   `src/nix/overlays/`, the `tohPackages` namespace in `src/nix/namespace.nix`
-  and the `meta-overlays` module that hands it to the machines; the machines
+  and the `overlays-nixos` module that hands it to the machines; the machines
   then only get the overlay of haraspkgs itself, for `harasPackages`. It goes in
   the fourth pass, because dropping our `flake-root` rebuilds every test and a
   new haraspkgs may change its other helpers too. The `writeNushellApplication`
@@ -409,10 +408,10 @@ Service work that fits no step so far.
   limit of Synapse per address (`rc_login.address`, a burst of 5 and then one
   login in about five minutes). With three apps, the first run already gets
   refused and restarts until the limit lets it through, which takes many
-  minutes. Found when `services-alertmanager-matrix` got a second app, and the
-  test lifts the limit for now. Ways out: log in once per app and run, get
-  tokens through the admin API instead of logging in, or raise the limit for the
-  addresses of the cluster.
+  minutes. Found when `services-matrix-alertmanager-receiver` got a second app,
+  and the test lifts the limit for now. Ways out: log in once per app and run,
+  get tokens through the admin API instead of logging in, or raise the limit for
+  the addresses of the cluster.
 - `src/nix/implementations/forgejo/init.nu`: SSH keys of users could come from
   LLDAP, through a custom claim of Authelia (an `sshpubkey` claim behind a scope
   of its own) and `--attribute-ssh-public-key` of the OAuth source of Forgejo.

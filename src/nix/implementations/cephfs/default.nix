@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.services-ceph = {
+  self.nixosModules.services-cephfs = {
     flake = true;
     value =
       {

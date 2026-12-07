@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.services-etcd-lease = {
+  self.nixosModules.services-etcd-apps = {
     flake = true;
     value =
       {

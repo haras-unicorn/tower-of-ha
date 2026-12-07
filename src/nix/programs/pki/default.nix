@@ -1,5 +1,5 @@
 {
-  self.nixosModules.pki = {
+  self.nixosModules.programs-pki = {
     flake = true;
     value =
       {

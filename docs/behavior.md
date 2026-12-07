@@ -46,7 +46,7 @@ implements the contract.
 
 ## Alertmanager
 
-Tests: `contracts-alerts-alertmanager`, `services-alertmanager-matrix`.
+Tests: `contracts-alerts-alertmanager`, `services-matrix-alertmanager-receiver`.
 
 - **Shows:** an alert that every copy of Prometheus fires is held once by the
   alerts API. An alert arrives as a message in the room of the `alerts` chat

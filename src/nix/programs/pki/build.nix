@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.pki-build-on-activation = {
+  self.nixosModules.programs-pki-build = {
     flake = true;
     value =
       {

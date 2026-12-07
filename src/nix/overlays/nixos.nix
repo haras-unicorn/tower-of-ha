@@ -10,7 +10,7 @@ in
 {
   # NOTE: the machines need the packages of the flake under the same
   # namespace, and haraspkgs only puts them into the package set of the flake
-  self.nixosModules.meta-overlays = {
+  self.nixosModules.overlays-nixos = {
     flake = true;
     value = {
       nixpkgs.overlays = [

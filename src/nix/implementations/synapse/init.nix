@@ -1,7 +1,7 @@
 { selfLib, ... }:
 
 {
-  self.nixosModules.services-synapse-config = {
+  self.nixosModules.services-synapse-init = {
     flake = true;
     value =
       {

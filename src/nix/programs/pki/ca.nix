@@ -5,7 +5,7 @@
 # sync with nixpkgs when it changes.
 
 {
-  self.nixosModules.pki-ca = {
+  self.nixosModules.programs-pki-ca = {
     flake = true;
     value =
       {

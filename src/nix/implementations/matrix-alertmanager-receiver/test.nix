@@ -3,7 +3,7 @@
 {
   # NOTE: the test reads the room as the user of the bridge, which is in the
   # room already
-  self.nixosTests.services-alertmanager-matrix = selfLib.test.makeNixosTest (
+  self.nixosTests.services-matrix-alertmanager-receiver = selfLib.test.makeNixosTest (
     { machineList, ... }:
     let
       first = builtins.head machineList;
