@@ -1136,6 +1136,16 @@ and the move to NixOS 26.11 is pass 5.
    editing it. Changed on 2026-12-02: the asset was in the second pass, where it
    would have had to render to the same text, so the comments that explain the
    Python could not have moved into it. Done when a sweep of tier 2 passes.
+   Changed on 2026-12-06: the pass is four sweeps, with a sweep of tier 2 after
+   each: the scripts; the tests and the names of the modules; the capabilities,
+   with the runner of Forgejo and the bridge of Alertmanager on machines without
+   their parents; and the CLI. **Sweep 1 done** on 2026-12-07: the Nushell
+   library with `retry`, which every script with retries uses, the retries and
+   the timeouts of the inits as options, the mustache values in raw strings, the
+   scripts of one part joined, PKI in Nushell, the passwords of Patroni through
+   stdin, and the fixes of OpenBao: the init resumes after it stopped halfway
+   (with the test `services-openbao-resume`), the timer of the token, the shred,
+   and the fetch of the age key. 150 tests passed, the 3 of tier 3 left out.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.
