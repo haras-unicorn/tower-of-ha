@@ -262,11 +262,13 @@
             toh.meta.ports.tcp.register = {
               ${builtins.toString cfg.port} = "synapse";
               ${builtins.toString cfg.replicationPort} = "synapse-replication";
+              ${builtins.toString cfg.worker.port} = "synapse-worker";
             };
 
             networking.firewall.allowedTCPPorts = [
               cfg.port
               cfg.replicationPort
+              cfg.worker.port
             ];
 
             toh.meta.backends.synapse = {
@@ -295,8 +297,7 @@
             };
 
             toh.services.synapse.createUserGroup = true;
-          })
-          (lib.mkIf cfg.enable {
+
             # NOTE: our own unit and not a worker of the nixpkgs module, because
             # those need the main process on the same machine; it runs with the
             # allocator and the hardening of the main process
@@ -315,10 +316,6 @@
                 RestartSec = cfg.worker.restartSeconds;
               };
             };
-
-            toh.meta.ports.tcp.register.${builtins.toString cfg.worker.port} = "synapse-worker";
-
-            networking.firewall.allowedTCPPorts = [ cfg.worker.port ];
 
             toh.meta.backends.synapse-worker = {
               endpoint.http = {
