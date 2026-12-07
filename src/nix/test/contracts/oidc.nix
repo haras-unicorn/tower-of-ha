@@ -103,7 +103,7 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-oidc", timeout=300)
+              client.wait_until_succeeds("contract-oidc", timeout=WAIT_STACK)
               output = client.succeed("contract-oidc wrong-secret 2>&1 || true")
               assert "error: 401" in output, output
 

@@ -177,18 +177,18 @@
 
             toh.test.commands.enable = true;
             toh.test.commands.perNodeInCluster.node = [
-              ''command_node.wait_for_unit("network-online.target", timeout=120)''
-              ''command_node.wait_until_succeeds("ip link show toh", timeout=120)''
+              ''command_node.wait_for_unit("network-online.target", timeout=WAIT_UNIT)''
+              ''command_node.wait_until_succeeds("ip link show toh", timeout=WAIT_UNIT)''
               (node: ''
                 command_node.wait_until_succeeds(
                   "ip addr show toh | grep -q '${node.toh.meta.network.ip}'",
-                  timeout=120,
+                  timeout=WAIT_UNIT,
                 )
               '')
               (
                 { machineList, ... }:
                 builtins.map (other: ''
-                  command_node.wait_until_succeeds("ping -c 3 ${other.toh.meta.network.ip}", timeout=60)
+                  command_node.wait_until_succeeds("ping -c 3 ${other.toh.meta.network.ip}", timeout=WAIT_SETTLE)
                 '') machineList
               )
             ];
@@ -390,17 +390,17 @@
           })
           {
             toh.test.commands.suffix = ''
-              relay.wait_for_unit("network-online.target", timeout=120)
-              node1.wait_for_unit("network-online.target", timeout=120)
-              node2.wait_for_unit("network-online.target", timeout=120)
+              relay.wait_for_unit("network-online.target", timeout=WAIT_UNIT)
+              node1.wait_for_unit("network-online.target", timeout=WAIT_UNIT)
+              node2.wait_for_unit("network-online.target", timeout=WAIT_UNIT)
 
-              relay.wait_until_succeeds("ip link show toh", timeout=120)
-              node1.wait_until_succeeds("ip link show toh", timeout=120)
-              node2.wait_until_succeeds("ip link show toh", timeout=120)
+              relay.wait_until_succeeds("ip link show toh", timeout=WAIT_UNIT)
+              node1.wait_until_succeeds("ip link show toh", timeout=WAIT_UNIT)
+              node2.wait_until_succeeds("ip link show toh", timeout=WAIT_UNIT)
 
-              relay.wait_until_succeeds("ip addr show toh | grep -q '${subnetConfig.prefix}.1'", timeout=120)
-              node1.wait_until_succeeds("ip addr show toh | grep -q '${subnetConfig.prefix}.11'", timeout=120)
-              node2.wait_until_succeeds("ip addr show toh | grep -q '${subnetConfig.prefix}.12'", timeout=120)
+              relay.wait_until_succeeds("ip addr show toh | grep -q '${subnetConfig.prefix}.1'", timeout=WAIT_UNIT)
+              node1.wait_until_succeeds("ip addr show toh | grep -q '${subnetConfig.prefix}.11'", timeout=WAIT_UNIT)
+              node2.wait_until_succeeds("ip addr show toh | grep -q '${subnetConfig.prefix}.12'", timeout=WAIT_UNIT)
 
               node1.succeed("ping -c 3 ${internet.relay}")
               node2.succeed("ping -c 3 ${internet.relay}")
@@ -409,13 +409,13 @@
               node1.fail("ping -c 1 ${homes."2".node}")
               node2.fail("ping -c 1 ${homes."1".node}")
 
-              node1.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.1", timeout=60)
-              node2.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.1", timeout=60)
+              node1.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.1", timeout=WAIT_SETTLE)
+              node2.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.1", timeout=WAIT_SETTLE)
               relay.succeed("ping -c 3 ${subnetConfig.prefix}.11")
               relay.succeed("ping -c 3 ${subnetConfig.prefix}.12")
 
-              node1.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.12", timeout=60)
-              node2.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.11", timeout=60)
+              node1.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.12", timeout=WAIT_SETTLE)
+              node2.wait_until_succeeds("ping -c 1 ${subnetConfig.prefix}.11", timeout=WAIT_SETTLE)
               node1.succeed("ping -c 3 ${subnetConfig.prefix}.12")
               node2.succeed("ping -c 3 ${subnetConfig.prefix}.11")
             ''
@@ -427,7 +427,7 @@
                 before=$(count)
                 ping -c 5 -i 0.2 ${subnetConfig.prefix}.12 >/dev/null
                 [ $(( $(count) - before )) -ge 5 ]
-              """, timeout=90)
+              """, timeout=WAIT_SETTLE)
 
               relay.succeed("iptables -I INPUT 1 -p udp -j DROP")
               relay.succeed("iptables -I OUTPUT 1 -p udp -j DROP")

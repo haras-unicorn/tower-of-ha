@@ -23,12 +23,12 @@
         };
 
       toh.test.commands.suffix = ''
-        machine.wait_for_unit("falco.service", timeout=120)
+        machine.wait_for_unit("falco.service", timeout=WAIT_UNIT)
         client.wait_until_succeeds(
           "curl --silent --fail"
           " 'http://${falco.toh.meta.network.ip}:${builtins.toString falco.toh.services.falco.port}/metrics'"
           " | grep -F falcosecurity_falco_version_info",
-          timeout=120,
+          timeout=WAIT_UNIT,
         )
       '';
     }
@@ -67,14 +67,14 @@
       };
 
       toh.test.commands.suffix = ''
-        node1.wait_for_unit("falco.service", timeout=120)
+        node1.wait_for_unit("falco.service", timeout=WAIT_UNIT)
         node1.wait_until_succeeds(
           "cat /etc/shadow > /dev/null"
           " && curl --silent --fail --get '${alerts.url}/api/v2/alerts'"
           " --data-urlencode 'filter=alertname=\"FalcoRuleMatched\"'"
           " --data-urlencode 'filter=rule_name=\"Read sensitive file untrusted\"'"
           " | jq --exit-status 'length == 1'",
-          timeout=600,
+          timeout=WAIT_ALERT,
         )
       '';
     }

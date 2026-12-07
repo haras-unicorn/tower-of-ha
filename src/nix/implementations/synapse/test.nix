@@ -44,7 +44,7 @@
               assert len(active) == 1, f"{len(active)} nodes run the main process"
             return len(active) == 1 and active[0][0] is not excluded and healthy(*active[0])
 
-          retry(moved, timeout_seconds=300)
+          retry(moved, timeout_seconds=WAIT_FAILOVER)
           return holders()[0][0]
 
         # NOTE: the grep calls do not use -q, because it quits at the first
@@ -53,7 +53,7 @@
         def uses_redis(machine):
           machine.wait_until_succeeds(
             "journalctl -u matrix-synapse.service | grep 'Connected to redis' > /dev/null",
-            timeout=120,
+            timeout=WAIT_UNIT,
           )
 
         # NOTE: the answer has to come from Synapse and not from the proxy,
@@ -64,7 +64,7 @@
             " --resolve ${replication.host}:${builtins.toString replication.port}:127.0.0.1"
             " https://${replication.host}:${builtins.toString replication.port}/_synapse/replication/none"
             " | grep -i '^server: synapse' > /dev/null",
-            timeout=120,
+            timeout=WAIT_UNIT,
           )
 
         def logged(machine, unit, text):
@@ -79,7 +79,7 @@
             "curl --silent --fail"
             " --resolve ${chat.host}:${builtins.toString chat.port}:127.0.0.1"
             f" 'https://${chat.host}:${builtins.toString chat.port}{path}'",
-            timeout=120,
+            timeout=WAIT_UNIT,
           )
 
           def answered(last_try):
@@ -88,14 +88,14 @@
               for node in nodes
             )
 
-          retry(answered, timeout_seconds=60)
+          retry(answered, timeout_seconds=WAIT_SETTLE)
           assert not any(
             logged(node[0], "matrix-synapse.service", path) for node in nodes
           ), f"the main process answered {path}"
 
         for node in nodes:
           node[0].wait_until_succeeds(
-            "systemctl is-active matrix-synapse-worker.service", timeout=300
+            "systemctl is-active matrix-synapse-worker.service", timeout=WAIT_STACK
           )
 
         first = wait_for_holder(None)
@@ -212,7 +212,7 @@
               found.append(result)
             return found != []
 
-          retry(done, timeout_seconds=180)
+          retry(done, timeout_seconds=WAIT_STACK)
           return found[0]
 
         def reads(machine, base, room, text):
@@ -248,25 +248,25 @@
             for node in nodes
           )
 
-        retry(apps_made, timeout_seconds=300)
+        retry(apps_made, timeout_seconds=WAIT_STACK)
         for node in nodes:
           node.wait_until_succeeds(
-            "systemctl is-active matrix-synapse-worker.service", timeout=300
+            "systemctl is-active matrix-synapse-worker.service", timeout=WAIT_STACK
           )
         matrix.wait_until_succeeds(
           "curl --silent --fail ${chat.url}/_matrix/federation/v1/version",
-          timeout=60,
+          timeout=WAIT_SETTLE,
         )
 
         well_known = json.loads(matrix.wait_until_succeeds(
           "curl --silent --fail ${chat.url}/.well-known/matrix/server",
-          timeout=60,
+          timeout=WAIT_SETTLE,
         ))
         assert well_known["m.server"] == "${chat.host}:${builtins.toString chat.port}", well_known
 
         ${first.toh.meta.machine.name}.wait_until_succeeds(
           "federation-login ${chat.url} ${chat.users.federation.name} ${chat.users.federation.password}",
-          timeout=60,
+          timeout=WAIT_SETTLE,
         )
 
         matrix.succeed("matrix-register-user outside outside-password")
@@ -317,13 +317,13 @@
           active = holders()
           return len(active) == 1 and active[0] is not before[0]
 
-        retry(moved, timeout_seconds=300)
+        retry(moved, timeout_seconds=WAIT_FAILOVER)
 
         ${first.toh.meta.machine.name}.wait_until_succeeds(
           "curl --silent --fail --header @/root/authorization"
           f" '${chat.url}/_matrix/client/v1/media/download/{media}'"
           " | grep -x media-works",
-          timeout=180,
+          timeout=WAIT_STACK,
         )
 
         send(${first.toh.meta.machine.name}, ours, room, "after-failover-from-the-cluster")

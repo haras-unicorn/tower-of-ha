@@ -38,7 +38,7 @@
               assert found == "${machines}", f"{job}: {found} machines up"
             return found == "${machines}"
 
-          retry(done, timeout_seconds=300)
+          retry(done, timeout_seconds=WAIT_STACK)
 
         for job in [ "node", "envoy", "prometheus", "thanos-query" ]:
           counts_all(node1, job)

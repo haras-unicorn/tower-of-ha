@@ -38,8 +38,8 @@ in
     };
 
     toh.test.commands.suffix = ''
-      machine.wait_for_unit("avahi-daemon.service", timeout=120)
-      machine.wait_for_unit("geoclue.service", timeout=120)
+      machine.wait_for_unit("avahi-daemon.service", timeout=WAIT_UNIT)
+      machine.wait_for_unit("geoclue.service", timeout=WAIT_UNIT)
       machine.succeed("test \"$(stat -c %U /etc/geolocation)\" = geoclue")
       output = machine.succeed("cat /etc/geolocation")
       assert output.split() == "${latitude} ${longitude} ${altitude} ${accuracy}".split(), output

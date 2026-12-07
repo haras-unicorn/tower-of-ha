@@ -46,7 +46,7 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-dns ${nodeName} | grep -qx '${expected}'", timeout=300)
+              client.wait_until_succeeds("contract-dns ${nodeName} | grep -qx '${expected}'", timeout=WAIT_STACK)
             '';
           }
         ]

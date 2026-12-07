@@ -86,10 +86,10 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-filesystem mounted", timeout=300)
-              reader.wait_until_succeeds("contract-filesystem mounted", timeout=300)
+              client.wait_until_succeeds("contract-filesystem mounted", timeout=WAIT_STACK)
+              reader.wait_until_succeeds("contract-filesystem mounted", timeout=WAIT_STACK)
               client.succeed("contract-filesystem write")
-              reader.wait_until_succeeds("contract-filesystem read | grep -qx ${value}", timeout=30)
+              reader.wait_until_succeeds("contract-filesystem read | grep -qx ${value}", timeout=WAIT_UP)
 
               ${failover}
             '';

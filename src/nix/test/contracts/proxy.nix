@@ -195,7 +195,7 @@ in
               port,
               curlArgs ? "",
             }:
-            ''client.wait_until_succeeds("contract-proxy ${path} ${curlArgs} | grep -qx ${builtins.toString port}", timeout=60)'';
+            ''client.wait_until_succeeds("contract-proxy ${path} ${curlArgs} | grep -qx ${builtins.toString port}", timeout=WAIT_SETTLE)'';
 
           # NOTE: clients like Matrix servers name the port in the host
           # header even when it is the default one, and curl leaves it out
@@ -270,7 +270,7 @@ in
             };
 
           commands = ''
-            client.wait_until_succeeds("contract-proxy / | grep -qx ${builtins.toString defaultPort}", timeout=300)
+            client.wait_until_succeeds("contract-proxy / | grep -qx ${builtins.toString defaultPort}", timeout=WAIT_STACK)
             ${reaches {
               path = "${routedPath}/anything";
               port = routePorts.prefix;
@@ -390,7 +390,7 @@ in
               retry(reached, timeout_seconds=timeout)
 
             ${lib.concatMapStringsSep "\n" (
-              name: ''${name}.wait_for_unit("http.service", timeout=120)''
+              name: ''${name}.wait_for_unit("http.service", timeout=WAIT_UNIT)''
             ) serverNames}
 
             proxy_reaches(${pythonSet serverNames}, "Spreading at start failed", ${builtins.toString startTimeout})

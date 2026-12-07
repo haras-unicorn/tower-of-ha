@@ -23,7 +23,7 @@
     };
 
     toh.test.commands.perNodeInCluster.node = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-email-online.target", timeout=300)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-email-online.target", timeout=WAIT_STACK)''
       ''command_node.succeed("toh email maddy envelope list")''
     ];
   };

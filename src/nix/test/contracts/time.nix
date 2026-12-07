@@ -58,7 +58,7 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-time", timeout=120)
+              client.wait_until_succeeds("contract-time", timeout=WAIT_STACK)
             '';
           }
         ]

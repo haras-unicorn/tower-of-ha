@@ -102,17 +102,17 @@
       # NOTE: every bridge logs in as the same user until it runs, so the
       # test logs in only after all of them run
       toh.test.commands.perNodeInCluster.node = [
-        ''command_node.wait_until_succeeds("systemctl is-active alertmanager-matrix.service", timeout=300)''
+        ''command_node.wait_until_succeeds("systemctl is-active alertmanager-matrix.service", timeout=WAIT_STACK)''
       ];
 
       toh.test.commands.suffix = ''
-        ${first.toh.meta.machine.name}.wait_until_succeeds("alerts-chat login", timeout=60)
+        ${first.toh.meta.machine.name}.wait_until_succeeds("alerts-chat login", timeout=WAIT_SETTLE)
         ${first.toh.meta.machine.name}.wait_until_succeeds(
-          "alerts-chat read | grep -F ${alert} > /dev/null", timeout=300
+          "alerts-chat read | grep -F ${alert} > /dev/null", timeout=WAIT_STACK
         )
         ${first.toh.meta.machine.name}.wait_until_succeeds(
           "alerts-chat invited | grep -Fx '@${first.toh.capabilities.chat.users.reader.name}:${first.toh.capabilities.chat.serverName}'",
-          timeout=60,
+          timeout=WAIT_SETTLE,
         )
       '';
     }

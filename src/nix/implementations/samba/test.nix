@@ -48,7 +48,7 @@
       };
 
       toh.test.commands.perNodeInCluster.node = [
-        ''command_node.wait_until_succeeds("systemctl is-active toh-filesystem-online.target", timeout=300)''
+        ''command_node.wait_until_succeeds("systemctl is-active toh-filesystem-online.target", timeout=WAIT_STACK)''
         # NOTE: every machine keeps its own Samba passwords, so the user is
         # added on every machine before any of them logs in through the proxy
         ''
@@ -64,7 +64,7 @@
           ''
             command_node.wait_until_succeeds("""
               smbclient -L ${proxyArgs}
-            """, timeout=120)
+            """, timeout=WAIT_UNIT)
             command_node.succeed("""
               echo "Hello from ${name}!" \
                 | smbclient ${mntArgs} -c 'put - hello-world-${name}' \
@@ -128,11 +128,11 @@
             leaders = samba_leaders()
             return len(leaders) == 1 and leaders[0] != old_leader
 
-          retry(new_leader_took_over, timeout_seconds=60)
+          retry(new_leader_took_over, timeout_seconds=WAIT_FAILOVER)
           new_leader = samba_leaders()[0]
           new_leader.wait_until_succeeds("""
             smbclient ${mntArgs} -c 'ls'
-          """, timeout=120)
+          """, timeout=WAIT_UNIT)
         '';
     };
 }

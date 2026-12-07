@@ -9,7 +9,7 @@ let
     };
     toh.test.commands.perNode = [
       ''
-        command_node.wait_for_unit("sshd.service", timeout=120)
+        command_node.wait_for_unit("sshd.service", timeout=WAIT_UNIT)
       ''
     ];
   };
@@ -23,7 +23,7 @@ in
     # NOTE: a client that offers no key is told which methods are left, and
     # with the settings of the module that is only publickey
     toh.test.commands.suffix = ''
-      machine.wait_for_unit("sshd.service", timeout=120)
+      machine.wait_for_unit("sshd.service", timeout=WAIT_UNIT)
       machine.succeed("systemctl is-enabled sshd.service")
       machine.succeed("grep 'PermitRootLogin no' /etc/ssh/sshd_config")
       machine.succeed("grep 'PasswordAuthentication no' /etc/ssh/sshd_config")

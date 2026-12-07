@@ -203,17 +203,17 @@
       };
 
       toh.test.commands.perNodeInCluster.node = [
-        ''command_node.wait_until_succeeds("systemctl is-active toh-git-online.target", timeout=300)''
+        ''command_node.wait_until_succeeds("systemctl is-active toh-git-online.target", timeout=WAIT_STACK)''
       ];
 
       toh.test.commands.suffix = ''
-        ${first}.wait_until_succeeds("forgejo-check push", timeout=300)
-        ${first}.wait_until_succeeds("forgejo-check key", timeout=60)
-        output = ${first}.wait_until_succeeds("forgejo-check clone", timeout=60)
+        ${first}.wait_until_succeeds("forgejo-check push", timeout=WAIT_STACK)
+        ${first}.wait_until_succeeds("forgejo-check key", timeout=WAIT_SETTLE)
+        output = ${first}.wait_until_succeeds("forgejo-check clone", timeout=WAIT_SETTLE)
         assert output.strip() == "works", output
 
         status = ${first}.wait_until_succeeds(
-          "forgejo-check run | grep -x -E 'success|failure'", timeout=300
+          "forgejo-check run | grep -x -E 'success|failure'", timeout=WAIT_STACK
         )
         assert status.strip() == "success", status
 
@@ -223,7 +223,7 @@
         secret = ${first}.wait_until_succeeds(
           "authelia-admin storage user totp generate person"
           " | grep -o 'secret=[A-Z2-7]*' | cut -d= -f2 | grep .",
-          timeout=60,
+          timeout=WAIT_SETTLE,
         ).strip()
         status, output = ${first}.execute(f"forgejo-login person personpass123 {secret} 2>&1")
         # NOTE: an error of the callback shows only in the journals of the

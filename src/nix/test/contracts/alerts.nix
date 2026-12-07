@@ -52,7 +52,7 @@
                 "curl --silent --fail --get '${clientCapabilities.alerts.url}/api/v2/alerts'"
                 " --data-urlencode 'filter=alertname=\"${alert}\"'"
                 " | jq --exit-status 'length == 1'",
-                timeout=300,
+                timeout=WAIT_STACK,
               )
             '';
           }

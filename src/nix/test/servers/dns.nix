@@ -72,7 +72,7 @@
             );
 
             toh.test.commands.prefix = lib.mkBefore ''
-              dns.wait_for_unit("coredns.service", timeout=120)
+              dns.wait_for_unit("coredns.service", timeout=WAIT_UNIT)
             '';
           }
           (selfLib.test.ofKind testConfig.toh.test.kind {

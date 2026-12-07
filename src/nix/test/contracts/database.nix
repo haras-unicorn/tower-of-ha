@@ -82,7 +82,7 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-database 'select count(*) from ${table}'", timeout=300)
+              client.wait_until_succeeds("contract-database 'select count(*) from ${table}'", timeout=WAIT_STACK)
               client.succeed("contract-database \"insert into ${table} values ('${row}')\"")
               read = client.succeed("contract-database 'select value from ${table}'").strip()
               assert read == "${row}", f"read back {read!r} instead of '${row}'"

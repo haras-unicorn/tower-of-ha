@@ -6,7 +6,7 @@ let
   mountPath = "/mnt/ceph-mount";
 
   healthCommands = allowedChecks: [
-    ''command_node.wait_until_succeeds("systemctl is-active toh-filesystem-online.target", timeout=300)''
+    ''command_node.wait_until_succeeds("systemctl is-active toh-filesystem-online.target", timeout=WAIT_STACK)''
     ''
       import json
       allowed = json.loads('${builtins.toJSON ([ "MON_CLOCK_SKEW" ] ++ allowedChecks)}')
@@ -21,7 +21,7 @@ let
           assert not unexpected, f"CephFS is suffering from something other than {allowed}: '{status}'"
         return not unexpected
 
-      retry(healthy, timeout_seconds=60)
+      retry(healthy, timeout_seconds=WAIT_SETTLE)
     ''
   ];
 

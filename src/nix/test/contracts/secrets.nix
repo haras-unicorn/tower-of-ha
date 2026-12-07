@@ -82,8 +82,8 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-secrets write", timeout=300)
-              client.wait_until_succeeds("contract-secrets read | grep -qx ${value}", timeout=30)
+              client.wait_until_succeeds("contract-secrets write", timeout=WAIT_STACK)
+              client.wait_until_succeeds("contract-secrets read | grep -qx ${value}", timeout=WAIT_UP)
 
               ${failover}
             '';

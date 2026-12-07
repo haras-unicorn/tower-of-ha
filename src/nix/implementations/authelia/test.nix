@@ -27,11 +27,11 @@
     };
 
     toh.test.commands.perNode = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-oidc-online.target", timeout=300)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-oidc-online.target", timeout=WAIT_STACK)''
       ''
         command_node.wait_until_succeeds("""
           curl -f https://authelia.service.toh/api/health | grep -q '"status":"OK"'
-        """, timeout=60)
+        """, timeout=WAIT_SETTLE)
       ''
     ];
 
@@ -46,7 +46,7 @@
           -d '{"username":"tester","password":"testpass123"}' \
           https://authelia.service.toh/api/firstfactor \
           | awk '$6 == "authelia_session" { print $7 }' | grep .
-      """, timeout=60).strip()
+      """, timeout=WAIT_SETTLE).strip()
       for node in [node1, node2, node3]:
         node.succeed(f"""
           curl -f -b 'authelia_session={session}' \

@@ -14,9 +14,9 @@
     };
 
     toh.test.commands.perNodeInCluster.node = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-kv-online.target", timeout=300)''
-      ''command_node.wait_until_succeeds("toh valkey valkey ping | grep -q 'PONG'", timeout=30)''
-      ''command_node.wait_until_succeeds("toh valkey valkey info replication | grep -qE '^(connected_slaves:2|master_link_status:up)'", timeout=60)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-kv-online.target", timeout=WAIT_STACK)''
+      ''command_node.wait_until_succeeds("toh valkey valkey ping | grep -q 'PONG'", timeout=WAIT_UP)''
+      ''command_node.wait_until_succeeds("toh valkey valkey info replication | grep -qE '^(connected_slaves:2|master_link_status:up)'", timeout=WAIT_SETTLE)''
     ];
   };
 }

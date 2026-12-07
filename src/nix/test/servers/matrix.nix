@@ -72,7 +72,7 @@ in
             ] machines.matrix.toh.meta.network.ip;
 
             toh.test.commands.prefix = lib.mkBefore ''
-              matrix.wait_for_unit("matrix-synapse.service", timeout=120)
+              matrix.wait_for_unit("matrix-synapse.service", timeout=WAIT_UNIT)
             '';
           }
           (selfLib.test.ofKind config.toh.test.kind {

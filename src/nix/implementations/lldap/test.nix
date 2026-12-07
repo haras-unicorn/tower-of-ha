@@ -16,8 +16,8 @@
     };
 
     toh.test.commands.perNodeInCluster.node = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-ldap-online.target", timeout=300)''
-      ''command_node.wait_until_succeeds("curl -f https://lldap.service.toh/health", timeout=30)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-ldap-online.target", timeout=WAIT_STACK)''
+      ''command_node.wait_until_succeeds("curl -f https://lldap.service.toh/health", timeout=WAIT_UP)''
       ''
         command_node.succeed("""
           toh ldap search '(uid=admin)' | grep -q 'dn: uid=admin'

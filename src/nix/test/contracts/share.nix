@@ -106,8 +106,8 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-share write", timeout=300)
-              reader.wait_until_succeeds("contract-share read | grep -qx ${value}", timeout=30)
+              client.wait_until_succeeds("contract-share write", timeout=WAIT_STACK)
+              reader.wait_until_succeeds("contract-share read | grep -qx ${value}", timeout=WAIT_UP)
 
               ${failover}
             '';

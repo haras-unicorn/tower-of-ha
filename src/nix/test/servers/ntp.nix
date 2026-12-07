@@ -40,7 +40,7 @@
               };
 
             toh.test.commands.prefix = lib.mkBefore ''
-              ntp.wait_for_unit("chronyd.service", timeout=120)
+              ntp.wait_for_unit("chronyd.service", timeout=WAIT_UNIT)
             '';
           }
           (selfLib.test.ofKind testConfig.toh.test.kind {

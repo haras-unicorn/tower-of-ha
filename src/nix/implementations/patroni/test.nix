@@ -14,7 +14,7 @@
     };
 
     toh.test.commands.perNodeInCluster.node = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=300)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=WAIT_STACK)''
       (
         node:
         let
@@ -22,7 +22,7 @@
             path = "health";
           };
         in
-        ''command_node.wait_until_succeeds("curl -f ${url}", timeout=300)''
+        ''command_node.wait_until_succeeds("curl -f ${url}", timeout=WAIT_STACK)''
       )
       ''command_node.succeed("patronictl list")''
     ];
@@ -86,7 +86,7 @@
       };
 
       toh.test.commands.perNodeInCluster.node = [
-        ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=300)''
+        ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=WAIT_STACK)''
       ];
 
       toh.test.commands.suffix = ''
@@ -118,7 +118,7 @@
     };
 
     toh.test.commands.perNodeInCluster.node = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=300)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=WAIT_STACK)''
       ''command_node.succeed("toh psql postgres -d __toh_initialization -c 'select * from initializations;'")''
     ];
   };

@@ -103,11 +103,6 @@ that a test builds, or the CLI (decided 2026-12-05).
   dashboard and the range of the daemons), Samba, sshd, Chrony and CoreDNS. An
   option that the module sets writes the port into the config of the software.
   The helper servers of the tests register theirs since 2026-12-07.
-- **Waits of the tests.** The `timeout=` of about 150 waits in the test scripts
-  are magic numbers. Put them in `self.lib.test`, named by what they wait for,
-  like the first wait on a whole stack, a unit on one machine, or a check of
-  what is already up, and let the value follow the name. The global timeout
-  already comes from the budget of the tier.
 - `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
   the directory names the members of a group by their DN, which LLDAP does. That
   is a hidden dependency on the implementation of the directory. The capability

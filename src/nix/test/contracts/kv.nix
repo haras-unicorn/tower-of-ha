@@ -115,8 +115,8 @@
             toh.test.faults.splitLag = lib.mkIf (cfg.replicationLag > 0) (cfg.replicationLag + 1);
 
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-kv SET ${key} ${value} | grep -qx OK", timeout=300)
-              client.wait_until_succeeds("contract-kv GET ${key} | grep -qx ${value}", timeout=30)
+              client.wait_until_succeeds("contract-kv SET ${key} ${value} | grep -qx OK", timeout=WAIT_STACK)
+              client.wait_until_succeeds("contract-kv GET ${key} | grep -qx ${value}", timeout=WAIT_UP)
               client.succeed("contract-kv PUBLISH ${prefix}channel ${value} | grep -qx 0")
               ${refused "SET ${otherKey} ${value}"}
               ${refused "GET ${otherKey}"}

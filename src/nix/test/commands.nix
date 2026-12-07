@@ -1,6 +1,42 @@
 { selfLib, ... }:
 
 {
+  /**
+    The seconds the waits of the test scripts may take, by what they wait
+    for. The scripts read them as Python constants, like `WAIT_STACK`.
+  */
+  self.lib.test.waits = {
+    /**
+      The first wait on a whole stack, like a capability coming online.
+    */
+    stack = 300;
+
+    /**
+      One unit on one machine, without a cluster behind it.
+    */
+    unit = 120;
+
+    /**
+      A change settling once what it depends on is up.
+    */
+    settle = 90;
+
+    /**
+      A check of what is already up, like reading back what was written.
+    */
+    up = 30;
+
+    /**
+      Another machine taking over from one that stopped.
+    */
+    failover = 300;
+
+    /**
+      An alert going through scraping, rules and grouping.
+    */
+    alert = 600;
+  };
+
   self.lib.test.testModules.commands =
     {
       specialArgs,
@@ -157,6 +193,14 @@
           in
           ''
             start_all()
+
+            #### Test commands waits
+            ${builtins.concatStringsSep "\n" (
+              lib.mapAttrsToList (
+                name: seconds: "WAIT_${lib.toUpper name} = ${builtins.toString seconds}"
+              ) selfLib.test.waits
+            )}
+
 
             #### Test commands helpers
             print("Defining test commands helpers...")

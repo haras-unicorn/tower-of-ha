@@ -111,8 +111,8 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-git push", timeout=300)
-              client.wait_until_succeeds("contract-git clone | grep -qx ${value}", timeout=30)
+              client.wait_until_succeeds("contract-git push", timeout=WAIT_STACK)
+              client.wait_until_succeeds("contract-git clone | grep -qx ${value}", timeout=WAIT_UP)
 
               ${failover}
             '';

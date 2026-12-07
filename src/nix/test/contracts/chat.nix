@@ -137,10 +137,10 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("contract-chat login", timeout=300)
-              client.wait_until_succeeds("contract-chat write", timeout=300)
-              reader.wait_until_succeeds("contract-chat login", timeout=60)
-              reader.wait_until_succeeds("contract-chat read | grep -x ${value} > /dev/null", timeout=30)
+              client.wait_until_succeeds("contract-chat login", timeout=WAIT_STACK)
+              client.wait_until_succeeds("contract-chat write", timeout=WAIT_STACK)
+              reader.wait_until_succeeds("contract-chat login", timeout=WAIT_SETTLE)
+              reader.wait_until_succeeds("contract-chat read | grep -x ${value} > /dev/null", timeout=WAIT_UP)
 
               ${failover}
             '';

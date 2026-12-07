@@ -89,9 +89,9 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("echo ${value} | contract-s3 put - ${object}", timeout=300)
-              client.wait_until_succeeds("contract-s3 get ${object} - | grep -qx ${value}", timeout=30)
-              client.wait_until_succeeds("echo ${value} | contract-s3-other put - ${otherObject}", timeout=30)
+              client.wait_until_succeeds("echo ${value} | contract-s3 put - ${object}", timeout=WAIT_STACK)
+              client.wait_until_succeeds("contract-s3 get ${object} - | grep -qx ${value}", timeout=WAIT_UP)
+              client.wait_until_succeeds("echo ${value} | contract-s3-other put - ${otherObject}", timeout=WAIT_UP)
               client.fail("contract-s3-other get ${object} -")
               client.fail("echo ${value} | contract-s3-other put - ${object}")
               client.fail("contract-s3-other ls s3://${app}")

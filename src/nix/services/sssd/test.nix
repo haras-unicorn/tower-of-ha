@@ -26,8 +26,8 @@
     };
 
     toh.test.commands.perNodeInCluster.node = [
-      ''command_node.wait_until_succeeds("systemctl is-active toh-ldap-online.target", timeout=300)''
-      ''command_node.wait_for_unit("sssd.service", timeout=120)''
+      ''command_node.wait_until_succeeds("systemctl is-active toh-ldap-online.target", timeout=WAIT_STACK)''
+      ''command_node.wait_for_unit("sssd.service", timeout=WAIT_UNIT)''
       (
         node:
         let
@@ -44,7 +44,7 @@
           """)
           command_node.wait_until_succeeds(
             "getent passwd user-${name} | grep -q user-${name}",
-            timeout=30
+            timeout=WAIT_UP
           )
           command_node.succeed("id user-${name}")
         ''
@@ -77,7 +77,7 @@
           ''
             command_node.wait_until_succeeds(
               "getent passwd user-${name} | grep -q user-${name}",
-              timeout=30
+              timeout=WAIT_UP
             )
             command_node.succeed("id user-${name}")
           ''

@@ -56,7 +56,7 @@
               assert found, f"{alert} does not fire"
             return found
 
-          retry(done, timeout_seconds=300)
+          retry(done, timeout_seconds=WAIT_STACK)
 
         ${first.toh.meta.machine.name}.fail("systemctl start ${unit}")
 

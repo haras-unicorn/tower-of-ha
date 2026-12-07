@@ -10,12 +10,12 @@ let
   };
 
   tokenChecks = [
-    ''command_node.wait_until_succeeds("systemctl is-active openbao.service", timeout=180)''
-    ''command_node.wait_until_succeeds("systemctl is-active openbao-initialization.service", timeout=180)''
+    ''command_node.wait_until_succeeds("systemctl is-active openbao.service", timeout=WAIT_STACK)''
+    ''command_node.wait_until_succeeds("systemctl is-active openbao-initialization.service", timeout=WAIT_STACK)''
     ''
       command_node.wait_until_succeeds("""
         [ "$(systemctl show -p ActiveState --value openbao-fetch-token.service)" = inactive ]
-      """, timeout=180)
+      """, timeout=WAIT_STACK)
       command_node.succeed("! systemctl is-failed openbao-fetch-token.service")
     ''
   ];
@@ -52,7 +52,7 @@ in
 
       toh.test.commands.enable = true;
       toh.test.commands.prefix = ''
-        node1.wait_for_unit("openbao.service", timeout=180)
+        node1.wait_for_unit("openbao.service", timeout=WAIT_STACK)
         node1.succeed("mv ${adminPassword} ${adminPassword}.away")
         node1.fail("systemctl start openbao-initialization.service")
         node1.succeed("test -e ${savedRoot}")

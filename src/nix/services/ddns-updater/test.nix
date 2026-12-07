@@ -69,17 +69,17 @@ let
         toh.test.commands.suffix =
           { nodes, ... }:
           ''
-            machine.wait_for_unit("ddns-updater.service", timeout=120)
+            machine.wait_for_unit("ddns-updater.service", timeout=WAIT_UNIT)
 
-            http_ip.wait_until_succeeds("grep -q '${nodes.machine.toh.meta.network.ip}' /var/lib/http/log.jsonl", timeout=60)
-            http_ip.wait_until_succeeds("grep -q '${nodes.machine.toh.meta.network.ip}' /var/lib/http/store.json", timeout=60)
+            http_ip.wait_until_succeeds("grep -q '${nodes.machine.toh.meta.network.ip}' /var/lib/http/log.jsonl", timeout=WAIT_SETTLE)
+            http_ip.wait_until_succeeds("grep -q '${nodes.machine.toh.meta.network.ip}' /var/lib/http/store.json", timeout=WAIT_SETTLE)
 
-            http_ddns.wait_until_succeeds("grep -q '${cfg.domain}' /var/lib/http/log.jsonl", timeout=180)
-            http_ddns.wait_until_succeeds("grep -q '${cfg.domain}' /var/lib/http/store.json", timeout=60)
-            http_ddns.wait_until_succeeds("grep -q '${nodes.machine.toh.meta.network.ip}' /var/lib/http/store.json", timeout=60)
+            http_ddns.wait_until_succeeds("grep -q '${cfg.domain}' /var/lib/http/log.jsonl", timeout=WAIT_STACK)
+            http_ddns.wait_until_succeeds("grep -q '${cfg.domain}' /var/lib/http/store.json", timeout=WAIT_SETTLE)
+            http_ddns.wait_until_succeeds("grep -q '${nodes.machine.toh.meta.network.ip}' /var/lib/http/store.json", timeout=WAIT_SETTLE)
 
             http_ip.succeed("echo ${changedIp} > /var/lib/http/ip")
-            http_ddns.wait_until_succeeds("grep -q '${changedIp}' /var/lib/http/store.json", timeout=120)
+            http_ddns.wait_until_succeeds("grep -q '${changedIp}' /var/lib/http/store.json", timeout=WAIT_SETTLE)
           '';
       };
     };

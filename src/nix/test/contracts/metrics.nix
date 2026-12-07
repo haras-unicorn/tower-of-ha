@@ -60,7 +60,7 @@
               client.wait_until_succeeds(
                 "curl --silent --fail '${clientCapabilities.metrics.url}/api/v1/query?query=${metric}'"
                 " | jq --exit-status '.data.result[0].value[1] == \"${value}\"'",
-                timeout=300,
+                timeout=WAIT_STACK,
               )
             '';
           }

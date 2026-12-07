@@ -35,7 +35,7 @@
         toh.test.commands.suffix =
           if config.toh.test.contracts.proxy.balancing == null then
             ''
-              client.wait_until_succeeds("curl --silent --fail ${statsUrl}/stats/prometheus", timeout=60)
+              client.wait_until_succeeds("curl --silent --fail ${statsUrl}/stats/prometheus", timeout=WAIT_SETTLE)
               ${builtins.concatStringsSep "\n" (
                 builtins.map (path: ''client.fail("curl --silent --fail ${statsUrl}${path}")'') closedPaths
                 ++ builtins.map (

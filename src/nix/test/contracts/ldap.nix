@@ -111,7 +111,7 @@
           })
           {
             toh.test.commands.suffix = ''
-              client.wait_until_succeeds("""${search}""", timeout=300)
+              client.wait_until_succeeds("""${search}""", timeout=WAIT_STACK)
               ${refused "password"}
               ${refused "add"}
               client.fail("contract-ldap '(uid=intruder)' dn | grep -q dn:")
