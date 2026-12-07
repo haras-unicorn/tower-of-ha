@@ -93,8 +93,8 @@ the tree only with searches.
   (`for attempt in 1..$max_attempts`, `complete`, print, sleep) in 8 scripts,
   and the same `make error` and `handle error` pair, with a `try` around every
   step. The `retry` of the shared library in `src/nu/` replaces them, and plain
-  errors replace the pair; the runner uses it since 2026-12-06, Forgejo since
-  2026-12-07. Left: Garage, OpenBao and Patroni.
+  errors replace the pair; the runner uses it since 2026-12-06, Forgejo and
+  Garage since 2026-12-07. Left: OpenBao and Patroni.
 - `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
   `fault_freeze` each build the same line of a pid and its `/proc` fields.
 
@@ -147,9 +147,9 @@ fourth pass (decided 2026-12-05).
   labels its stops "expected stop", "unexpected stop" and "failure" and says
   nothing more, `openbao/init.nu` sets `HOME` "for some reason", and
   `openbao/secrets.nu` only says "symlink to /nix/store in tests".
-- **Mustache in Nushell.** `cli/toh/version.nu`, `garage/init.nu` and
-  `patroni/init.nu` put values in quoted strings, not raw strings, and five
-  places use double braces, which escape HTML.
+- **Mustache in Nushell.** `cli/toh/version.nu` and `patroni/init.nu` put values
+  in quoted strings, not raw strings, and five places use double braces, which
+  escape HTML.
 - `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
   asset with its values passed in as JSON, it can be read as Python, with `ruff`
   in the dev shell for the editor.

@@ -22,6 +22,7 @@
             TOH_GARAGE_INIT_BUCKETS = builtins.toJSON cfg.init.buckets;
             TOH_GARAGE_INIT_LAYOUT_VERSION = "1";
             TOH_GARAGE_INIT_CAPACITY = "${builtins.toString cfg.capacityInMB}MB";
+            TOH_GARAGE_INIT_RETRIES = builtins.toJSON cfg.init.retries;
           };
         };
       in
@@ -32,6 +33,8 @@
               enable = lib.mkEnableOption "Garage cluster and bucket initialization" // {
                 default = cfg.enable;
               };
+
+              retries = selfLib.nushell.retriesOption;
 
               keys = lib.mkOption {
                 type = lib.types.listOf (
