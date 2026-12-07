@@ -58,7 +58,7 @@ def "initialize cluster" [] {
 
 # Makes the table in which the init of every hash takes its lock
 def "initialize table" [] {
-  let sql = `
+  let sql = r#'
     select 'create database __toh_initialization'
     where not exists (select from pg_database where datname = '__toh_initialization')\gexec
     \c __toh_initialization
@@ -69,7 +69,7 @@ def "initialize table" [] {
       type text default null,
       name text default null
     );
-  `
+  '#
   retry "Making the table of the init" $retries {
     (
       $sql | timeout $"($script_timeout)s" psql --set=ON_ERROR_STOP=on -f -
