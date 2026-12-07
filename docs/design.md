@@ -859,12 +859,13 @@ self.lib.test.faultTests.contracts-database-patroni = {
 };
 ```
 
-`faultTests` (`src/nix/test/faults.nix`) makes the happy path and one test per
-fault from it: `contracts-database-patroni`, `contracts-database-patroni-kill`,
-`-split` and so on. The tests per fault evaluate no machines of their own: they
-run the driver of the happy path, with their fault in the environment variable
-`TOH_FAULT_KINDS` and their own global timeout, `toh.test.faults.globalTimeout`,
-so a service evaluates its machines once.
+`faultTests` (`src/nix/test/faults/default.nix`) makes the happy path and one
+test per fault from it: `contracts-database-patroni`,
+`contracts-database-patroni-kill`, `-split` and so on. The tests per fault
+evaluate no machines of their own: they run the driver of the happy path, with
+their fault in the environment variable `TOH_FAULT_KINDS` and their own global
+timeout, `toh.test.faults.globalTimeout`, so a service evaluates its machines
+once.
 
 `server` is an internal `deferredModule` that the contract imports on each of
 its servers, so the contract keeps the names and number of its machines to

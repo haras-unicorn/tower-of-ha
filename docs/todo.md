@@ -87,11 +87,6 @@ library, `meta`, Envoy, Valkey, Patroni, the users and apps modules of the
 services, the faults, `dev test` and the init scripts closely, and the rest of
 the tree only with searches.
 
-### Repeated code
-
-- `src/nix/test/faults.nix`: `fault_left`, `fault_stuck` and the error of
-  `fault_freeze` each build the same line of a pid and its `/proc` fields.
-
 ### Magic values
 
 What is left goes in the fourth pass, since each fix changes a script, a config
@@ -116,9 +111,6 @@ that a test builds, or the CLI (decided 2026-12-05).
 - **Mustache in Nushell.** `cli/backup.nu` and `cli/restore.nu` use double
   braces, which escape HTML, in the name of a command, so the template makes
   code; they go with the CLI.
-- `src/nix/test/faults.nix`: about 500 lines of Python in Nix strings. As an
-  asset with its values passed in as JSON, it can be read as Python, with `ruff`
-  in the dev shell for the editor.
 
 ### Layout
 
@@ -209,9 +201,9 @@ From the human's read.
   socket of a container itself. Once 26.11 has that driver, delete the file.
   Until then it is harmless there, because it only reads a socket that is
   already empty.
-- `src/nix/test/faults.nix`: check that `fault_kill` and `fault_revive` still
-  work. `fault_kill` drops the cached `get_systemd_process` of the driver, so a
-  revive waits for the pid of the new init. On master, that property reads
+- `src/nix/test/faults/faults.py`: check that `fault_kill` and `fault_revive`
+  still work. `fault_kill` drops the cached `get_systemd_process` of the driver,
+  so a revive waits for the pid of the new init. On master, that property reads
   `_notify_ready` and `_notify_leader_pid`, which the drain thread sets and
   nothing clears, also not `start()`. A revive could then get the pid of the
   killed init at once, and every command after it would fail. If so, clear both
