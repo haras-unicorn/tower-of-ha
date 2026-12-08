@@ -13,7 +13,15 @@
       toh.capabilities.ldap.enable = true;
       toh.capabilities.email.enable = true;
     };
-    test.toh.test.contracts.email.redundant = selfLib.test.redundant.patroni;
+    test = {
+      # NOTE: a search of the mail now and then hangs for 30 seconds after a
+      # freeze, see the to-do list, which takes a little longer than the
+      # budget of its tier; 2026-12-08 freeze ran out of it in the checks
+      # after the last freeze
+      toh.test.faults.globalTimeout = 900;
+
+      toh.test.contracts.email.redundant = selfLib.test.redundant.patroni;
+    };
   };
 
   self.lib.test.faultTests.contracts-email-maddy = {

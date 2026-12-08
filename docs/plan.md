@@ -1146,6 +1146,15 @@ and the move to NixOS 26.11 is pass 5.
    stdin, and the fixes of OpenBao: the init resumes after it stopped halfway
    (with the test `services-openbao-resume`), the timer of the token, the shred,
    and the fetch of the age key. 150 tests passed, the 3 of tier 3 left out.
+   **Sweep 2 done** on 2026-12-08: no cluster leaf certificates for Patroni and
+   Valkey, the modules named after their folder and file, the two modules of one
+   file merged into one, the helper servers register their ports, the waits of
+   the tests named by what they wait for, `ruff` in `dev format` and
+   `dev check`, and the Python of the faults as an asset, which knows no
+   service: each implementation brings its own checks and graces. 149 tests
+   passed, the 3 of tier 3 left out; `contracts-email-maddy-freeze` ran out of
+   its budget, because searches of the mail hang after a freeze, which the to-do
+   list has, so it got a budget of 900 seconds.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.

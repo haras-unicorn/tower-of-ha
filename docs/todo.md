@@ -77,6 +77,15 @@ Found while fixing the tests, not `TODO` comments.
   took the time. It happened again on 2026-11-30, after 340 seconds in a sweep
   of tier 2 with six jobs, and it passed alone in 154; its log was gone before
   anyone read it.
+- **A search of the mail hangs for 30 seconds after a freeze.** On 2026-12-08
+  `contracts-email-maddy-freeze` ran out of its budget of 600 seconds, in a
+  sweep of tier 2 and again alone. Some `find-value` searches took 31 or 62
+  seconds, so one or two tries hung for about 30 seconds each before one worked.
+  That happened during a freeze and also after one, with every server running
+  again (`after-freeze-server1`, `before-freeze-server3`). Maybe something still
+  holds a connection to the server that just ran again, Envoy or the database
+  connections of Maddy. Find what hangs, then take the budget of 900 seconds out
+  of `src/nix/implementations/maddy/contract.nix` again.
 
 ## Step 9: Intermission
 
