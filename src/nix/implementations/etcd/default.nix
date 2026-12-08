@@ -45,18 +45,9 @@
           hash = "sha256-R0ivwgOJNG/hvqHNv0aQ3dJCVbw9pD3Uweyb+e1KPQI=";
         };
 
-        etcdServer = pkgs.etcd.passthru.deps.etcdserver.overrideAttrs (previous: {
+        etcdPackage = pkgs.etcd.overrideAttrs (previous: {
           patches = (previous.patches or [ ]) ++ [ confirmLeadership ];
         });
-
-        etcdPackage = pkgs.symlinkJoin {
-          name = "etcd-${pkgs.etcd.version}";
-          paths = [
-            etcdServer
-            pkgs.etcd.passthru.deps.etcdutl
-            pkgs.etcd.passthru.deps.etcdctl
-          ];
-        };
       in
       {
         imports = [ (selfLib.implementing.follow "leasing" "etcd") ];
