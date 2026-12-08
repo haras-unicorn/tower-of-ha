@@ -4,7 +4,10 @@
   self.nixosModules.capabilities-webchat = {
     flake = true;
     value =
-      { lib, ... }:
+      { lib, config, ... }:
+      let
+        cfg = config.toh.capabilities.webchat;
+      in
       {
         options.toh.capabilities.webchat = {
           enable = lib.mkEnableOption "serving the webchat capability from this machine";
@@ -16,6 +19,25 @@
               The implementation of the webchat capability, the same on every machine of
               the cluster, or null for a cluster without it.
             '';
+          };
+
+          host = lib.mkOption {
+            type = lib.types.str;
+            description = "The host people open the web client of the chat on";
+          };
+
+          port = lib.mkOption {
+            type = lib.types.port;
+            default = 443;
+            description = "The port people open the web client of the chat on";
+          };
+
+          url = lib.mkOption {
+            type = lib.types.str;
+            readOnly = true;
+            default = "https://${cfg.host}:${builtins.toString cfg.port}";
+            defaultText = lib.literalExpression ''"https://''${config.toh.capabilities.webchat.host}:''${builtins.toString config.toh.capabilities.webchat.port}"'';
+            description = "The URL of the web client of the chat";
           };
         };
       };

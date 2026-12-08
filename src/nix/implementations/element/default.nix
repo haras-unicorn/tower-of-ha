@@ -13,6 +13,8 @@
       let
         cfg = config.toh.services.element;
 
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.element.endpoint;
+
         # NOTE: nixpkgs merges this into the sample config of Element, which
         # points at matrix.org and the services of Element, so the keys that
         # would reach them are set to null, which Element reads as not set
@@ -56,33 +58,41 @@
           };
         };
 
-        config = lib.mkIf cfg.enable {
-          services.static-web-server = {
-            enable = true;
-            listen = "${config.toh.meta.network.ip}:${builtins.toString cfg.port}";
-            root = element;
-            configuration.general = {
-              health = true;
-              security-headers = true;
+        config = lib.mkMerge [
+          (lib.mkIf (selfLib.implementing.provides config "webchat" "element") {
+            toh.capabilities.webchat = {
+              host = proxyAttrs.host;
+              port = proxyAttrs.port;
             };
-          };
-
-          # NOTE: the socket starts before the network has its address, so it
-          # binds to an address the machine does not have yet
-          systemd.sockets.static-web-server.socketConfig.FreeBind = true;
-
-          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "element";
-
-          networking.firewall.allowedTCPPorts = [ cfg.port ];
-
-          toh.meta.backends.element = {
-            endpoint.http.port = "element";
-            health.endpoint.http = {
-              port = "element";
-              path = "/health";
+          })
+          (lib.mkIf cfg.enable {
+            services.static-web-server = {
+              enable = true;
+              listen = "${config.toh.meta.network.ip}:${builtins.toString cfg.port}";
+              root = element;
+              configuration.general = {
+                health = true;
+                security-headers = true;
+              };
             };
-          };
-        };
+
+            # NOTE: the socket starts before the network has its address, so it
+            # binds to an address the machine does not have yet
+            systemd.sockets.static-web-server.socketConfig.FreeBind = true;
+
+            toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "element";
+
+            networking.firewall.allowedTCPPorts = [ cfg.port ];
+
+            toh.meta.backends.element = {
+              endpoint.http.port = "element";
+              health.endpoint.http = {
+                port = "element";
+                path = "/health";
+              };
+            };
+          })
+        ];
       };
   };
 }
