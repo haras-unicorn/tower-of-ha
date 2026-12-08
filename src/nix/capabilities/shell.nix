@@ -4,7 +4,12 @@
   self.nixosModules.capabilities-shell = {
     flake = true;
     value =
-      { lib, ... }:
+      { lib, config, ... }:
+      let
+        servingMachines = builtins.filter (
+          machine: machine.config.toh.capabilities.shell.enable
+        ) config.toh.meta.cluster.machineList;
+      in
       {
         options.toh.capabilities.shell = {
           enable = lib.mkEnableOption "serving the shell capability from this machine";
@@ -16,6 +21,25 @@
               The implementation of the shell capability, the same on every machine of
               the cluster, or null for a cluster without it.
             '';
+          };
+
+          client = lib.mkEnableOption ''
+            logging in from this machine, as the user of the cluster, to the
+            machines that serve the shell; a machine that serves it may log in
+            to the others anyway
+          '';
+
+          port = lib.mkOption {
+            type = lib.types.port;
+            description = "The port the machines that serve the shell listen on";
+          };
+
+          servers = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            readOnly = true;
+            default = builtins.map (machine: machine.meta.network.ip) servingMachines;
+            defaultText = lib.literalExpression "addresses of the machines that serve the shell";
+            description = "Addresses of the machines that serve the shell";
           };
         };
       };
