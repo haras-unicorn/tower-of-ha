@@ -45,6 +45,12 @@
         options.toh.services = {
           samba = {
             enable = lib.mkEnableOption "Samba";
+
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 445;
+              description = "The port of SMB, the only one smbd listens on";
+            };
           };
         };
 
@@ -83,6 +89,12 @@
                   "logging" = "systemd";
                   "log level" = 1;
 
+                  # NOTE: SMB over NetBIOS, on port 139, is for clients that
+                  # cannot talk SMB on its own port, and every client of SMB3
+                  # can; nmbd is off too
+                  "smb ports" = cfg.port;
+                  "disable netbios" = "yes";
+
                   "server min protocol" = "SMB3_00";
                   "server max protocol" = "SMB3_11";
                   "client smb encrypt" = "required";
@@ -108,7 +120,6 @@
                   "access based share enum" = "yes";
                 };
               };
-              openFirewall = true;
 
               winbindd = {
                 enable = false;
@@ -162,12 +173,9 @@
               requires = services;
             };
 
-            # NOTE: the ports that smbd itself defaults to, which the module
-            # does not set
-            toh.meta.ports.tcp.register = {
-              "445" = "samba-smb";
-              "139" = "samba-netbios";
-            };
+            toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "samba-smb";
+
+            networking.firewall.allowedTCPPorts = [ cfg.port ];
 
             toh.meta.backends.samba = {
               endpoint.tcp = {

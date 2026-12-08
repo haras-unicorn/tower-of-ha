@@ -15,20 +15,10 @@
 
         cephPackage = pkgs.ceph;
 
-        # NOTE: the ports that Ceph itself defaults to; the module does not
-        # set them, so they are no options
-        monitorPorts = {
-          v2 = 3300;
-          v1 = 6789;
-        };
-        dashboardPort = 8080;
-        daemonPorts = {
-          from = 6800;
-          to = 7568;
-        };
-
         machines = selfLib.cluster.serviceMachines config "cephfs";
-        ips = builtins.concatStringsSep "," (builtins.map (machine: machine.meta.network.ip) machines);
+        monitorAddresses = builtins.concatStringsSep " " (
+          builtins.map selfLib.services.cephfs.monitorAddress machines
+        );
         machineNames = builtins.concatStringsSep "," (builtins.map (machine: machine.name) machines);
 
         network =
@@ -177,6 +167,38 @@
               '';
             };
 
+            monitorPorts = {
+              v2 = lib.mkOption {
+                type = lib.types.port;
+                default = 3300;
+                description = "The port of the monitor for the msgr2 protocol";
+              };
+
+              v1 = lib.mkOption {
+                type = lib.types.port;
+                default = 6789;
+                description = "The port of the monitor for the older msgr1 protocol";
+              };
+            };
+
+            daemonPorts = {
+              from = lib.mkOption {
+                type = lib.types.port;
+                default = 6800;
+                description = ''
+                  The first port of the range that the manager, the object
+                  storage and the metadata server take the first free ports
+                  of (`ms_bind_port_min`)
+                '';
+              };
+
+              to = lib.mkOption {
+                type = lib.types.port;
+                default = 7568;
+                description = "The last port of that range (`ms_bind_port_max`)";
+              };
+            };
+
             reconnectTimeout = lib.mkOption {
               type = lib.types.ints.positive;
               default = 45;
@@ -220,7 +242,7 @@
                     mgrModulePath = "${cephPackage.lib}/lib/ceph/mgr";
                     fsid = cfg.fsid;
                     monInitialMembers = machineNames;
-                    monHost = ips;
+                    monHost = monitorAddresses;
                     publicNetwork = network;
                     clusterNetwork = network;
                   };
@@ -228,6 +250,8 @@
                   extraConfig = {
                     "mds beacon mon down grace" = builtins.toString cfg.monitorDownGrace;
                     "mds reconnect timeout" = builtins.toString cfg.reconnectTimeout;
+                    "ms bind port min" = builtins.toString cfg.daemonPorts.from;
+                    "ms bind port max" = builtins.toString cfg.daemonPorts.to;
                   };
                 }
               ]
@@ -267,28 +291,24 @@
             ];
 
             toh.meta.ports.tcp.register = {
-              ${builtins.toString monitorPorts.v2} = "ceph-monitor-v2";
-              ${builtins.toString monitorPorts.v1} = "ceph-monitor-v1";
-              ${builtins.toString dashboardPort} = "ceph-dashboard";
+              ${builtins.toString cfg.monitorPorts.v2} = "ceph-monitor-v2";
+              ${builtins.toString cfg.monitorPorts.v1} = "ceph-monitor-v1";
             }
             // builtins.listToAttrs (
               builtins.map (port: {
                 name = builtins.toString port;
                 value = "ceph-daemon-${builtins.toString port}";
-              }) (lib.range daemonPorts.from daemonPorts.to)
+              }) (lib.range cfg.daemonPorts.from cfg.daemonPorts.to)
             );
 
             networking.firewall.allowedTCPPorts = [
-              monitorPorts.v2
-              monitorPorts.v1
-              dashboardPort
+              cfg.monitorPorts.v2
+              cfg.monitorPorts.v1
             ];
 
             networking.firewall.allowedTCPPortRanges = [
-              # NOTE: manager, object storage, metadata take
-              # first available from this range
               {
-                inherit (daemonPorts) from to;
+                inherit (cfg.daemonPorts) from to;
               }
             ];
 
@@ -366,11 +386,7 @@
                       let
                         addMonitors = builtins.concatStringsSep " " (
                           builtins.map (
-                            machine:
-                            let
-                              ip = machine.meta.network.ip;
-                            in
-                            ''--addv "${machine.name}" "[v2:${ip}:${builtins.toString monitorPorts.v2},v1:${ip}:${builtins.toString monitorPorts.v1}]"''
+                            machine: ''--addv "${machine.name}" "${selfLib.services.cephfs.monitorAddress machine}"''
                           ) machines
                         );
 

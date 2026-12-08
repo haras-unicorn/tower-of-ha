@@ -101,12 +101,6 @@ the tree only with searches.
 What is left goes in the fourth pass, since each fix changes a script, a config
 that a test builds, or the CLI (decided 2026-12-05).
 
-- **Ports without an option.** The ports that third-party software takes by
-  default, because the module does not set them, are registered in
-  `toh.meta.ports` but are no options: the ones of Ceph (the monitors, the
-  dashboard and the range of the daemons), Samba, sshd, Chrony and CoreDNS. An
-  option that the module sets writes the port into the config of the software.
-  The helper servers of the tests register theirs since 2026-12-07.
 - `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
   the directory names the members of a group by their DN, which LLDAP does. That
   is a hidden dependency on the implementation of the directory. The capability
@@ -144,7 +138,8 @@ From the human's read.
   OpenSSH, the runner, Element, the bridge and etcd still test them as services.
   The fourth pass writes the contracts, since new tests change none of the ones
   that exist, and moves the options that clients need, like the SSH port, into
-  the capabilities.
+  the capabilities. The SSH port is an option of OpenSSH since 2026-12-08, and
+  the `ssh` commands of the CLI still take the default port of `ssh`.
 - `src/nix/programs/cli/default.nix`: the scripts of the CLI read the
   capabilities of a machine in its `meta`, like `$machine.meta.ldap.url`, so the
   CLI folds `toh.capabilities` back into `meta` in its old shape. In the fourth

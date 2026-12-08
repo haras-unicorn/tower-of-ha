@@ -13,7 +13,9 @@
         cfg = config.toh.services.cephfs;
 
         machines = selfLib.cluster.serviceMachines config "cephfs";
-        ips = builtins.concatStringsSep "," (builtins.map (machine: machine.meta.network.ip) machines);
+        monitorAddresses = builtins.concatStringsSep " " (
+          builtins.map selfLib.services.cephfs.monitorAddress machines
+        );
         fsid = config.toh.services.cephfs.fsid;
       in
       {
@@ -36,7 +38,7 @@
               text = ''
                 [global]
                 fsid = ${fsid}
-                mon host = ${ips}
+                mon host = ${monitorAddresses}
               '';
             };
 

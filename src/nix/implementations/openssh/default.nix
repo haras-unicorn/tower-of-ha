@@ -25,6 +25,12 @@
         options.toh.services = {
           openssh = {
             enable = lib.mkEnableOption "OpenSSH";
+
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 22;
+              description = "The port sshd listens on";
+            };
           };
         };
 
@@ -34,16 +40,10 @@
             textFile = ./default.nu;
           };
 
-          # NOTE: the ports of sshd are the ones of nixpkgs, which the module
-          # does not set
-          toh.meta.ports.tcp.register = builtins.listToAttrs (
-            builtins.map (port: {
-              name = builtins.toString port;
-              value = "openssh";
-            }) config.services.openssh.ports
-          );
+          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "openssh";
 
           services.openssh.enable = true;
+          services.openssh.ports = [ cfg.port ];
           services.openssh.allowSFTP = true;
           services.openssh.settings.PermitRootLogin = "no";
           services.openssh.settings.PasswordAuthentication = false;
