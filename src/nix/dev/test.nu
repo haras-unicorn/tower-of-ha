@@ -70,7 +70,7 @@ def main [
         { name: $name, status: "failed", derivation: null }
       }
     } else {
-      $evaluated | each {|test| run $test }
+      $evaluated | each {|test| run-test $test }
     }
   } | flatten
 
@@ -148,7 +148,7 @@ def evaluate [
   ^nix eval --json $tests --apply $apply | from json
 }
 
-def run [test: record]: nothing -> record {
+def run-test [test: record]: nothing -> record {
   if $test.derivation == null {
     print $"-- ($test.name): tier ($test.tier), left out"
     return { name: $test.name, status: "left out", derivation: null }
