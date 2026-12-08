@@ -1154,7 +1154,16 @@ and the move to NixOS 26.11 is pass 5.
    service: each implementation brings its own checks and graces. 149 tests
    passed, the 3 of tier 3 left out; `contracts-email-maddy-freeze` ran out of
    its budget, because searches of the mail hang after a freeze, which the to-do
-   list has, so it got a budget of 900 seconds.
+   list has, so it got a budget of 900 seconds. **Sweep 3 done** on 2026-12-08:
+   the ports of CephFS, Samba and OpenSSH as options, the schema of LDAP in the
+   capability for SSSD, the client of Chrony as a service of its own, the
+   capabilities with what their clients need (host, port, URL), and contract
+   tests for shell, leasing, webchat, actions and alerts-chat. The runner of
+   Forgejo registers itself through the init of Forgejo and runs on machines
+   without Forgejo, and the bridge of Alertmanager runs on machines without
+   Alertmanager, which finds it through `alerts-chat`. 155 tests passed, the 3
+   of tier 3 left out; the two Samba tests of restarts failed under load and
+   passed alone.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.
