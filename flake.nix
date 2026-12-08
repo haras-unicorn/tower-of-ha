@@ -3,7 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     haraspkgs.url = "github:haras-unicorn/haraspkgs/v1.7.0";
     haraspkgs.inputs.nixpkgs.follows = "nixpkgs";
