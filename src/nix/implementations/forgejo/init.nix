@@ -73,22 +73,18 @@
         oidcClient = config.toh.capabilities.oidc.clients.forgejo;
 
         runnerMachines = builtins.filter (
-          machine: machine.config.toh.services.forgejo-runner.enable
+          machine: machine.config.toh.capabilities.actions.enable
         ) config.toh.meta.cluster.machineList;
 
         forgejoInit = selfLib.nushell.makeApplication pkgs {
           name = "forgejo-init";
-          runtimeInputs = [
-            forgejoCfg.package
-            pkgs.usql
-          ];
+          runtimeInputs = [ forgejoCfg.package ];
           textFile = ./init.nu;
           textVariables = {
             TOH_FORGEJO_CONFIG = configFile;
             TOH_FORGEJO_OAUTH_BASE_URL = oidcConfig.baseUrl;
             TOH_FORGEJO_OAUTH_CLIENT_SECRET = oidcClient.clientSecret;
             TOH_FORGEJO_RETRIES = builtins.toJSON cfg.retries;
-            TOH_FORGEJO_DB_INSTANCE = builtins.toJSON dbInstance;
             TOH_FORGEJO_RUNNERS = builtins.toJSON (
               builtins.map (machine: {
                 name = machine.name;
@@ -103,7 +99,7 @@
           forgejo = {
             config = {
               enable = lib.mkEnableOption "Enable forgejo config generation" // {
-                default = cfg.enable || config.toh.services.forgejo-runner.enable || cfg.init.enable;
+                default = cfg.enable || cfg.init.enable;
               };
 
               path = lib.mkOption {
@@ -278,10 +274,6 @@
 
             systemd.services.forgejo = lib.mkIf cfg.enable serviceOrdering;
 
-            systemd.services.forgejo-runner = lib.mkIf config.toh.services.forgejo-runner.enable serviceOrdering;
-
-            systemd.services.forgejo-runner-config = lib.mkIf config.toh.services.forgejo-runner.enable serviceOrdering;
-
             systemd.services.forgejo-auth = lib.mkIf cfg.init.enable serviceOrdering;
 
             systemd.services.forgejo-actions = lib.mkIf cfg.init.enable serviceOrdering;
@@ -398,12 +390,6 @@
               user = owner;
               group = group;
               init.systemd.unit = "forgejo-db-migrate.service";
-              init.sql.script = ''
-                CREATE TABLE IF NOT EXISTS __toh_action_runners (
-                  name TEXT PRIMARY KEY,
-                  id TEXT NOT NULL
-                );
-              '';
             };
 
             toh.capabilities.s3.apps.forgejo = {

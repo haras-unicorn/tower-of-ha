@@ -13,8 +13,8 @@
       let
         cfg = config.toh.services.forgejo-runner;
 
-        owner = "forgejo";
-        group = "forgejo";
+        owner = "forgejo-runner";
+        group = "forgejo-runner";
 
         stateDir = "/var/lib/forgejo-runner";
         configDir = "/run/forgejo-runner-config";
@@ -26,11 +26,9 @@
           machine: machine.config.toh.services.forgejo-runner.enable
         ) config.toh.meta.cluster.machineList;
 
-        forgejoUrl = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.forgejo.endpoint { };
+        git = config.toh.capabilities.git;
 
         secretPath = config.toh.meta.sops.secrets."forgejo-runner-secret".path;
-
-        dbInstance = config.toh.capabilities.database.instances.forgejo;
 
         yamlFormat = pkgs.formats.yaml { };
         configTemplate = yamlFormat.generate "forgejo-runner-config" {
@@ -51,7 +49,7 @@
           cache.enabled = false;
           host.workdir_parent = null;
           server.connections.forgejo = {
-            url = forgejoUrl;
+            url = "${git.url}:${builtins.toString git.http.port}";
             uuid = "{{{TOH_FORGEJO_RUNNER_ID}}}";
             token = "{{{TOH_FORGEJO_RUNNER_SECRET}}}";
           };
@@ -59,20 +57,14 @@
 
         forgejoRunner = selfLib.nushell.makeApplication pkgs {
           name = "forgejo-runner";
-          runtimeInputs = [
-            pkgs.usql
-            pkgs.tohPackages.mustacheRenderer
-          ];
+          runtimeInputs = [ pkgs.tohPackages.mustacheRenderer ];
           textFile = ./default.nu;
           textVariables = {
             TOH_FORGEJO_RUNNER_CONFIG_TEMPLATE = configTemplate;
             TOH_FORGEJO_RUNNER_CONFIG_PATH = configFile;
             TOH_FORGEJO_RUNNER_SECRET = secretPath;
-            TOH_FORGEJO_RUNNER_MACHINE_NAME = machineName;
             TOH_FORGEJO_RUNNER_USER = owner;
             TOH_FORGEJO_RUNNER_GROUP = group;
-            TOH_FORGEJO_RUNNER_DB_INSTANCE = builtins.toJSON dbInstance;
-            TOH_FORGEJO_RUNNER_RETRIES = builtins.toJSON cfg.retries;
           };
         };
       in
@@ -81,8 +73,6 @@
 
         options.toh.services.forgejo-runner = {
           enable = lib.mkEnableOption "Forgejo Actions runner";
-
-          retries = selfLib.nushell.retriesOption;
 
           hostPackages = lib.mkOption {
             type = lib.types.listOf lib.types.package;
@@ -104,13 +94,23 @@
         };
 
         config = lib.mkIf cfg.enable {
+          users.groups.${group} = { };
+          users.users.${owner} = {
+            inherit group;
+            isSystemUser = true;
+            home = stateDir;
+          };
+
+          toh.programs.pki.installCa = true;
+
           systemd.tmpfiles.rules = [
-            "d /run/forgejo-runner-config 0750 ${owner} ${group} -"
+            "d ${configDir} 0750 ${owner} ${group} -"
           ];
 
           systemd.services.forgejo-runner-config = {
             path = [ forgejoRunner ];
             script = "forgejo-runner";
+            wantedBy = [ "multi-user.target" ];
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
@@ -119,8 +119,11 @@
             };
           };
 
+          # NOTE: the runner may start before Forgejo answers or registered
+          # it, and then fails and starts again until it can connect
           systemd.services.forgejo-runner = selfLib.systemd.dependsOn [ "forgejo-runner-config.service" ] // {
             description = "Forgejo Actions Runner";
+            wantedBy = [ "multi-user.target" ];
             path = cfg.hostPackages;
             environment = {
               HOME = stateDir;
@@ -141,7 +144,7 @@
             };
           };
 
-          systemd.targets.toh-git-online = selfLib.systemd.boundTo [
+          systemd.targets.toh-actions-online = selfLib.systemd.boundTo [
             "forgejo-runner-config.service"
             "forgejo-runner.service"
           ];
@@ -184,8 +187,6 @@
               };
             }
           ];
-
-          toh.services.forgejo.createUserGroup = true;
         };
       };
   };

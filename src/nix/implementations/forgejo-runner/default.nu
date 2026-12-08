@@ -1,50 +1,34 @@
-use toh *
-
 let config_template = r#'{{{TOH_FORGEJO_RUNNER_CONFIG_TEMPLATE}}}'#
 let config_path = r#'{{{TOH_FORGEJO_RUNNER_CONFIG_PATH}}}'#
-let secret = r#'{{{TOH_FORGEJO_RUNNER_SECRET}}}'#
-let machine_name = r#'{{{TOH_FORGEJO_RUNNER_MACHINE_NAME}}}'#
+let secret_path = r#'{{{TOH_FORGEJO_RUNNER_SECRET}}}'#
 let user = r#'{{{TOH_FORGEJO_RUNNER_USER}}}'#
 let group = r#'{{{TOH_FORGEJO_RUNNER_GROUP}}}'#
-let db = r#'{{{TOH_FORGEJO_RUNNER_DB_INSTANCE}}}'# | from json
-let retries = r#'{{{TOH_FORGEJO_RUNNER_RETRIES}}}'# | from json
 
 def "main" [] {
-  let id = runner id
+  let secret = open --raw $secret_path | str trim
 
   (mustache-renderer
     --variables (
       {
-        TOH_FORGEJO_RUNNER_ID: $id
-        TOH_FORGEJO_RUNNER_SECRET: (open --raw $secret)
+        TOH_FORGEJO_RUNNER_ID: (runner id $secret)
+        TOH_FORGEJO_RUNNER_SECRET: $secret
       } | to toml
     )
     --template $config_template
     --out $config_path
     --chmod 400
     --chown $"($user):($group)")
+}
 
-  # The id that Forgejo gave the runner of this machine
-  def "runner id" [] {
-    let output = (
-      retry $"Fetching the runner id of ($machine_name)" $retries {
-        (
-          timeout $"($retries.timeout)s"
-            usql (open --raw $db.url) --json -c $"
-              SELECT id
-              FROM __toh_action_runners
-              WHERE name = '($machine_name)'
-            "
-        ) | complete
-      } --until { |output|
-        if $output.exit_code == 0 {
-          ($output.stdout | from json | length) == 1
-        } else {
-          false
-        }
-      }
-    )
-
-    $output.stdout | from json | first | get id
-  }
+# The id Forgejo gives a runner that it registers with a shared secret: the
+# bytes of the first 16 characters of the secret, as a UUID
+def "runner id" [secret: string] {
+  let hex = $secret | str substring 0..<16 | encode hex | str downcase
+  [
+    ($hex | str substring 0..<8)
+    ($hex | str substring 8..<12)
+    ($hex | str substring 12..<16)
+    ($hex | str substring 16..<20)
+    ($hex | str substring 20..<32)
+  ] | str join "-"
 }

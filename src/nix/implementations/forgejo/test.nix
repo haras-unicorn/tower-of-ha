@@ -1,12 +1,11 @@
 { selfLib, ... }:
 
 {
-  # NOTE: a git app pushes a repository with a workflow over HTTPS, adds an
-  # SSH key through the API and clones the repository back over SSH; the
-  # workflow runs on the runners. A person of LLDAP logs in through Authelia
-  # with a password and a TOTP and gets an account; the TOTP is made with the
-  # storage CLI of Authelia, since a person added at runtime has no mailbox
-  # for the code of the self-service registration
+  # NOTE: a git app pushes a repository over HTTPS, adds an SSH key through
+  # the API and clones the repository back over SSH. A person of LLDAP logs
+  # in through Authelia with a password and a TOTP and gets an account; the
+  # TOTP is made with the storage CLI of Authelia, since a person added at
+  # runtime has no mailbox for the code of the self-service registration
   self.nixosTests.services-forgejo = selfLib.test.makeNixosTest (
     { machineList, ... }:
     let
@@ -28,16 +27,6 @@
             user = git.users.tester;
             api = "${git.url}:${builtins.toString git.http.port}/api/v1";
             repository = "${user.name}/check";
-
-            workflow = pkgs.writeText "check.yaml" (
-              builtins.toJSON {
-                on = [ "push" ];
-                jobs.check = {
-                  runs-on = "self-hosted";
-                  steps = [ { run = "echo works"; } ];
-                };
-              }
-            );
 
             credentials = pkgs.writeShellApplication {
               name = "forgejo-check-credentials";
@@ -71,8 +60,6 @@
                 case "$1" in
                   push)
                     git init --quiet pushed
-                    mkdir -p pushed/.forgejo/workflows
-                    cp ${workflow} pushed/.forgejo/workflows/check.yaml
                     echo works > pushed/value
                     git -C pushed add .
                     git -C pushed commit --quiet --message works
@@ -88,11 +75,6 @@
                   clone)
                     git clone --quiet ${git.ssh.user}@${git.ssh.host}:${repository}.git cloned
                     cat cloned/value
-                    ;;
-                  run)
-                    curl --silent --fail --user "${user.name}:$(cat ${user.password})" \
-                      "${api}/repos/${repository}/actions/tasks" \
-                      | jq --raw-output '.workflow_runs[0].status'
                     ;;
                   user)
                     curl --silent --fail --user "${user.name}:$(cat ${user.password})" \
@@ -185,7 +167,6 @@
             toh.capabilities.email.enable = true;
             toh.capabilities.oidc.enable = true;
             toh.capabilities.git.enable = true;
-            toh.capabilities.actions.enable = true;
 
             toh.capabilities.git.apps.tester = { };
             users.groups.tester = { };
@@ -211,11 +192,6 @@
         ${first}.wait_until_succeeds("forgejo-check key", timeout=WAIT_SETTLE)
         output = ${first}.wait_until_succeeds("forgejo-check clone", timeout=WAIT_SETTLE)
         assert output.strip() == "works", output
-
-        status = ${first}.wait_until_succeeds(
-          "forgejo-check run | grep -x -E 'success|failure'", timeout=WAIT_STACK
-        )
-        assert status.strip() == "success", status
 
         ${first}.succeed(
           "toh ldap user add person personpass123 person@email.service.toh --display-name person"

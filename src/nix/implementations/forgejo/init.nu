@@ -3,7 +3,6 @@ use toh *
 let config = r#'{{{TOH_FORGEJO_CONFIG}}}'#
 let base_url = r#'{{{TOH_FORGEJO_OAUTH_BASE_URL}}}'#
 let client_secret = r#'{{{TOH_FORGEJO_OAUTH_CLIENT_SECRET}}}'#
-let db = r#'{{{TOH_FORGEJO_DB_INSTANCE}}}'# | from json
 let runners = r#'{{{TOH_FORGEJO_RUNNERS}}}'# | from json
 let retries = r#'{{{TOH_FORGEJO_RETRIES}}}'# | from json
 
@@ -46,30 +45,17 @@ def "main auth" [] {
   } | ignore
 }
 
-# Registers the runner of every machine that runs one, and records the id
-# Forgejo gave it, where the runner finds it
+# Registers the runner of every machine that runs one; the runner knows its
+# id from the shared secret
 def "main actions" [] {
   for runner in $runners {
-    let registered = retry $"Registering the runner ($runner.name)" $retries {
+    retry $"Registering the runner ($runner.name)" $retries {
       (
         timeout $"($retries.timeout)s"
           forgejo forgejo-cli actions register
             --config $config
             --name $runner.name
             --secret (open --raw $runner.secret)
-      ) | complete
-    }
-    let id = $registered.stdout | str trim
-
-    retry $"Recording the runner ($runner.name)" $retries {
-      (
-        timeout $"($retries.timeout)s"
-          usql (open --raw $db.url) -c $"
-            INSERT INTO __toh_action_runners \(name, id\)
-            VALUES \('($runner.name)', '($id)'\)
-            ON CONFLICT \(name\)
-            DO UPDATE SET id = '($id)'
-          "
       ) | complete
     } | ignore
   }
