@@ -1163,7 +1163,9 @@ and the move to NixOS 26.11 is pass 5.
    without Forgejo, and the bridge of Alertmanager runs on machines without
    Alertmanager, which finds it through `alerts-chat`. 155 tests passed, the 3
    of tier 3 left out; the two Samba tests of restarts failed under load and
-   passed alone.
+   passed alone. Changed on 2026-12-08: a fifth sweep after the CLI removes what
+   haraspkgs now provides, because the helpers that started here move into
+   haraspkgs.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.
