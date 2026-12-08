@@ -46,12 +46,15 @@ implements the contract.
 
 ## Alertmanager
 
-Tests: `contracts-alerts-alertmanager`, `services-matrix-alertmanager-receiver`.
+Tests: `contracts-alerts-alertmanager`,
+`contracts-alerts-chat-matrix-alertmanager-receiver`,
+`services-matrix-alertmanager-receiver`.
 
 - **Shows:** an alert that every copy of Prometheus fires is held once by the
   alerts API. An alert arrives as a message in the room of the `alerts` chat
-  app, and the users of `toh.services.matrix-alertmanager-receiver.invite` are
-  invited into it.
+  app, and the users of `toh.capabilities.alerts-chat.invite` are invited into
+  it. In the contract, the bridge runs on machines without Alertmanager, and an
+  invited chat user joins the room and reads the alert there.
 - **Holes:** none for the room. The test lifts the login rate limit of Synapse,
   see the to-do about logins of chat apps.
 - **Failover:** none. Nothing checks that an alert is still sent once after one

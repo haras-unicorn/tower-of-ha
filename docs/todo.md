@@ -114,14 +114,9 @@ From the human's read.
   [capabilities and implementations](./design.md#capabilities-and-implementations):
   the tags of the implementations have no options yet; an option of a service
   moves into its tag once a deployment has to tune it through the capability.
-- **Contracts of `shell`, `actions`, `webchat`, `alerts-chat` and `leasing`.**
-  The five capabilities of 2026-12-04 have only `enable` and `implementation`
-  (and the apps of `leasing`), and no contract test of their own; the tests of
-  OpenSSH, the runner, Element, the bridge and etcd still test them as services.
-  The fourth pass writes the contracts, since new tests change none of the ones
-  that exist, and moves the options that clients need, like the SSH port, into
-  the capabilities. The SSH port is an option of OpenSSH since 2026-12-08, and
-  the `ssh` commands of the CLI still take the default port of `ssh`.
+- `src/nix/implementations/openssh/default.nu`: the `ssh` commands of the CLI
+  take the default port of `ssh`, not `toh.capabilities.shell.port`. They go
+  with the CLI.
 - `src/nix/programs/cli/default.nix`: the scripts of the CLI read the
   capabilities of a machine in its `meta`, like `$machine.meta.ldap.url`, so the
   CLI folds `toh.capabilities` back into `meta` in its old shape. In the fourth
@@ -146,13 +141,6 @@ From the human's read.
   until the fourth pass, when the tests are built again anyway. Renamed on
   2026-12-07 to `<kind>-<folder>-<file>`, like `programs-pki-build`, and the
   three files that held two modules each hold one now.
-- **Services of their own that still lean on their parent.** The Forgejo runner
-  runs as the `forgejo` user, reads the database of Forgejo to find its own id,
-  and needs `forgejo-config`, which `forgejo/init.nix` also orders before it.
-  Alertmanager reads the options of `matrix-alertmanager-receiver` to point its
-  receiver at it, and the bridge is on by default on Alertmanager machines. With
-  capabilities, each should only use what the `git` and `alerts` capabilities
-  offer. No test runs either of them on a machine without its parent yet.
 - `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
   `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
   parked), so it stays a file of its own. `build.nix` is the module that builds

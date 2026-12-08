@@ -56,7 +56,6 @@
             toh.capabilities.proxy.enable = true;
             toh.capabilities.metrics.enable = true;
             toh.capabilities.alerts.enable = true;
-            toh.services.matrix-alertmanager-receiver.enable = false;
             toh.services.falco.enable = true;
 
             environment.systemPackages = [

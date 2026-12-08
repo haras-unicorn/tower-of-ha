@@ -20,16 +20,21 @@
 
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager.endpoint;
 
-        receiverCfg = config.toh.services.matrix-alertmanager-receiver;
-        receiverAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.alertmanager-matrix.endpoint;
+        alertsChat = config.toh.capabilities.alerts-chat;
+
+        chatting =
+          alertsChat.implementation != null
+          && builtins.any (
+            machine: machine.config.toh.capabilities.alerts-chat.enable
+          ) config.toh.meta.cluster.machineList;
 
         receiver =
-          if receiverCfg.enable then
+          if chatting then
             {
-              name = "matrix";
+              name = "chat";
               webhook_configs = [
                 {
-                  url = "https://${receiverAttrs.host}:${builtins.toString receiverAttrs.port}${receiverCfg.alertsPath}/${receiverCfg.roomName}";
+                  inherit (alertsChat) url;
                   send_resolved = true;
                 }
               ];

@@ -17,6 +17,21 @@
               the cluster, or null for a cluster without it.
             '';
           };
+
+          url = lib.mkOption {
+            type = lib.types.str;
+            description = ''
+              The URL that the alerts capability posts its alerts to, in the
+              webhook format of Alertmanager
+            '';
+          };
+
+          invite = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            example = [ "@me:matrix.example.com" ];
+            description = "Chat users invited into the room of the alerts, so that they get them";
+          };
         };
       };
   };

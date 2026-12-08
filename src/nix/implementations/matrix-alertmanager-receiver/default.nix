@@ -19,6 +19,8 @@
         chat = config.toh.capabilities.chat;
         chatUser = chat.users.${app};
 
+        proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.${name}.endpoint;
+
         runtimeDirectory = "/run/${name}";
         configFile = "${runtimeDirectory}/config.json";
 
@@ -69,15 +71,10 @@
         ];
 
         options.toh.services.matrix-alertmanager-receiver = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = config.toh.services.alertmanager.enable;
-            defaultText = lib.literalExpression "config.toh.services.alertmanager.enable";
-            description = ''
-              Whether this machine runs the bridge that posts the alerts of
-              Alertmanager into the room of the chat app `alerts`.
-            '';
-          };
+          enable = lib.mkEnableOption ''
+            the bridge that posts the alerts of Alertmanager into the room of
+            the chat app `alerts`
+          '';
 
           port = lib.mkOption {
             type = lib.types.port;
@@ -103,13 +100,6 @@
             description = "Name the bridge knows the room by, in the path Alertmanager sends to.";
           };
 
-          invite = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [ ];
-            example = [ "@me:matrix.example.com" ];
-            description = "Chat users invited into the room of the alerts, so that they get them.";
-          };
-
           retrySeconds = lib.mkOption {
             type = lib.types.ints.positive;
             default = 10;
@@ -121,53 +111,58 @@
           };
         };
 
-        config = lib.mkIf cfg.enable {
-          users.groups.${name} = { };
-          users.users.${name} = {
-            isSystemUser = true;
-            group = name;
-          };
-
-          toh.capabilities.chat.apps.${app} = {
-            user = name;
-            group = name;
-            inherit (cfg) invite;
-          };
-
-          systemd.services.${name} = selfLib.systemd.follows [ "toh-network-online.target" ] // {
-            description = "Bridge from Alertmanager to the chat";
-            unitConfig.StartLimitIntervalSec = 0;
-            serviceConfig = {
-              User = name;
-              Group = name;
-              RuntimeDirectory = name;
-              RuntimeDirectoryMode = "0700";
-              ExecStartPre = lib.getExe prepare;
-              ExecStart = "${lib.getExe pkgs.matrix-alertmanager-receiver} --config-path ${configFile}";
-              Restart = "always";
-              RestartSec = cfg.retrySeconds;
+        config = lib.mkMerge [
+          (lib.mkIf (selfLib.implementing.provides config "alerts-chat" "matrix-alertmanager-receiver") {
+            toh.capabilities.alerts-chat.url = "https://${proxyAttrs.host}:${builtins.toString proxyAttrs.port}${cfg.alertsPath}/${cfg.roomName}";
+          })
+          (lib.mkIf cfg.enable {
+            users.groups.${name} = { };
+            users.users.${name} = {
+              isSystemUser = true;
+              group = name;
             };
-          };
 
-          toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "matrix-alertmanager-receiver";
+            toh.capabilities.chat.apps.${app} = {
+              user = name;
+              group = name;
+              inherit (config.toh.capabilities.alerts-chat) invite;
+            };
 
-          networking.firewall.allowedTCPPorts = [ cfg.port ];
+            systemd.services.${name} = selfLib.systemd.follows [ "toh-network-online.target" ] // {
+              description = "Bridge from Alertmanager to the chat";
+              unitConfig.StartLimitIntervalSec = 0;
+              serviceConfig = {
+                User = name;
+                Group = name;
+                RuntimeDirectory = name;
+                RuntimeDirectoryMode = "0700";
+                ExecStartPre = lib.getExe prepare;
+                ExecStart = "${lib.getExe pkgs.matrix-alertmanager-receiver} --config-path ${configFile}";
+                Restart = "always";
+                RestartSec = cfg.retrySeconds;
+              };
+            };
 
-          toh.meta.backends.${name} = {
-            endpoint.http.port = "matrix-alertmanager-receiver";
-            health.endpoint.http = {
-              port = "matrix-alertmanager-receiver";
+            toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "matrix-alertmanager-receiver";
+
+            networking.firewall.allowedTCPPorts = [ cfg.port ];
+
+            toh.meta.backends.${name} = {
+              endpoint.http.port = "matrix-alertmanager-receiver";
+              health.endpoint.http = {
+                port = "matrix-alertmanager-receiver";
+                path = cfg.metricsPath;
+              };
+            };
+
+            toh.capabilities.metrics.targets.${name} = {
+              inherit (cfg) port;
               path = cfg.metricsPath;
             };
-          };
 
-          toh.capabilities.metrics.targets.${name} = {
-            inherit (cfg) port;
-            path = cfg.metricsPath;
-          };
-
-          toh.programs.pki.installCa = true;
-        };
+            toh.programs.pki.installCa = true;
+          })
+        ];
       };
   };
 }

@@ -31,7 +31,7 @@
               isSystemUser = true;
               group = "reader";
             };
-            toh.services.matrix-alertmanager-receiver.invite = [ invitee ];
+            toh.capabilities.alerts-chat.invite = [ invitee ];
 
             # NOTE: synapse-apps, the bridge and the test all log in from the
             # first machine, more often than the default burst of logins per
@@ -45,6 +45,7 @@
             toh.capabilities.filesystem.enable = true;
             toh.capabilities.kv.enable = true;
             toh.capabilities.chat.enable = true;
+            toh.capabilities.alerts-chat.enable = true;
 
             toh.capabilities.metrics.alerts.${alert} = {
               expression = "vector(1)";

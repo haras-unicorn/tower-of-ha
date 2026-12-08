@@ -4,10 +4,7 @@
   self.lib.test.testModules.contracts-alerts-alertmanager = selfLib.test.contract.implementation {
     capability = "alerts";
     implementation = "alertmanager";
-    server = {
-      imports = [ selfLib.services.alertmanager.testServer ];
-      toh.services.matrix-alertmanager-receiver.enable = false;
-    };
+    server = selfLib.services.alertmanager.testServer;
   };
 
   self.nixosTests.contracts-alerts-alertmanager = selfLib.test.makeNixosTest {
