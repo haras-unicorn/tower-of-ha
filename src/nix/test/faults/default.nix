@@ -113,59 +113,6 @@ in
     )
   ) selfLib.test.faultTests;
 
-  # NOTE: commands that succeed on a server once the service can lose any one
-  # server, for the redundant option of the contracts, joined with && where
-  # an implementation keeps its data in more than one of these
-  self.lib.test.redundant = {
-    # NOTE: only the synchronous standby may take over, and Patroni names it
-    # a little after the cluster starts; in strict synchronous mode the one
-    # that takes over commits nothing until another replica streams from it,
-    # so every replica streams, and not one that still rewinds after a fault
-    patroni = "patronictl list --format json | jq -e 'any(.[]; .Role == \"Sync Standby\" and .State == \"streaming\") and all(.[]; .Role == \"Leader\" or .State == \"streaming\")'";
-
-    # NOTE: every monitor is in the quorum again, every placement group is
-    # clean again, so all its copies are there, and a metadata server waits
-    # to take over; a monitor can take a minute after a split to join, and
-    # without it losing one more monitor loses the quorum
-    cephfs = "ceph quorum_status | jq -e '(.quorum | length) == (.monmap.mons | length)' && ceph pg stat | grep -qE '^[0-9]+ pgs: [0-9]+ active[+]clean;' && ceph mds stat | grep -q up:standby";
-
-    # NOTE: the primary streams to every other server, read from the
-    # machines of a test; the CLI asks the primary through the proxy, from
-    # whichever server, and Sentinel may promote a server that came back and
-    # has not caught up yet, which then loses what it missed, so one replica
-    # is not enough; a server that comes back as the old primary stays out of
-    # the list until Sentinel turns it into a replica and it synced; needs
-    # the toh CLI on the server
-    valkey =
-      machines:
-      let
-        servers = builtins.filter (machine: machine.toh.services.valkey.enable) (
-          builtins.attrValues machines
-        );
-        replicas = builtins.toString (builtins.length servers - 1);
-      in
-      "test \"$(toh valkey valkey info replication | grep -cE '^slave[0-9]+:.*state=online')\" -eq ${replicas}";
-  };
-
-  # NOTE: seconds a service waits on purpose before it takes over, read from
-  # the machines of a test, for the failoverDelay option of the faults
-  self.lib.test.failoverDelay = {
-    # NOTE: the monitors wait out their grace for a silent metadata server,
-    # then the new one waits for the mount of the machine that went away
-    cephfs =
-      machines:
-      let
-        delays = builtins.map (
-          machine:
-          let
-            cephfs = machine.toh.services.cephfs;
-          in
-          if cephfs.enable then cephfs.monitorDownGrace + cephfs.reconnectTimeout else 0
-        ) (builtins.attrValues machines);
-      in
-      builtins.foldl' (longest: delay: if delay > longest then delay else longest) 0 delays;
-  };
-
   self.lib.test.testModules.faults =
     {
       lib,
@@ -353,35 +300,6 @@ in
             services again
           '';
         };
-
-        cephfs = {
-          monitorDownGrace = lib.mkOption {
-            type = lib.types.ints.positive;
-            default = 30;
-            description = ''
-              The `monitorDownGrace` of CephFS in a test with faults, shorter
-              than the default, because every fault of every server waits it
-              out once and a test has to fit its budget
-            '';
-          };
-
-          reconnectTimeout = lib.mkOption {
-            type = lib.types.ints.positive;
-            default = 20;
-            description = ''
-              The `reconnectTimeout` of CephFS in a test with faults, shorter
-              than the default for the same reason
-            '';
-          };
-        };
-      };
-
-      # NOTE: the faults check that the cluster stays correct and not how
-      # fast it fails over with the default timings, so a test with faults
-      # shortens the graces it waits out on every fault
-      config.defaults = lib.mkIf cfg.enable {
-        toh.services.cephfs.monitorDownGrace = lib.mkDefault cfg.cephfs.monitorDownGrace;
-        toh.services.cephfs.reconnectTimeout = lib.mkDefault cfg.cephfs.reconnectTimeout;
       };
 
       config.toh.test.commands.helpers = [

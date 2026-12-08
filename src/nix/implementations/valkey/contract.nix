@@ -1,6 +1,24 @@
 { selfLib, ... }:
 
 {
+  # NOTE: succeeds on a server once Valkey can lose any one server, for the
+  # redundant option of the contracts: the primary streams to every other
+  # server, read from the machines of a test; the CLI asks the primary
+  # through the proxy, from whichever server, and Sentinel may promote a
+  # server that came back and has not caught up yet, which then loses what it
+  # missed, so one replica is not enough; a server that comes back as the old
+  # primary stays out of the list until Sentinel turns it into a replica and
+  # it synced; needs the toh CLI on the server
+  self.lib.test.redundant.valkey =
+    machines:
+    let
+      servers = builtins.filter (machine: machine.toh.services.valkey.enable) (
+        builtins.attrValues machines
+      );
+      replicas = builtins.toString (builtins.length servers - 1);
+    in
+    "test \"$(toh valkey valkey info replication | grep -cE '^slave[0-9]+:.*state=online')\" -eq ${replicas}";
+
   self.lib.test.testModules.contracts-kv-valkey = selfLib.test.contract.implementation {
     capability = "kv";
     implementation = "valkey";
