@@ -129,7 +129,7 @@ class FaultCluster:
     refused = 0
     while refused < 2:
       if fault_time.monotonic() > deadline:
-        raise Exception(f"{label}: the cluster still takes writes")
+        raise FaultError(f"{label}: the cluster still takes writes")
       if self.attempt(f"{label}-{attempt}", up):
         refused = 0
       else:
@@ -303,7 +303,9 @@ fault_rounds = {
 # journal of a server that still runs is read here; a server that is down or
 # frozen does not answer in time; init and the processes that wait in the
 # kernel, like on a mount that hangs, are read from outside, because they can
-# hang what reads the journal too
+# hang what reads the journal too; every read catches any error, because the
+# driver raises many kinds, and a report that fails would hide the failure of
+# the test it reports on
 def fault_report(servers):
   timeout = fault_settings["reportTimeout"]
   units = "".join(
@@ -317,7 +319,7 @@ def fault_report(servers):
       continue
     try:
       stuck = "\n".join(fault_machines.stuck(server)) or "(none)"
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
       stuck = f"(unknown: {error})"
     print(f"stuck processes of {server.name}:\n{stuck}")
     try:
@@ -326,13 +328,13 @@ def fault_report(servers):
         f" --lines {fault_settings['reportLines']}{units}",
         timeout=timeout,
       )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
       journal = f"(no journal: {error})"
     print(f"journal of {server.name}:\n{journal}")
     for command in fault_settings["reportCommands"]:
       try:
         _, output = server.execute(command, timeout=timeout)
-      except Exception as error:
+      except Exception as error:  # noqa: BLE001
         output = f"(no output: {error})"
       print(f"{command} on {server.name}:\n{output}")
 
@@ -372,7 +374,7 @@ class FaultContainer:
       if fault_time.monotonic() > deadline:
         left = "; ".join(fault_left(namespace))
         parents = "; ".join(fault_parents(init))
-        raise Exception(
+        raise FaultError(
           f"{machine.name} did not go away, left: {left}, parents: {parents}"
         )
       fault_time.sleep(1)
@@ -392,7 +394,7 @@ class FaultContainer:
       if fault_time.monotonic() > deadline:
         left = "; ".join(fault_left(namespace))
         units = ", ".join(fault_units(init))
-        raise Exception(
+        raise FaultError(
           f"{machine.name} did not shut down, units: {units}, left: {left}"
         )
       fault_time.sleep(1)
@@ -417,7 +419,7 @@ class FaultContainer:
         left = "; ".join(
           fault_describe(pid, ["comm", "stat", "wchan"]) for pid in running
         )
-        raise Exception(f"{machine.name} did not stop, running: {left}")
+        raise FaultError(f"{machine.name} did not stop, running: {left}")
       fault_signal_all(running, fault_signal.SIGSTOP)
       signaled.update(running)
       fault_time.sleep(0.1)
@@ -542,3 +544,7 @@ def fault_proc(pid, name):
       return " ".join(entry.read().split())
   except OSError as error:
     return f"({name}: {error.strerror})"
+
+
+class FaultError(Exception):
+  """A fault that did not happen, or a cluster that did not take it."""
