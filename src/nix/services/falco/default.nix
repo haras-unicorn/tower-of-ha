@@ -1,4 +1,4 @@
-{ inputs, selfLib, ... }:
+{ selfLib, ... }:
 
 {
   self.nixosModules.services-falco = {
@@ -7,15 +7,10 @@
       {
         lib,
         config,
-        pkgs,
         ...
       }:
       let
         cfg = config.toh.services.falco;
-
-        # NOTE: falco arrives in nixos 26.11, so until then its package and
-        # module come from unstable, which hydra builds and caches
-        unstable = inputs.nixpkgs-unstable;
 
         job = "falco";
 
@@ -46,8 +41,6 @@
         notCritical = ''priority!~"[0-3]"'';
       in
       {
-        imports = [ "${unstable}/nixos/modules/services/security/falco.nix" ];
-
         options.toh.services.falco = {
           enable = lib.mkEnableOption "Falco, which watches the system calls of the machine for suspicious activity";
 
@@ -82,7 +75,6 @@
         config = lib.mkIf cfg.enable {
           services.falco = {
             enable = true;
-            package = unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.falco;
             settings = {
               inherit (cfg) priority;
 
