@@ -97,6 +97,16 @@
               type = lib.types.str;
               description = "LDAP group member attribute";
             };
+            schema = lib.mkOption {
+              type = lib.types.enum [
+                "rfc2307"
+                "rfc2307bis"
+              ];
+              description = ''
+                How the directory names the members of a group: by their name
+                (`rfc2307`) or by their distinguished name (`rfc2307bis`)
+              '';
+            };
             idMapping = lib.mkOption {
               type = lib.types.bool;
               description = "Whether to generate UIDs/GIDs for LDAP entries";

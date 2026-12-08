@@ -104,6 +104,7 @@
               groupNameAttribute = "cn";
               groupGidNumber = "gidNumber";
               groupMemberAttribute = "member";
+              schema = "rfc2307bis";
               idMapping = false;
               ignoredGroups = [
                 "admin"

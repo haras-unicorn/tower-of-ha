@@ -96,19 +96,6 @@ library, `meta`, Envoy, Valkey, Patroni, the users and apps modules of the
 services, the faults, `dev test` and the init scripts closely, and the rest of
 the tree only with searches.
 
-### Magic values
-
-What is left goes in the fourth pass, since each fix changes a script, a config
-that a test builds, or the CLI (decided 2026-12-05).
-
-- `src/nix/services/sssd/default.nix`: `ldap_schema = "rfc2307bis"` assumes that
-  the directory names the members of a group by their DN, which LLDAP does. That
-  is a hidden dependency on the implementation of the directory. The capability
-  could say which schema its implementation serves, and SSSD read it from there;
-  it may not be fixable if every implementation needs its own SSSD settings. It
-  goes with the contracts of the capabilities, since the CLI shows every option
-  of a capability.
-
 ### Style
 
 - **Mustache in Nushell.** `cli/backup.nu` and `cli/restore.nu` use double
