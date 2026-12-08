@@ -287,6 +287,17 @@ Service work that fits no step so far.
   systemd-nspawn does not collect. The kill now fails after `shutdownTimeout`
   and names the parents, but why nspawn hangs is not known yet. It happened in
   two of the four Samba runs that got to the second kill, and in no other test.
+- **Readiness targets for proxy and DNS.** The lease of an app releases its lock
+  through the proxy, but nothing orders it before Envoy and CoreDNS, so on a
+  shutdown they can stop first and the release hangs.
+  `contracts-chat-synapse-rolling` failed on it on 2026-12-08, with the lease
+  waiting 90 seconds for SIGKILL. The stop of a lease now waits at most its TTL,
+  after which the lock runs out anyway, but a clean stop should release at once:
+  the proxy and DNS need readiness targets like the other capabilities,
+  `toh-proxy-online.target` and `toh-dns-online.target`, and every service that
+  goes through them should be ordered after them. More abstract targets like
+  these are part of a later, thorough pass over the systemd units, which should
+  use what systemd offers. Asked for on 2026-12-08.
 - **A dead first nameserver slows every lookup.** The glibc resolver tries the
   nameservers of a machine in order and waits its full timeout on a dead one, so
   a machine whose first CoreDNS is down resolves slowly until it comes back.

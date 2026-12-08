@@ -59,9 +59,13 @@
                     }
                 '';
                 startLimitIntervalSec = 0;
+                # NOTE: the release goes through the proxy, which may stop
+                # before this service on a shutdown; the lock runs out after
+                # its TTL anyway, so a stop waits no longer than that
                 serviceConfig = {
                   Restart = "always";
                   RestartSec = lease.ttl;
+                  TimeoutStopSec = lease.ttl;
                 };
               };
             }) leases
