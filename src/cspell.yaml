@@ -45,7 +45,6 @@ ignoreWords:
   - timesyncd
   - chrony
   - initstepslew
-  - minioadmin
   - oneshot
   - nixpkgs
   - virtualisation
