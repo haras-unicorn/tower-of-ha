@@ -125,16 +125,10 @@ From the human's read.
   parked), so it stays a file of its own. `build.nix` is the module that builds
   the bundle, and its script is the `script.nu` of the program since 2026-12-07;
   the module keeps its name until the names of the modules change.
-- `src/nix/programs/cli/`: the scripts of the CLI are in `toh/` and `nixos/`,
-  one folder per part, because a part reads every `.nu` file of its folder. They
-  become the one `script.nu` of the anatomy in the fourth pass, since joining
-  them changes the text of the CLI. `backup.nix` stays a file of its own until
-  step 10.
-- `src/nix/lib/nushell.nix` and `src/nix/programs/cli/lib.nix`: two leftovers of
-  the overlays keep the text of every script as it was. The CLI starts with an
-  empty part, which only adds empty lines, and the rendered text of a part is
-  named after the attribute of its package, which needs `attr` next to `name`.
-  Both go in the fourth pass.
+- `src/nix/programs/cli/`: the commands of the CLI on a machine are the one
+  `script.nu` of the anatomy since 2026-12-08. The `toh/` part, which the
+  package of the flake builds too, stays a folder of its own until step 10, and
+  so does `backup.nix`.
 - **No overlays of our own.** ToH ships no packages, so it should have no
   overlays. What is left in `src/nix/overlays/` comes from haraspkgs instead:
   `flake-root` and `writeNushellApplication` are the same packages there, and
@@ -143,10 +137,11 @@ From the human's read.
   `src/nix/overlays/`, the `tohPackages` namespace in `src/nix/namespace.nix`
   and the `overlays-nixos` module that hands it to the machines; the machines
   then only get the overlay of haraspkgs itself, for `harasPackages`. It goes in
-  the fourth pass, because dropping our `flake-root` rebuilds every test and a
-  new haraspkgs may change its other helpers too. The `writeNushellApplication`
-  of haraspkgs needs a way to put a library on the include path first, like the
-  `includePath` of ours, which the scripts use to find `src/nu`.
+  the fifth sweep of the fourth pass, because dropping our `flake-root` rebuilds
+  every test and a new haraspkgs may change its other helpers too. The
+  `writeNushellApplication` of haraspkgs needs a way to put a library on the
+  include path first, like the `includePath` of ours, which the scripts use to
+  find `src/nu`.
 
 ## NixOS 26.11
 
@@ -168,13 +163,17 @@ From the human's read.
   unfinished and have no test; their `NOTE` says to ignore them. They are
   commands of the CLI, so they moved into its folder and get written for real in
   step 10.2.
-- `src/nix/programs/cli/nixos/deploy.nu`: `main deploy` logs in with `ssh` and
+- `src/nix/programs/cli/script.nu`: `main deploy` logs in with `ssh` and
   `deploy` on the default port of `ssh`, not the port of the shell, and
   `main image` reads `$machine.system` and `$machine.configuration`, which no
-  machine of the CLI has.
-- `src/nix/programs/cli/nixos/cluster.nu`: `toh machine pick` without
-  `--with-secrets` returns the machine with its secrets anyway, because the
-  branch without them does not return.
+  machine of the CLI has. `toh machine pick` without `--with-secrets` returns
+  the machine with its secrets anyway, because the branch without them does not
+  return.
+- `src/nix/lib/nushell.nix` and `src/nix/programs/cli/lib.nix`: two leftovers of
+  the overlays keep the text of the CLI as it was. The CLI starts with an empty
+  part, which only adds empty lines, and the rendered text of a part is named
+  after the attribute of its package, which needs `attr` next to `name`. They
+  stay until step 10, because the package of the flake builds through them too.
 
 ## Step 11: ACL
 

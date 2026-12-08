@@ -102,7 +102,7 @@
                   pkgs.tohPackages.flake-root
                   pkgs.openssh
                 ];
-                textDir = ./nixos;
+                textFile = ./script.nu;
                 textVariables = builtins.mapAttrs (_: builtins.toJSON) {
                   TOH_SOURCE = config.toh.meta.source;
                   TOH_CLUSTER = cluster;
