@@ -84,3 +84,4 @@ ignoreWords:
   - etcdserver
   - etcdutl
   - fetchpatch
+  - subtest
