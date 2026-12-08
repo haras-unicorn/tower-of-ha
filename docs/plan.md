@@ -1165,7 +1165,17 @@ and the move to NixOS 26.11 is pass 5.
    of tier 3 left out; the two Samba tests of restarts failed under load and
    passed alone. Changed on 2026-12-08: a fifth sweep after the CLI removes what
    haraspkgs now provides, because the helpers that started here move into
-   haraspkgs.
+   haraspkgs. **Sweep 4 done** on 2026-12-08: the CLI of a machine without
+   `tryEval` and without the nulls of the capabilities it does not have; each
+   part gets the values of its capability itself, like the port of the shell,
+   which the commands of OpenSSH now use, and the admin of LDAP, which LLDAP
+   provides to the cluster. The commands of the machine are one `script.nu`,
+   backup and restore one part, and the helper server of S3 is gone, because no
+   test used it. The copy of OpenSSH logs in as the user of the target. A lease
+   stops within its TTL, because `contracts-chat-synapse-rolling` showed that
+   its release can lose the race against the proxy on a shutdown; the to-do list
+   has the targets that fix it for good. 155 tests passed, the 3 of tier 3 left
+   out; `contracts-kv-valkey-kill` failed under load and passed alone.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
    a sweep of tier 2 passes.
