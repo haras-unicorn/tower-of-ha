@@ -5,8 +5,7 @@
     capability = "time";
     implementation = "chronyd";
     server = {
-      toh.services.chronyd.enable = true;
-      toh.services.chronyd.serve = true;
+      toh.capabilities.time.enable = true;
     };
     test = {
       toh.test.ntp.enable = true;

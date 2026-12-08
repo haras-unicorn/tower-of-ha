@@ -645,7 +645,9 @@ own in `src/nix/services/`, on every machine, which takes time from the machines
 that serve it and none of them on a machine that serves. The implementation
 follows `time` like every other one and adds the server part. Both set up the
 one `services.chrony` of NixOS, each its own half. It changes the tests, so it
-goes in the fourth pass.
+goes in the fourth pass. **Done** on 2026-12-08: the client is
+`toh.services.chrony-client`, which a deployment turns on on every machine, and
+`chronyd` follows `time`, turns the client on and only adds what serving needs.
 
 A deployment turns on capabilities and picks who implements them, so an
 implementation can be swapped without touching anything else. Each level sets

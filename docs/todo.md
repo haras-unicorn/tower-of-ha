@@ -112,13 +112,8 @@ From the human's read.
   there.
 - **Capabilities.** What is left of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
-  Chrony does not follow its capability yet, because it runs on every machine as
-  a client and the `enable` of `time` only means serving, so today it sets that
-  `enable` itself from its `serve`, and the tests of Chrony still turn on the
-  service. In the fourth pass its client side becomes a service of its own (see
-  the design, decided 2026-12-06), and the tests turn on `time`. The tags of the
-  implementations have no options yet; an option of a service moves into its tag
-  once a deployment has to tune it through the capability.
+  the tags of the implementations have no options yet; an option of a service
+  moves into its tag once a deployment has to tune it through the capability.
 - **Contracts of `shell`, `actions`, `webchat`, `alerts-chat` and `leasing`.**
   The five capabilities of 2026-12-04 have only `enable` and `implementation`
   (and the apps of `leasing`), and no contract test of their own; the tests of

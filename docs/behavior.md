@@ -94,10 +94,13 @@ Tests: `contracts-filesystem-cephfs`, `services-cephfs`,
   metadata server dies, that takes up to about two minutes (see the
   [design](./design.md#decisions)), and the test waits for it.
 
-## chronyd
+## Chrony
 
-Tests: `contracts-time-chronyd`, `services-chronyd`, and the VM test
-`services-chronyd-clock`.
+The client of Chrony keeps the clock of a machine, and `chronyd` serves time on
+top of it.
+
+Tests: `contracts-time-chronyd`, `services-chrony-client`, and the VM test
+`services-chrony-client-clock`.
 
 - **Shows:** every serving machine answers over NTP. `toh-time-synchronized` and
   a service that depends on it go down and come back when chronyd is stopped,

@@ -2,7 +2,7 @@
 
 let
   machine = {
-    toh.services.chronyd.enable = true;
+    toh.services.chrony-client.enable = true;
 
     systemd.services.time-dependant = selfLib.systemd.follows [ "toh-time-synchronized.target" ] // {
       description = "Service dependant on time synchronization";
@@ -16,7 +16,7 @@ let
   };
 in
 {
-  self.nixosTests.services-chronyd = selfLib.test.makeNixosTest {
+  self.nixosTests.services-chrony-client = selfLib.test.makeNixosTest {
     toh.test.tier = 1;
     toh.test.ntp.enable = true;
 
@@ -63,7 +63,7 @@ in
 
   # NOTE: containers share the clock of the host, so the container test runs
   # chrony with -x; this test sets the clock of a vm
-  self.nixosTests.services-chronyd-clock = selfLib.test.makeNixosTest {
+  self.nixosTests.services-chrony-client-clock = selfLib.test.makeNixosTest {
     toh.test.tier = 3;
     toh.test.kind = "vm";
     toh.test.ntp.enable = true;
