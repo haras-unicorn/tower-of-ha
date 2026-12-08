@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-lldap-users = {
     flake = true;
@@ -11,24 +13,13 @@
       let
         cfg = config.toh.services.lldap;
 
+        ldap = config.toh.capabilities.ldap;
+
         name = "lldap";
         owner = name;
         group = name;
       in
       {
-        imports = [
-          {
-            toh.programs.cli.parts.lldap-admin = {
-              runtimeInputs = [
-                pkgs.openldap
-                pkgs.lldap
-                pkgs.curl
-              ];
-              textFile = ./users.nu;
-            };
-          }
-        ];
-
         options.toh.services = {
           lldap = {
             installAdminSecret = lib.mkEnableOption "LLDAP admin secret installation";
@@ -38,16 +29,27 @@
         };
 
         config = lib.mkMerge [
+          (lib.mkIf (selfLib.implementing.provides config "ldap" "lldap") {
+            toh.programs.cli.parts.lldap-admin = {
+              runtimeInputs = [
+                pkgs.openldap
+                pkgs.lldap
+                pkgs.curl
+              ];
+              textFile = ./users.nu;
+              textVariables = {
+                TOH_LDAP = builtins.toJSON {
+                  inherit (ldap) url baseDistinguishedName adminDistinguishedName;
+                };
+              };
+            };
+          })
           (lib.mkIf cfg.installAdminSecret {
             services.lldap.environment = {
               LLDAP_LDAP_USER_PASS_FILE = config.toh.meta.sops.secrets."lldap-admin-pass".path;
             };
 
-            toh.capabilities.ldap = {
-              # NOTE: all users are under ou=people + base DN
-              adminDistinguishedName = "uid=admin,ou=people,${config.toh.capabilities.ldap.baseDistinguishedName}";
-              adminPassword = config.toh.meta.sops.secrets."lldap-admin-pass".path;
-            };
+            toh.capabilities.ldap.adminPassword = config.toh.meta.sops.secrets."lldap-admin-pass".path;
 
             toh.meta.sops.secrets."lldap-admin-pass" = {
               inherit owner group;

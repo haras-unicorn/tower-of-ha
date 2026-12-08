@@ -83,6 +83,8 @@
               url = proxyUrl;
 
               baseDistinguishedName = baseDistinguishedName;
+              # NOTE: all users are under ou=people + base DN
+              adminDistinguishedName = "uid=admin,ou=people,${baseDistinguishedName}";
 
               additionalUsersDn = "ou=people";
               userObjectClass = "posixAccount";

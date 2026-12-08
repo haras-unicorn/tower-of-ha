@@ -174,6 +174,9 @@
             toh.programs.cli.parts.openssh = {
               runtimeInputs = [ pkgs.openssh ];
               textFile = ./default.nu;
+              textVariables = {
+                TOH_SHELL_PORT = builtins.toString shell.port;
+              };
             };
 
             toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "openssh";

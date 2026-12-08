@@ -1,3 +1,5 @@
+let port = r#'{{{TOH_SHELL_PORT}}}'#
+
 def --wrapped "main ssh shell" [--machine: string, ...args: string] {
   let args = $args | each { $"'($in)'" } | str join " "
 
@@ -5,7 +7,7 @@ def --wrapped "main ssh shell" [--machine: string, ...args: string] {
 
   ssh-agent bash -c $"echo '($machine.secrets."ssh-private")' \\
     | ssh-add - \\
-    && ssh -t ($args) ($machine.meta.user.user)@($machine.meta.network.ip) motd-wrap nu"
+    && ssh -t -p ($port) ($args) ($machine.meta.user.user)@($machine.meta.network.ip) motd-wrap nu"
 }
 
 def --wrapped "main ssh command" [--machine: string, command: string, ...args: string] {
@@ -15,7 +17,7 @@ def --wrapped "main ssh command" [--machine: string, command: string, ...args: s
 
   ssh-agent bash -c $"echo '($machine.secrets."ssh-private")' \\
     | ssh-add - \\
-    && ssh ($machine.meta.user.user)@($machine.meta.network.ip) '($command)' ($args)"
+    && ssh -p ($port) ($machine.meta.user.user)@($machine.meta.network.ip) '($command)' ($args)"
 }
 
 def --wrapped "main ssh copy" [from: string, to: string, ...args: string] {
@@ -53,10 +55,10 @@ def --wrapped "main ssh copy" [from: string, to: string, ...args: string] {
     $from
   }
   let destination = if $to_machine != null {
-    $"($from_machine.meta.user.user)@($to_machine.meta.network.ip):($to_split.1)"
+    $"($to_machine.meta.user.user)@($to_machine.meta.network.ip):($to_split.1)"
   } else {
     $to
   }
 
-  ssh-agent bash -c $"($keys) scp ($args) ($source) ($destination)"
+  ssh-agent bash -c $"($keys) scp -P ($port) ($args) ($source) ($destination)"
 }

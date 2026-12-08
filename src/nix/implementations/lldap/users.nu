@@ -1,3 +1,5 @@
+let ldap = r#'{{{TOH_LDAP}}}'# | from json
+
 # Search the LDAP directory via ldapsearch
 def --wrapped "main ldap search" [...args: string] {
   if $env.USER != root and $env.USER != lldap {
@@ -10,12 +12,12 @@ def --wrapped "main ldap search" [...args: string] {
   let base_args = if ($args | any { $in == "-b" }) {
     [ ]
   } else {
-    [ -b ($machine.meta.ldap.baseDistinguishedName) ]
+    [ -b $ldap.baseDistinguishedName ]
   }
 
   (ldapsearch -LLL
-    -H $machine.meta.ldap.url
-    -D $machine.meta.ldap.adminDistinguishedName
+    -H $ldap.url
+    -D $ldap.adminDistinguishedName
     -w ($machine.secrets | get lldap-admin-pass)
     ...($base_args)
     ...($args))

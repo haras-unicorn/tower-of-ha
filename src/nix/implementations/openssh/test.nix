@@ -3,9 +3,12 @@
 let
   cliCluster = {
     toh.test.clusters.node.amount = 2;
+    # NOTE: not the default port of ssh, so the commands of the CLI only
+    # pass when they take the port of the shell
     toh.test.clusters.node.module = {
       toh.programs.cli.enable = true;
       toh.capabilities.shell.enable = true;
+      toh.services.openssh.port = 2222;
     };
     toh.test.commands.perNode = [
       ''

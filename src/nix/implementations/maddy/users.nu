@@ -1,4 +1,5 @@
 let users = r#'{{{TOH_MADDY_USERS}}}'# | from json
+let domain = r#'{{{TOH_EMAIL_DOMAIN}}}'#
 
 def --wrapped "main email" [user: string, ...args: string] {
   let config = $users | get $user
@@ -20,7 +21,6 @@ def --wrapped "main email" [user: string, ...args: string] {
   let machine = toh machine current
 
   let imap_proxy = $machine.meta.proxies."maddy-imap".endpoint.imap
-  let domain = $machine.meta.email.domain
   let address = $"($user)@($domain)"
 
   let config = {
