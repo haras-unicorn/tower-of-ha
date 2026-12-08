@@ -79,103 +79,111 @@
           };
         };
 
-        config = lib.mkIf cfg.enable {
-          services.etcd = {
-            enable = true;
-            package = etcdPackage;
-            name = config.toh.meta.machine.name;
-            listenClientUrls = [
-              "https://${config.toh.meta.network.ip}:${clientPortString}"
-              "https://127.0.0.1:${clientPortString}"
+        config = lib.mkMerge [
+          (lib.mkIf (selfLib.implementing.provides config "leasing" "etcd") {
+            toh.capabilities.leasing = {
+              host = proxyAttrs.host;
+              port = proxyAttrs.port;
+            };
+          })
+          (lib.mkIf cfg.enable {
+            services.etcd = {
+              enable = true;
+              package = etcdPackage;
+              name = config.toh.meta.machine.name;
+              listenClientUrls = [
+                "https://${config.toh.meta.network.ip}:${clientPortString}"
+                "https://127.0.0.1:${clientPortString}"
+              ];
+              advertiseClientUrls = [ "https://${config.toh.meta.network.ip}:${clientPortString}" ];
+              listenPeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
+              initialCluster = initialCluster;
+              # NOTE: etcd reads this only while a member has no data yet, so a
+              # member that restarts stays in its cluster; a machine added to a
+              # running cluster would need existing, see the to-do list
+              initialClusterState = "new";
+              initialAdvertisePeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
+              initialClusterToken = "toh";
+
+              certFile = config.toh.meta.sops.secrets."etcd-public".path;
+              keyFile = config.toh.meta.sops.secrets."etcd-private".path;
+              trustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
+              peerCertFile = config.toh.meta.sops.secrets."etcd-public".path;
+              peerKeyFile = config.toh.meta.sops.secrets."etcd-private".path;
+              peerTrustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
+            };
+
+            toh.meta.ports.tcp.register = {
+              ${peerPortString} = "etcd-peer";
+              ${clientPortString} = "etcd-client";
+            };
+
+            # Open ports for client and peer communication
+            networking.firewall.allowedTCPPorts = [
+              peerPort
+              clientPort
             ];
-            advertiseClientUrls = [ "https://${config.toh.meta.network.ip}:${clientPortString}" ];
-            listenPeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
-            initialCluster = initialCluster;
-            # NOTE: etcd reads this only while a member has no data yet, so a
-            # member that restarts stays in its cluster; a machine added to a
-            # running cluster would need existing, see the to-do list
-            initialClusterState = "new";
-            initialAdvertisePeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
-            initialClusterToken = "toh";
 
-            certFile = config.toh.meta.sops.secrets."etcd-public".path;
-            keyFile = config.toh.meta.sops.secrets."etcd-private".path;
-            trustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
-            peerCertFile = config.toh.meta.sops.secrets."etcd-public".path;
-            peerKeyFile = config.toh.meta.sops.secrets."etcd-private".path;
-            peerTrustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
-          };
+            systemd.services.etcd = selfLib.systemd.follows [
+              "toh-network-online.target"
+              "toh-time-synchronized.target"
+            ];
 
-          toh.meta.ports.tcp.register = {
-            ${peerPortString} = "etcd-peer";
-            ${clientPortString} = "etcd-client";
-          };
+            systemd.targets.toh-config-online = selfLib.systemd.boundTo [ "etcd.service" ];
 
-          # Open ports for client and peer communication
-          networking.firewall.allowedTCPPorts = [
-            peerPort
-            clientPort
-          ];
+            environment.systemPackages = [
+              etcdPackage
+            ];
 
-          systemd.services.etcd = selfLib.systemd.follows [
-            "toh-network-online.target"
-            "toh-time-synchronized.target"
-          ];
-
-          systemd.targets.toh-config-online = selfLib.systemd.boundTo [ "etcd.service" ];
-
-          environment.systemPackages = [
-            etcdPackage
-          ];
-
-          programs.rust-motd.settings = {
-            service_status = {
-              etcd = "etcd";
-            };
-          };
-
-          toh.meta.backends.etcd = {
-            endpoint.tcp = {
-              port = "etcd-client";
-              layer7Protocol = "https";
-              sslTermination = "passthrough";
-            };
-            health.endpoint.https = {
-              port = "etcd-client";
-              path = "health";
-            };
-          };
-
-          toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
-            name = "etcd";
-            ca = "etcd-ca-public";
-            attrs = {
-              owner = config.systemd.services.etcd.serviceConfig.User;
-              group = config.systemd.services.etcd.serviceConfig.User;
-            };
-          };
-
-          toh.meta.cryl.machine = [
-            {
-              etcd = {
-                generations = [
-                  (selfLib.programs.pki.tlsLeaf {
-                    name = "etcd";
-                    commonName = "toh";
-                    sans = [
-                      proxyAttrs.host
-                      config.toh.meta.network.ip
-                      "localhost"
-                      "127.0.0.1"
-                    ];
-                  })
-                ];
+            programs.rust-motd.settings = {
+              service_status = {
+                etcd = "etcd";
               };
-            }
-          ];
+            };
 
-          toh.programs.pki.generateCa = true;
-        };
+            toh.meta.backends.etcd = {
+              endpoint.tcp = {
+                port = "etcd-client";
+                layer7Protocol = "https";
+                sslTermination = "passthrough";
+              };
+              health.endpoint.https = {
+                port = "etcd-client";
+                path = "health";
+              };
+            };
+
+            toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
+              name = "etcd";
+              ca = "etcd-ca-public";
+              attrs = {
+                owner = config.systemd.services.etcd.serviceConfig.User;
+                group = config.systemd.services.etcd.serviceConfig.User;
+              };
+            };
+
+            toh.meta.cryl.machine = [
+              {
+                etcd = {
+                  generations = [
+                    (selfLib.programs.pki.tlsLeaf {
+                      name = "etcd";
+                      commonName = "toh";
+                      sans = [
+                        proxyAttrs.host
+                        config.toh.meta.network.ip
+                        "localhost"
+                        "127.0.0.1"
+                      ];
+                    })
+                  ];
+                };
+              }
+            ];
+
+            toh.programs.pki.generateCa = true;
+          })
+        ];
       };
   };
 }

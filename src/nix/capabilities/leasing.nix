@@ -18,6 +18,16 @@
             '';
           };
 
+          host = lib.mkOption {
+            type = lib.types.str;
+            description = "The host that the machines with leases ask for them";
+          };
+
+          port = lib.mkOption {
+            type = lib.types.port;
+            description = "The port that the machines with leases ask for them on";
+          };
+
           apps = lib.mkOption {
             default = { };
             description = ''
