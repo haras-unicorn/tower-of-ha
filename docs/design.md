@@ -476,6 +476,10 @@ below follows them.
     `toh.overlays` goes away, and what modules build from the config of a
     machine comes from NixOS options, see the
     [anatomy](#anatomy-of-services-and-programs). **Done** on 2026-12-02.
+    Changed on 2026-12-08: ToH has no overlays of its own, because it ships no
+    packages; the helpers it had (`flake-root`, `writeNushellApplication`,
+    `mustacheRenderer`) come from haraspkgs, and the `tohPackages` namespace is
+    gone.
 - The NixOS modules become `self.nixosModules` with `flake = true`, so a
   deployment can import them. `nixosModules.default` imports all of them.
 - Tests become `self.nixosTests` (containers). Unit tests become

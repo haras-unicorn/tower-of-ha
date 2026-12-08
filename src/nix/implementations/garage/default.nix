@@ -179,7 +179,7 @@
                 RemainAfterExit = true;
               };
               script = lib.getExe (
-                pkgs.tohPackages.writeNushellApplication {
+                pkgs.harasPackages.writeNushellApplication {
                   name = "garage-config";
                   text = ''
                     open -r ${config.toh.meta.sops.secrets."garage-node-key".path}

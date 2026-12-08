@@ -57,7 +57,7 @@
 
         forgejoRunner = selfLib.nushell.makeApplication pkgs {
           name = "forgejo-runner";
-          runtimeInputs = [ pkgs.tohPackages.mustacheRenderer ];
+          runtimeInputs = [ pkgs.harasPackages.mustacheRenderer ];
           textFile = ./default.nu;
           textVariables = {
             TOH_FORGEJO_RUNNER_CONFIG_TEMPLATE = configTemplate;

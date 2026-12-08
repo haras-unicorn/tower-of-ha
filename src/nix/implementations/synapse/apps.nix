@@ -30,7 +30,7 @@
 
         runsApps = cfg.enable && clusterApps != [ ];
 
-        script = pkgs.tohPackages.writeNushellApplication {
+        script = pkgs.harasPackages.writeNushellApplication {
           name = "synapse-apps";
           runtimeInputs = [ config.services.matrix-synapse.package ];
           text = pkgs.harasPackages.renderMustacheText {

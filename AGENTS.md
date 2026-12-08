@@ -36,12 +36,11 @@ flake-parts module.
 - `src/nix/programs/`: one folder per program, something a machine or a person
   runs that is no process of the cluster, like the `toh` CLI. Its `lib.nix`
   holds its values in `self.lib.programs.<name>`.
-- `src/nix/overlays/`: packages and package helpers under `pkgs.tohPackages`.
 - `src/nu/`: the shared Nushell library of the scripts, which they load with
-  `use toh *`. Every built script finds it through `--include-path` in its
-  shebang, and the dev shell through `NU_LIB_DIRS`. It is a shared asset, and it
-  is in `src/` and not in a top-level `assets/` so that all the source stays
-  under `src/`.
+  `use toh *`. Every built script finds it through the `libraries` of
+  `writeNushellApplication`, and the dev shell through `NU_LIB_DIRS`. It is a
+  shared asset, and it is in `src/` and not in a top-level `assets/` so that all
+  the source stays under `src/`.
 - `src/nix/test/`: shared helpers and modules for the NixOS tests. Under
   `contracts/`, one contract test per capability; each implementation plugs
   itself in from its own `contract.nix` (see the design's contract shape). Under

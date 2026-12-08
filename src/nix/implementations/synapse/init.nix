@@ -30,7 +30,7 @@
           else
             builtins.throw "Synapse database type not supported";
 
-        script = pkgs.tohPackages.writeNushellApplication {
+        script = pkgs.harasPackages.writeNushellApplication {
           name = "synapse-config";
           text = pkgs.harasPackages.renderMustacheText {
             name = "synapse-config-text";

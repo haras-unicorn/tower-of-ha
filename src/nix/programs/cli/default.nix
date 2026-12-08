@@ -99,7 +99,7 @@
                 runtimeInputs = [
                   pkgs.gum
                   pkgs.openbao
-                  pkgs.tohPackages.flake-root
+                  pkgs.harasPackages.flake-root
                   pkgs.openssh
                 ];
                 textFile = ./script.nu;

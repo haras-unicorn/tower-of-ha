@@ -54,7 +54,7 @@
           };
         };
 
-        prepare = pkgs.tohPackages.writeNushellApplication {
+        prepare = pkgs.harasPackages.writeNushellApplication {
           name = "${name}-prepare";
           text = pkgs.harasPackages.renderMustacheText {
             name = "${name}-prepare-text";

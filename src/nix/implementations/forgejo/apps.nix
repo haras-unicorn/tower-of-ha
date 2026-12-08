@@ -35,7 +35,7 @@
           }
         ) clusterApps;
 
-        script = pkgs.tohPackages.writeNushellApplication {
+        script = pkgs.harasPackages.writeNushellApplication {
           name = "forgejo-apps";
           runtimeInputs = [ config.services.forgejo.package ];
           text = pkgs.harasPackages.renderMustacheText {

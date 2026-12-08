@@ -403,7 +403,7 @@
                 RestartSec = cfg.accountsRetrySeconds;
               };
               script = lib.getExe (
-                pkgs.tohPackages.writeNushellApplication {
+                pkgs.harasPackages.writeNushellApplication {
                   name = "maddy-accounts";
                   runtimeInputs = [ config.services.maddy.package ];
                   text = ''

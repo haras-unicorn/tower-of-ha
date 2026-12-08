@@ -103,9 +103,9 @@
               "${storageSettingsPath}"
             ];
             systemd.services.openbao = selfLib.systemd.follows [ "toh-database-online.target" ] // {
-              path = [ pkgs.tohPackages.mustacheRenderer ];
+              path = [ pkgs.harasPackages.mustacheRenderer ];
               preStart = lib.getExe (
-                pkgs.tohPackages.writeNushellApplication {
+                pkgs.harasPackages.writeNushellApplication {
                   name = "openbao-render-storage-settings";
                   text = ''
                     (mustache-renderer

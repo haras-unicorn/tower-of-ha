@@ -119,19 +119,6 @@ From the human's read.
   `script.nu` of the anatomy since 2026-12-08. The `toh/` part, which the
   package of the flake builds too, stays a folder of its own until step 10, and
   so does `backup.nix`.
-- **No overlays of our own.** ToH ships no packages, so it should have no
-  overlays. What is left in `src/nix/overlays/` comes from haraspkgs instead:
-  `flake-root` and `writeNushellApplication` are the same packages there, and
-  `mustacheRenderer` goes into haraspkgs in its next release. Once that release
-  is out, update haraspkgs, take all three from there, and drop
-  `src/nix/overlays/`, the `tohPackages` namespace in `src/nix/namespace.nix`
-  and the `overlays-nixos` module that hands it to the machines; the machines
-  then only get the overlay of haraspkgs itself, for `harasPackages`. It goes in
-  the fifth sweep of the fourth pass, because dropping our `flake-root` rebuilds
-  every test and a new haraspkgs may change its other helpers too. The
-  `writeNushellApplication` of haraspkgs needs a way to put a library on the
-  include path first, like the `includePath` of ours, which the scripts use to
-  find `src/nu`.
 
 ## NixOS 26.11
 

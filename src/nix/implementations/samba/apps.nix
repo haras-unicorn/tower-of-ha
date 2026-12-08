@@ -31,7 +31,7 @@
           }
         ) clusterApps;
 
-        script = pkgs.tohPackages.writeNushellApplication {
+        script = pkgs.harasPackages.writeNushellApplication {
           name = "samba-apps";
           runtimeInputs = [ config.services.samba.package ];
           text = pkgs.harasPackages.renderMustacheText {

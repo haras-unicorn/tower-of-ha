@@ -118,9 +118,9 @@ in
 
         partsText = builtins.foldl' (text: part: text + "\n\n" + partText part) "" parts;
       in
-      pkgs.tohPackages.writeNushellApplication {
+      pkgs.harasPackages.writeNushellApplication {
         inherit name;
-        includePath = selfLib.nushell.library;
+        libraries = [ selfLib.nushell.library ];
         runtimeInputs = [ pkgs.nushell ] ++ builtins.concatMap (part: part.runtimeInputs or [ ]) parts;
         text = ''
           def "toh name" [] {

@@ -1,6 +1,6 @@
 # The shared library of the Nushell scripts of ToH. The built scripts find it
-# through `--include-path` in their shebang, and the dev shell through
-# `NU_LIB_DIRS`, so a script says `use toh *`.
+# through the `libraries` of `writeNushellApplication`, and the dev shell
+# through `NU_LIB_DIRS`, so a script says `use toh *`.
 
 # Runs a task until it succeeds and returns the record of `complete` of the
 # run that did. A run succeeds when `until` says so, by default when it exits
