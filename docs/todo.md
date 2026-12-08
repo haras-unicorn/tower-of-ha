@@ -100,10 +100,6 @@ the tree only with searches.
 
 From the human's read.
 
-- **Anatomy.** What is left of the
-  [anatomy](./design.md#anatomy-of-services-and-programs) changes the text of
-  scripts, so it goes in the fourth pass: the scripts joined per part, as listed
-  there.
 - **Capabilities.** What is left of
   [capabilities and implementations](./design.md#capabilities-and-implementations):
   the tags of the implementations have no options yet; an option of a service
