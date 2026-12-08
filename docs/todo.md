@@ -96,12 +96,6 @@ library, `meta`, Envoy, Valkey, Patroni, the users and apps modules of the
 services, the faults, `dev test` and the init scripts closely, and the rest of
 the tree only with searches.
 
-### Style
-
-- **Mustache in Nushell.** `cli/backup.nu` and `cli/restore.nu` use double
-  braces, which escape HTML, in the name of a command, so the template makes
-  code; they go with the CLI.
-
 ### Layout
 
 From the human's read.
