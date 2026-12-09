@@ -30,35 +30,13 @@ def --wrapped "main email" [user: string, ...args: string] {
         default: true
         email: $address
         display-name: $user
-        backend: {
-          type: "imap"
-          host: $imap_proxy.host
-          port: $imap_proxy.port
-          encryption: {
-            type: "tls"
-          }
-          login: $address
-          auth: {
-            type: "password"
-            raw: $password
-          }
+        imap: {
+          server: $"imaps://($imap_proxy.host):($imap_proxy.port)"
+          sasl: (login $address $password)
         }
-        message: {
-          send: {
-            backend: {
-              type: "smtp"
-              host: $domain
-              port: 25
-              encryption: {
-                type: "tls"
-              }
-              login: $address
-              auth: {
-                type: "password"
-                raw: $password
-              }
-            }
-          }
+        smtp: {
+          server: $"smtps://($domain):25"
+          sasl: (login $address $password)
         }
       }
     }
@@ -76,4 +54,8 @@ def --wrapped "main email" [user: string, ...args: string] {
 
   rm -rf $tmp
   exit 0
+}
+
+def "login" [address: string, password: string]: nothing -> record {
+  { plain: { authcid: $address, passwd: { raw: $password } } }
 }

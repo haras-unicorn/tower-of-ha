@@ -322,6 +322,7 @@ ignoreWords:
   - authdb
   - imapsql
   - sasl
+  - authcid
   - dmarc
   - msgpipeline
   - mtasts
