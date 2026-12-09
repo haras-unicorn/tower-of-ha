@@ -1175,10 +1175,29 @@ and the move to NixOS 26.11 is pass 5.
    stops within its TTL, because `contracts-chat-synapse-rolling` showed that
    its release can lose the race against the proxy on a shutdown; the to-do list
    has the targets that fix it for good. 155 tests passed, the 3 of tier 3 left
-   out; `contracts-kv-valkey-kill` failed under load and passed alone.
+   out; `contracts-kv-valkey-kill` failed under load and passed alone. Changed
+   on 2026-12-09: haraspkgs 1.7 came with nixpkgs 26.11, so the fifth pass is
+   part of the fifth sweep. **Sweep 5 done** on 2026-12-09: the helpers and
+   overlays of haraspkgs instead of ours, with Nushell and Bash of the dev shell
+   from its modules, and Falco from NixOS 26.11, so the input of unstable is
+   gone. On 26.11 the etcd patch goes on the one package of etcd 3.7, journald
+   takes `settings`, the scripts run on Nushell 0.116 and the faults pass the
+   rules of ruff 0.17. The driver of the tests keeps what a container told it
+   about its boot, so a revived container makes it forget that, and `notify.nix`
+   is gone. Element is served from a copy without symlinks, because
+   static-web-server 2.44 refuses those that lead out of its root; Garage is
+   Garage 2, because 1.3 reached its end of life; the directory of a CephFS
+   mount is made through libcephfs, because cephfs-shell breaks on the new cmd2;
+   `toh email` has the config of Himalaya 2; and OpenBao and the runner of
+   Forgejo work around the mustache renderer of haraspkgs 1.7, which the to-do
+   list has. 155 tests passed, the 3 of tier 3 left out;
+   `contracts-git-forgejo-split` and
+   `contracts-oidc-authelia-restart-oldest-first` failed under load and passed
+   alone.
 5. **NixOS 26.11 (M).** Move to the `nixos-26.11` branch of nixpkgs, with the
    entries under NixOS 26.11 in the to-do list and Falco from nixpkgs. Done when
-   a sweep of tier 2 passes.
+   a sweep of tier 2 passes. **Done** on 2026-12-09, in sweep 5 of the fourth
+   pass.
 
 ## Step 10: CLI
 
