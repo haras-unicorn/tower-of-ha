@@ -7,6 +7,9 @@ let group = r#'{{{TOH_FORGEJO_RUNNER_GROUP}}}'#
 def "main" [] {
   let secret = open --raw $secret_path | str trim
 
+  # NOTE: the renderer of haraspkgs 1.7 gives the file its owner and mode
+  # before it writes the text, so with 400 for another user it cannot write
+  # it; it writes with 600, and the owner and mode are set after
   (mustache-renderer
     --variables (
       {
@@ -16,8 +19,9 @@ def "main" [] {
     )
     --template $config_template
     --out $config_path
-    --chmod 400
-    --chown $"($user):($group)")
+    --chmod 600)
+  chown $"($user):($group)" $config_path
+  chmod 400 $config_path
 }
 
 # The id Forgejo gives a runner that it registers with a shared secret: the

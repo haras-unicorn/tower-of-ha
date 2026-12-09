@@ -22,15 +22,7 @@
         database = config.toh.capabilities.database;
         instance = database.instances.openbao;
 
-        variablesFormat = pkgs.formats.toml { };
         settingsFormat = pkgs.formats.json { };
-        storageVariables =
-          if database.protocol == "postgresql" then
-            variablesFormat.generate "openbao-storage-variables" {
-              DATABASE_OPENBAO_URL = "${instance.url}";
-            }
-          else
-            builtins.throw "Unsupported database protocol ${database.protocol} for openbao";
         storageTemplate =
           if database.protocol == "postgresql" then
             settingsFormat.generate "openbao-storage-template" {
@@ -107,13 +99,22 @@
               preStart = lib.getExe (
                 pkgs.harasPackages.writeNushellApplication {
                   name = "openbao-render-storage-settings";
+                  # NOTE: the renderer of haraspkgs 1.7 gives the file its
+                  # mode before it writes the text, so with 400 it cannot write
+                  # it; it writes with 600, and the mode is set after; it also
+                  # reads a variable that names a file only when it is no
+                  # symlink, which the url is, so the url is read here
                   text = ''
                     (mustache-renderer
-                      --variables "${storageVariables}"
+                      --variables (
+                        { DATABASE_OPENBAO_URL: (open --raw "${instance.url}") }
+                        | to toml
+                      )
                       --template "${storageTemplate}"
                       --out "${storageSettingsPath}"
-                      --chmod 400
-                      --chown "${user}:${group}")
+                      --chmod 600)
+                    chown "${user}:${group}" "${storageSettingsPath}"
+                    chmod 400 "${storageSettingsPath}"
                   '';
                 }
               );

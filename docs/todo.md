@@ -226,6 +226,19 @@ From the human's read.
 
 Service work that fits no step so far.
 
+- **The order of the mustache renderer of haraspkgs.** Since 1.7, the
+  `mustache-renderer` of haraspkgs gives its output file the owner and mode of
+  `--chown` and `--chmod` before it writes the text, so that a secret is never
+  readable by anyone else. With `--chmod 400`, or an owner that is not the user
+  who renders, it then cannot write the file. So `openbao/default.nix` and
+  `forgejo-runner/default.nu` render with `600` and set the owner and mode after.
+  It also reads a variable that names a file only when `path type` says `file`,
+  which is `symlink` for a symlink, like the database url of OpenBao in `/etc`,
+  so `openbao/default.nix` reads the url itself. Once the renderer writes with
+  `600` first, sets the asked owner and mode after the text, and follows
+  symlinks, which is a haraspkgs issue first, drop both workarounds. Found on
+  2026-12-09.
+
 - **The client side of secrets as a service of its own.** Every machine fetches
   and shreds its age key and refreshes its token of OpenBao, through
   `openbao-users` of the OpenBao implementation, though it only uses the
