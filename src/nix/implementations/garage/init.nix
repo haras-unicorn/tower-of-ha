@@ -15,7 +15,7 @@
 
         garageInit = selfLib.nushell.makeApplication pkgs {
           name = "garage-init";
-          runtimeInputs = [ pkgs.garage ];
+          runtimeInputs = [ config.services.garage.package ];
           textFile = ./init.nu;
           textVariables = {
             TOH_GARAGE_INIT_KEYS = builtins.toJSON cfg.init.keys;

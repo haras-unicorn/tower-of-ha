@@ -113,13 +113,13 @@
             virtualisation.diskSize = 1024 * (cfg.capacityInMB + 16);
 
             environment.systemPackages = [
-              pkgs.garage
+              config.services.garage.package
               pkgs.s3cmd
             ];
 
             services.garage = {
               enable = true;
-              package = pkgs.garage;
+              package = pkgs.garage_2;
 
               extraEnvironment = {
                 GARAGE_CONFIG_FILE = "/run/secrets/garage.toml";
