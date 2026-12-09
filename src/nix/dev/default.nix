@@ -132,9 +132,7 @@
           pkgs.nil
           pkgs.nix
 
-          pkgs.nushell
           pkgs.ruff
-          pkgs.bashInteractive
           pkgs.fd
           pkgs.mdbook
           pkgs.delta
@@ -151,7 +149,6 @@
       in
       {
         packages = [
-          pkgs.harasPackages.flake-root
           nixfmtWrapped
           prettierWrapped
           taploWrapped
@@ -160,12 +157,10 @@
         ]
         ++ external;
 
-        # NOTE: the path of the repository is known only once the shell runs,
-        # so the library of the Nushell scripts is found from there for the
-        # editor and the checks
-        shellHook = ''
-          export NU_LIB_DIRS="$(flake-root)/src/nu"
-        '';
+        nushell = {
+          enable = true;
+          libraries = [ "src/nu" ];
+        };
 
         git = {
           enable = true;
