@@ -92,7 +92,9 @@ whose names match. So work on one area runs, for example,
 A run of many tests takes longer than an agent's tool call may last. So the
 agent runs one or two tests at a time, and the human runs bigger sweeps with
 `dev test` and passes on the names of the failed tests; their logs are in
-`nix log`.
+`nix log`. A single test builds and shows its log straight from the flake, with
+`nix build` and `nix log` of `<flake>#lib.x86_64-linux.nixosTests.<name>`; no
+extra flake is needed to reach it.
 
 The tests are also memory hungry to run: each one boots several machines with
 databases, filesystems and networks. A test that runs out of time under swapping
