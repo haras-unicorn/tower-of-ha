@@ -14,11 +14,11 @@
         };
 
         config = lib.mkIf cfg.enable {
-          services.journald.extraConfig = ''
-            SystemMaxUse=750M
-            SystemMaxFileSize=100M
-            MaxRetentionSec=1month
-          '';
+          services.journald.settings.Journal = {
+            SystemMaxUse = "750M";
+            SystemMaxFileSize = "100M";
+            MaxRetentionSec = "1month";
+          };
         };
       };
   };
