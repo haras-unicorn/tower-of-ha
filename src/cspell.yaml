@@ -212,6 +212,8 @@ ignoreWords:
   - perfstandbyok
   - hasattr
   - cephfs
+  - libcephfs
+  - mkdirs
   - monmap
   - monmaptool
   - authtool

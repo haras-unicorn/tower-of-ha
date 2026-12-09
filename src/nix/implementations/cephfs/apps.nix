@@ -219,11 +219,7 @@
                   after = afterServices;
                   requires = afterServices;
                   path = [ cephPackage ];
-                  # NOTE: cephfs-shell imports distro, which the python env of
-                  # nixpkgs' ceph lacks; adding it there rebuilds all of ceph
-                  environment.PYTHONPATH = lib.makeSearchPath cephPackage.pythonEnv.sitePackages [
-                    cephPackage.pythonEnv.pkgs.distro
-                  ];
+                  environment.PYTHONPATH = "${cephPackage}/${cephPackage.pythonEnv.sitePackages}";
                   script = ''
                     ${lib.optionalString erase ''
                       shopt -s extglob
@@ -239,14 +235,10 @@
                       sleep 1
                     done
 
-                    # NOTE: mkdir -p stops with ObjectExists when another mount
-                    # makes one of the parents at the same time, before it made
-                    # the directory itself, so it runs until the directory is there
-                    until cephfs-shell "stat '${directory}'" >/dev/null 2>&1; do
-                      if ! cephfs-shell "mkdir -p -m ${mode} '${directory}'"; then
-                        echo "Could not make '${directory}' yet, trying again..."
-                        sleep 1
-                      fi
+                    until ${cephPackage.pythonEnv.interpreter} ${./make-directory.py} \
+                      '${directory}' '${mode}'; do
+                      echo "Could not make '${directory}' yet, trying again..."
+                      sleep 1
                     done
                   '';
                   serviceConfig = {
