@@ -361,10 +361,9 @@ class FaultVm:
 class FaultContainer:
   # NOTE: containers have no crash() in the test driver, so the init of the
   # container gets SIGKILL from outside, which looks like a lost machine to
-  # the others; the driver keeps the pid of that init in a cached property,
-  # which has to go so a revive finds the new one; a container can fail to
-  # stop, so the kill waits only so long and then names the processes that
-  # are left and the ones that would collect the init
+  # the others; a container can fail to stop, so the kill waits only so long
+  # and then names the processes that are left and the ones that would
+  # collect the init
   def kill(self, machine):
     init = machine.get_systemd_process
     namespace = fault_namespace(machine)
@@ -379,7 +378,7 @@ class FaultContainer:
         )
       fault_time.sleep(1)
     machine.wait_for_shutdown()
-    machine.__dict__.pop("get_systemd_process", None)
+    self.forget(machine)
 
   # NOTE: the shutdown() of the driver waits for the container with no end,
   # so this one asks systemd to power off and fails after stopTimeout, naming
@@ -399,7 +398,7 @@ class FaultContainer:
         )
       fault_time.sleep(1)
     machine.wait_for_shutdown()
-    machine.__dict__.pop("get_systemd_process", None)
+    self.forget(machine)
 
   # NOTE: a container has no monitor to pause it, so every process of it gets
   # SIGSTOP from outside until none of them runs, because a process may fork
@@ -427,6 +426,16 @@ class FaultContainer:
 
   def thaw(self, machine):
     fault_signal_all(fault_pids(fault_namespace(machine)), fault_signal.SIGCONT)
+
+  # NOTE: the driver keeps the pid of the init in a cached property, and what
+  # the container told it about its boot in fields that its start() does not
+  # reset, so both have to go, or a revive gets the pid of the dead init and
+  # every command after it fails
+  def forget(self, machine):
+    machine.__dict__.pop("get_systemd_process", None)
+    with machine._notify_lock:
+      machine._notify_ready = False
+      machine._notify_leader_pid = None
 
   def stuck(self, machine):
     init = machine.get_systemd_process

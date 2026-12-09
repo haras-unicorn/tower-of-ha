@@ -120,20 +120,6 @@ From the human's read.
   package of the flake builds too, stays a folder of its own until step 10, and
   so does `backup.nix`.
 
-## NixOS 26.11
-
-- `src/nix/test/notify.nix`: the test driver of nixpkgs master drains the notify
-  socket of a container itself. Once 26.11 has that driver, delete the file.
-  Until then it is harmless there, because it only reads a socket that is
-  already empty.
-- `src/nix/test/faults/faults.py`: check that `fault_kill` and `fault_revive`
-  still work. `fault_kill` drops the cached `get_systemd_process` of the driver,
-  so a revive waits for the pid of the new init. On master, that property reads
-  `_notify_ready` and `_notify_leader_pid`, which the drain thread sets and
-  nothing clears, also not `start()`. A revive could then get the pid of the
-  killed init at once, and every command after it would fail. If so, clear both
-  fields in `fault_kill` as well.
-
 ## Step 10: CLI
 
 - `src/nix/programs/cli/backup.nix`: the backup and restore commands are
@@ -228,8 +214,6 @@ From the human's read.
   limit of Synapse.
 - `src/nix/implementations/synapse/apps.nu`: the `invite` of chat apps has no
   test.
-- `src/nix/services/falco/default.nix`: take Falco from nixpkgs and drop the
-  `nixpkgs-unstable` input once NixOS 26.11 is out.
 - `src/nix/services/falco/default.nix`: nobody knows yet how noisy the stock
   rules are on NixOS. Look at the alerts of a real deployment and turn off or
   narrow the rules that fire for normal work.
