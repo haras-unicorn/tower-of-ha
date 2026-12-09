@@ -46,9 +46,9 @@ Found while fixing the tests, not `TODO` comments.
 
 ## Step 8: Faults
 
-- **The etcd patch.** `src/nix/services/etcd/default.nix` patches etcd so that a
-  leader that was paused asks the cluster whether it still leads before it
-  revokes the leases that ran out (see the plan, step 8.1). The patch is the
+- **The etcd patch.** `src/nix/implementations/etcd/default.nix` patches etcd so
+  that a leader that was paused asks the cluster whether it still leads before
+  it revokes the leases that ran out (see the plan, step 8.1). The patch is the
   commit of [etcd#22850](https://github.com/etcd-io/etcd/pull/22850), which
   fixes [etcd#22714](https://github.com/etcd-io/etcd/issues/22714). Once an etcd
   release in nixpkgs has that PR, delete the `fetchpatch` and the
@@ -104,17 +104,10 @@ From the human's read.
   [capabilities and implementations](./design.md#capabilities-and-implementations):
   the tags of the implementations have no options yet; an option of a service
   moves into its tag once a deployment has to tune it through the capability.
-- **Names of the NixOS modules.** The modules of the flake are an attribute set,
-  so the tests import them in the order of their names, and that is the order of
-  lists like `environment.systemPackages`. So a module that moves keeps its name
-  until the fourth pass, when the tests are built again anyway. Renamed on
-  2026-12-07 to `<kind>-<folder>-<file>`, like `programs-pki-build`, and the
-  three files that held two modules each hold one now.
 - `src/nix/programs/pki/`: the anatomy of a program has no `ca.nix` and
   `build.nix`. `ca.nix` is the copy of the nixpkgs module (see the plan,
   parked), so it stays a file of its own. `build.nix` is the module that builds
-  the bundle, and its script is the `script.nu` of the program since 2026-12-07;
-  the module keeps its name until the names of the modules change.
+  the bundle, and its script is the `script.nu` of the program since 2026-12-07.
 - `src/nix/programs/cli/`: the commands of the CLI on a machine are the one
   `script.nu` of the anatomy since 2026-12-08. The `toh/` part, which the
   package of the flake builds too, stays a folder of its own until step 10, and
@@ -149,11 +142,7 @@ From the human's read.
 
 ## Step 12: Workflow tests
 
-- `src/nix/implementations/openbao/users.nix`: the timer of
-  `openbao-fetch-token` starts `openbao-fetch-two-hour-token.service`, which
-  does not exist, so the token is never fetched again after the first time.
-
-- `src/nix/services/etcd/default.nix`: every member starts with
+- `src/nix/implementations/etcd/default.nix`: every member starts with
   `initialClusterState = "new"`, which etcd reads only while a member has no
   data yet. A machine added to a running cluster would then make a cluster of
   its own instead of joining; it needs `existing`, and the cluster has to add it
@@ -231,13 +220,13 @@ Service work that fits no step so far.
   `--chown` and `--chmod` before it writes the text, so that a secret is never
   readable by anyone else. With `--chmod 400`, or an owner that is not the user
   who renders, it then cannot write the file. So `openbao/default.nix` and
-  `forgejo-runner/default.nu` render with `600` and set the owner and mode after.
-  It also reads a variable that names a file only when `path type` says `file`,
-  which is `symlink` for a symlink, like the database url of OpenBao in `/etc`,
-  so `openbao/default.nix` reads the url itself. Once the renderer writes with
-  `600` first, sets the asked owner and mode after the text, and follows
-  symlinks, which is a haraspkgs issue first, drop both workarounds. Found on
-  2026-12-09.
+  `forgejo-runner/default.nu` render with `600` and set the owner and mode
+  after. It also reads a variable that names a file only when `path type` says
+  `file`, which is `symlink` for a symlink, like the database url of OpenBao in
+  `/etc`, so `openbao/default.nix` reads the url itself. Once the renderer
+  writes with `600` first, sets the asked owner and mode after the text, and
+  follows symlinks, which is a haraspkgs issue first, drop both workarounds.
+  Found on 2026-12-09.
 
 - **The client side of secrets as a service of its own.** Every machine fetches
   and shreds its age key and refreshes its token of OpenBao, through
