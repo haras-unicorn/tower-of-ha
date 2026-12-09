@@ -42,6 +42,14 @@
             };
           };
         };
+
+        # NOTE: static-web-server 2.44 answers 404 for a symlink that leads out
+        # of its root, and the Element above is a folder of symlinks into the
+        # Element without the config, with only the config a file of its own,
+        # so the root is a copy with every symlink resolved
+        elementRoot = pkgs.runCommand "element-root" { } ''
+          cp -rL ${element} $out
+        '';
       in
       {
         imports = [ (selfLib.implementing.follow "webchat" "element") ];
@@ -69,7 +77,7 @@
             services.static-web-server = {
               enable = true;
               listen = "${config.toh.meta.network.ip}:${builtins.toString cfg.port}";
-              root = element;
+              root = elementRoot;
               configuration.general = {
                 health = true;
                 security-headers = true;
