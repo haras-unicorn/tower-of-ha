@@ -32,18 +32,18 @@ def "main" [] {
 
   let failure = $lock.failure
   if $failure == null {
-    run sql
-    run systemd
-    run nushell
+    apply sql
+    apply systemd
+    apply nushell
   } else if $failure.type == "sql" {
-    run sql $failure.name
-    run systemd
-    run nushell
+    apply sql $failure.name
+    apply systemd
+    apply nushell
   } else if $failure.type == "systemd" {
-    run systemd $failure.name
-    run nushell
+    apply systemd $failure.name
+    apply nushell
   } else {
-    run nushell $failure.name
+    apply nushell $failure.name
   }
 
   record success
@@ -202,7 +202,7 @@ def "record failure" [type: string, name: string] {
   } | ignore
 }
 
-def "run sql" [from?: string] {
+def "apply sql" [from?: string] {
   for script in (steps from $sql_scripts $from) {
     step sql $script.name {
       (
@@ -213,7 +213,7 @@ def "run sql" [from?: string] {
   }
 }
 
-def "run systemd" [from?: string] {
+def "apply systemd" [from?: string] {
   for unit in (steps from $systemd_units $from) {
     step systemd $unit.name {
       (timeout $"($script_timeout)s" systemctl start $unit.unit) | complete
@@ -221,7 +221,7 @@ def "run systemd" [from?: string] {
   }
 }
 
-def "run nushell" [from?: string] {
+def "apply nushell" [from?: string] {
   for script in (steps from $nushell_scripts $from) {
     step nushell $script.name {
       (timeout $"($script_timeout)s" nu $script.path) | complete

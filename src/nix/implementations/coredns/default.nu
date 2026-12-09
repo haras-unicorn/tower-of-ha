@@ -13,7 +13,7 @@ let ttl = r#'{{{TOH_COREDNS_RELAYS_TTL}}}'#
 # the first write, so CoreDNS never starts without its zones
 def main [] {
   mkdir $"($directory)/network"
-  mut answered = null
+  mut answered: oneof<list<string>, nothing> = null
   mut serial = 0
   loop {
     let live = live relays
