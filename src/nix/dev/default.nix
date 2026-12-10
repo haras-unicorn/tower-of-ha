@@ -422,7 +422,7 @@
             commands = ''
               nu --include-path="$PWD/src/nu" src/nu/toh/test.nu
               nu --include-path="$PWD/src/nix/programs/cli/library" \
-                src/nix/programs/cli/library/cli/test.nu
+                src/nix/programs/cli/library/toh-cli/test.nu
             '';
           };
 

@@ -37,8 +37,8 @@ flake-parts module.
 - `src/nix/programs/`: one folder per program, something a machine or a person
   runs that is no process of the cluster, like the `toh` CLI. Its `lib.nix`
   holds its values in `self.lib.programs.<name>`. The CLI keeps the Nushell
-  module its commands build on, `cli`, in its `library/`, which the dev shell
-  finds through `NU_LIB_DIRS` too.
+  module its commands build on, `toh-cli`, in its `library/`, which the dev
+  shell finds through `NU_LIB_DIRS` too.
 - `src/nu/`: the shared Nushell library of the scripts, which they load with
   `use toh *`. Every built script finds it through the `libraries` of
   `writeNushellApplication`, and the dev shell through `NU_LIB_DIRS`. It is a

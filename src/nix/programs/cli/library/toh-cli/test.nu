@@ -3,7 +3,7 @@
 # that nothing asks and nothing writes a log file.
 
 use std/assert
-use cli
+use toh-cli
 
 def main [] {
   $env.TOH_CLI_INTERACTION = "script"
@@ -12,7 +12,7 @@ def main [] {
     "the modes default to text, ask and a terminal": {
       let mode = do {
         hide-env -i TOH_CLI_OUTPUT TOH_CLI_CHANGES TOH_CLI_INTERACTION
-        cli mode
+        toh-cli mode
       }
       assert equal $mode {
         output: "text"
@@ -23,14 +23,14 @@ def main [] {
 
     "a mode with a value that is no mode fails": {
       let error = with-env { TOH_CLI_OUTPUT: "xml" } {
-        failure { cli mode }
+        failure { toh-cli mode }
       }
       assert str contains $error "TOH_CLI_OUTPUT is xml"
     }
 
     "rerun refuses a mode that is set to something else": {
       let error = with-env { TOH_CLI_CHANGES: "dry-run" } {
-        failure { cli rerun "unused" TOH_CLI_CHANGES "yes" }
+        failure { toh-cli rerun "unused" TOH_CLI_CHANGES "yes" }
       }
       assert str contains $error "dry-run already"
     }
@@ -40,20 +40,20 @@ def main [] {
         TOH_CLI_BACKUP_ATTEMPTS: "5"
         TOH_CLI_DELAY: "2"
       } {
-        cli settings "backup" { attempts: 1, delay: 0, timeout: 30 }
+        toh-cli settings "backup" { attempts: 1, delay: 0, timeout: 30 }
       }
       assert equal $settings { attempts: 5, delay: 2, timeout: 30 }
     }
 
     "redact hides every secret behind one string": {
       let redacted = with-env { TOH_CLI_SECRETS: ["ab" "abcdefgh"] } {
-        "short ab and long abcdefgh" | cli redact
+        "short ab and long abcdefgh" | toh-cli redact
       }
       assert equal $redacted "short [redacted] and long [redacted]"
     }
 
     "logfmt quotes what needs quotes": {
-      let line = cli logfmt {
+      let line = toh-cli logfmt {
         level: "info"
         msg: "two words"
         said: 'a "quote"'
@@ -68,7 +68,7 @@ def main [] {
 
     "a dry run plans a change and makes none": {
       $env.TOH_CLI_CHANGES = "dry-run"
-      let result = cli change "Deleting it" --destructive {
+      let result = toh-cli change "Deleting it" --destructive {
         error make { msg: "the change ran" }
       }
       assert equal $result null
@@ -79,45 +79,47 @@ def main [] {
 
     "a destructive change with nobody to ask needs yes or dry run": {
       let error = with-env { TOH_CLI_CHANGES: "ask" } {
-        failure { cli change "Deleting it" --destructive { "deleted" } }
+        failure { toh-cli change "Deleting it" --destructive { "deleted" } }
       }
       assert str contains $error "needs yes or dry run"
     }
 
     "yes makes a destructive change": {
       let result = with-env { TOH_CLI_CHANGES: "yes" } {
-        cli change "Deleting it" --destructive { "deleted" }
+        toh-cli change "Deleting it" --destructive { "deleted" }
       }
       assert equal $result "deleted"
     }
 
     "execute returns the stdout": {
-      let stdout = cli execute "Printing" [nu -c "print out"]
+      let stdout = toh-cli execute "Printing" [nu -c "print out"]
       assert equal ($stdout | str trim) "out"
     }
 
     "execute fails with what failed and how": {
-      let error = failure { cli execute "Failing" [nu -c "exit 3"] }
+      let error = failure { toh-cli execute "Failing" [nu -c "exit 3"] }
       assert str contains $error "Failing failed: nu exited with 3"
     }
 
     "execute says how many times it tried": {
       let error = failure {
-        cli execute "Failing" [nu -c "exit 1"] --settings { attempts: 2, delay: 0 }
+        (toh-cli execute "Failing" [nu -c "exit 1"]
+          --settings { attempts: 2, delay: 0 })
       }
       assert str contains $error "after 2 attempts"
     }
 
     "execute stops a program that takes too long": {
       let error = failure {
-        cli execute "Sleeping" [nu -c "sleep 5sec"] --settings { timeout: 1 }
+        (toh-cli execute "Sleeping" [nu -c "sleep 5sec"]
+          --settings { timeout: 1 })
       }
       assert str contains $error "nu took longer than 1 seconds"
     }
 
     "execute refuses a secret on the command line": {
       let error = with-env { TOH_CLI_SECRETS: ["hunter2"] } {
-        failure { cli execute "Leaking" [nu -c "print hunter2"] }
+        failure { toh-cli execute "Leaking" [nu -c "print hunter2"] }
       }
       assert str contains $error "a secret would go on the command line"
     }
@@ -125,10 +127,10 @@ def main [] {
     "execute gives a program the tokens only when asked": {
       let print_token = [nu -c 'print ($env.BAO_TOKEN? | default "none")']
       let hidden = with-env { BAO_TOKEN: "token" } {
-        cli execute "Printing the token" $print_token
+        toh-cli execute "Printing the token" $print_token
       }
       let given = (
-        cli execute "Printing the token" $print_token
+        toh-cli execute "Printing the token" $print_token
           --environment { BAO_TOKEN: "given" }
       )
       assert equal ($hidden | str trim) "none"
@@ -136,16 +138,16 @@ def main [] {
     }
 
     "pick takes an option given as an argument": {
-      assert equal (cli pick "machine" [one two] --value "two") "two"
+      assert equal (toh-cli pick "machine" [one two] --value "two") "two"
     }
 
     "pick refuses what is no option": {
-      let error = failure { cli pick "machine" [one two] --value "three" }
+      let error = failure { toh-cli pick "machine" [one two] --value "three" }
       assert str contains $error "There is no machine three"
     }
 
     "pick with nobody to ask wants an argument": {
-      let error = failure { cli pick "machine" [one two] }
+      let error = failure { toh-cli pick "machine" [one two] }
       assert str contains $error "Missing the machine: pass it as an argument"
     }
 
@@ -155,10 +157,10 @@ def main [] {
         TOH_CLI_SECRET_SOURCE: "sops"
         TOH_CLI_SOPS: ({ test-pass: $file } | to json)
       } {
-        let secret = cli secret "test-pass"
-        let path = cli secret-file "test-pass"
+        let secret = toh-cli secret "test-pass"
+        let path = toh-cli secret-file "test-pass"
         assert equal $path $file
-        assert equal ("before" + $secret | cli redact) "before[redacted]"
+        assert equal ("before" + $secret | toh-cli redact) "before[redacted]"
         $secret
       }
       assert equal $secret (open --raw $file)
@@ -169,7 +171,7 @@ def main [] {
         TOH_CLI_SECRET_SOURCE: "sops"
         TOH_CLI_SOPS: ({ test-pass: $env.CURRENT_FILE } | to json)
       } {
-        failure { cli secret "test-pass" --machine "some-other-machine" }
+        failure { toh-cli secret "test-pass" --machine "some-other-machine" }
       }
       assert str contains $error "has only its own"
     }
@@ -179,14 +181,14 @@ def main [] {
         TOH_CLI_SECRET_SOURCE: "sops"
         TOH_CLI_SOPS: "{}"
       } {
-        failure { cli secret "missing-pass" }
+        failure { toh-cli secret "missing-pass" }
       }
       assert str contains $error "Sops installed no missing-pass"
     }
 
     "a secret with nobody to ask comes from the environment": {
       let secret = with-env { TOH_CLI_TEST_PASSWORD: "hunter2" } {
-        cli ask-secret "the password" TOH_CLI_TEST_PASSWORD
+        toh-cli ask-secret "the password" TOH_CLI_TEST_PASSWORD
       }
       assert equal $secret "hunter2"
     }

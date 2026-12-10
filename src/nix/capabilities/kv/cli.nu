@@ -1,4 +1,4 @@
-use cli
+use toh-cli
 
 let kv = r#'{{{TOH_KV}}}'# | from json
 
@@ -8,8 +8,8 @@ def --wrapped "main kv" [
   --user: string # The user to log in as
   ...arguments: string # What valkey-cli runs, like `ping`
 ] {
-  cli action {
-    let user = cli pick "kv user" ($kv.logins | columns) --value $user
+  toh-cli action {
+    let user = toh-cli pick "kv user" ($kv.logins | columns) --value $user
     let login = $kv.logins | get $user
     if ($arguments | is-empty) {
       error make {
@@ -23,9 +23,9 @@ def --wrapped "main kv" [
     let tls = if $kv.protocol == "rediss" {
       [
         "--tls"
-        "--cacert" (cli secret-file $login.authority)
-        "--cert" (cli secret-file $login.certificate)
-        "--key" (cli secret-file $login.key)
+        "--cacert" (toh-cli secret-file $login.authority)
+        "--cert" (toh-cli secret-file $login.certificate)
+        "--key" (toh-cli secret-file $login.key)
       ]
     } else {
       []
@@ -33,10 +33,10 @@ def --wrapped "main kv" [
     let password = if $login.password == null {
       {}
     } else {
-      { VALKEYCLI_AUTH: (cli secret $login.password) }
+      { VALKEYCLI_AUTH: (toh-cli secret $login.password) }
     }
 
-    (cli execute $"Running valkey-cli as ($user)"
+    (toh-cli execute $"Running valkey-cli as ($user)"
       [
         valkey-cli
         "-h" $kv.host

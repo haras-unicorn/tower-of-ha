@@ -9,7 +9,7 @@
   self.lib.programs.cli = {
     /**
       The `toh` CLI from its parts, in their order, with the core of its
-      commands, the module `cli` in `library/`, and the defaults of its
+      commands, the module `toh-cli` in `library/`, and the defaults of its
       environment. A part is what `self.lib.nushell.makeApplicationOfParts`
       takes.
     */

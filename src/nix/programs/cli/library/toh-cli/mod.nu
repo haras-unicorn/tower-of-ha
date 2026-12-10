@@ -1,13 +1,14 @@
-# The core of the `toh` CLI, which its commands build on with `use cli`. A
-# command is one action, whose body runs through `cli action`: it reads with
-# `cli execute` and `cli secret`, changes with `cli change`, which a dry run skips,
-# and asks for what is missing with `cli pick`, `cli ask` and `cli ask-secret`.
-# `cli action` then shows the result in the output mode, or what went wrong in
-# a way a person can read. Everything goes to one log file of the run, in
-# logfmt, with every secret redacted.
+# The core of the `toh` CLI, which its commands build on with `use toh-cli`. A
+# command is one action, whose body runs through `toh-cli action`: it reads
+# with `toh-cli execute` and `toh-cli secret`, changes with `toh-cli change`,
+# which a dry run skips, and asks for what is missing with `toh-cli pick`,
+# `toh-cli ask` and `toh-cli ask-secret`. `toh-cli action` then shows the
+# result in the output mode, or what went wrong in a way a person can read.
+# Everything goes to one log file of the run, in logfmt, with every secret
+# redacted.
 #
 # The modes are environment variables, which the commands that enter a mode
-# set with `cli rerun`:
+# set with `toh-cli rerun`:
 #
 # - `TOH_CLI_OUTPUT`: `text` (the default), `json`, `yaml` or `toml`
 # - `TOH_CLI_CHANGES`: `ask` (the default), `yes` or `dry-run`
@@ -80,13 +81,15 @@ export def --env change [
 # fails, the terminal shows the last lines it printed, and after the last
 # attempt the error says what failed. Secrets reach the program through
 # `--environment` or `--stdin` and never through its arguments, which it checks.
+# The settings say how many times to try (`attempts`), how many seconds apart
+# (`delay`) and how many seconds each try may take (`timeout`, none when null).
 export def execute [
   what: string # What the program does, like "Listing the users"
   command: list<string> # The program and its arguments
   --environment: record = {} # More environment for the program, like a token
   --stdin: string = "" # What the program reads
   --secret # Whether its stdout is a secret, which the log leaves out
-  --settings: record = {} # How many times to try (`attempts`), how many seconds apart (`delay`) and how many seconds each try may take (`timeout`, none when null)
+  --settings: record = {} # The attempts, delay and timeout
 ] {
   if ($command | is-empty) {
     error make { msg: $"($what): there is no program to run" }
@@ -128,7 +131,7 @@ export def execute [
 # that the log redacts it from then on.
 export def --env secret [
   key: string # Its key in cryl, like "valkey-admin-pass"
-  --machine: string # The machine it belongs to, when it is no secret of the cluster
+  --machine: string # Its machine, when it is no secret of the cluster
 ] {
   let value = match (secret-source) {
     "sops" => (open --raw (sops-path $key $machine))
@@ -140,11 +143,11 @@ export def --env secret [
 
 # A file that holds a secret, for a program that reads it only from a file,
 # like a key of TLS. From sops, it is the file sops installed; from OpenBao, a
-# file only the user can read in `XDG_RUNTIME_DIR`, which `cli action` removes
-# when the command ends.
+# file only the user can read in `XDG_RUNTIME_DIR`, which `toh-cli action`
+# removes when the command ends.
 export def --env secret-file [
   key: string # Its key in cryl, like "valkey-admin-private"
-  --machine: string # The machine it belongs to, when it is no secret of the cluster
+  --machine: string # Its machine, when it is no secret of the cluster
 ] {
   if (secret-source) == "sops" {
     let path = sops-path $key $machine
@@ -452,7 +455,7 @@ def openbao-secret [key: string, machine: any] {
 }
 
 # NOTE: named after the process and not kept in the environment, because the
-# catch of `cli action` does not see what its try changed there
+# catch of `toh-cli action` does not see what its try changed there
 def files-directory [] {
   let runtime = $env.XDG_RUNTIME_DIR?
   if $runtime == null {
@@ -557,7 +560,8 @@ def show-tail [program: string, output: record, secret: bool] {
   } else {
     $output.stderr
   }
-  let tail = $printed | lines | last ($env.TOH_CLI_TAIL? | default 20 | into int)
+  let length = $env.TOH_CLI_TAIL? | default 20 | into int
+  let tail = $printed | lines | last $length
   if ($tail | is-empty) {
     return
   }
@@ -588,7 +592,9 @@ def secrets [] {
 def tokens [] {
   [BAO_TOKEN VAULT_TOKEN]
     | where { |name| ($env | get -o $name) != null }
-    | reduce --fold {} { |name, tokens| $tokens | insert $name ($env | get $name) }
+    | reduce --fold {} { |name, tokens|
+        $tokens | insert $name ($env | get $name)
+      }
 }
 
 def interactive [] {
