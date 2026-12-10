@@ -131,8 +131,8 @@ From the human's read.
   after the attribute of its package, which needs `attr` next to `name`. They
   stay until step 10, because the package of the flake builds through them too.
 - **A backup that opens.** Right after it writes a backup, the CLI opens it once
-  to check it, and it tells the person to keep its password where someone else
-  of the household can find it. Asked for on 2026-12-10.
+  to check it, and it tells the person to keep its password somewhere reachable
+  by another person they trust. Asked for on 2026-12-10.
 
 ## Step 12: ACL
 
