@@ -11,8 +11,8 @@
 #
 # - `TOH_CLI_OUTPUT`: `text` (the default), `json`, `yaml` or `toml`
 # - `TOH_CLI_CHANGES`: `ask` (the default), `yes` or `dry-run`
-# - `TOH_CLI_SCRIPT`: `true` for no prompts and no log file, with the log lines
-#   on stderr
+# - `TOH_CLI_INTERACTION`: `terminal` (the default) or `script`, for no prompts
+#   and no log file, with the log lines on stderr
 #
 # NOTE: Nushell keeps no state across the commands of a run, so what a run
 # collects (its log file, the secrets it handed out and the plan of a dry run)
@@ -240,7 +240,7 @@ export def mode [] {
   {
     output: (choose TOH_CLI_OUTPUT [text json yaml toml])
     changes: (choose TOH_CLI_CHANGES [ask yes dry-run])
-    script: ((choose TOH_CLI_SCRIPT ["false" "true"]) == "true")
+    interaction: (choose TOH_CLI_INTERACTION [terminal script])
   }
 }
 
@@ -506,7 +506,7 @@ def interactive [] {
 }
 
 def script [] {
-  ($env.TOH_CLI_SCRIPT? | default "false") == "true"
+  $env.TOH_CLI_INTERACTION? == "script"
 }
 
 def choose [variable: string, values: list<string>] {

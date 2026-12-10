@@ -845,8 +845,8 @@ should reach it.
     reads all it needs and changes nothing, and its result is the list of
     changes it would make. Yes and dry run together make no sense, so they are
     one setting.
-  - Script: no prompts and no log file, the log lines on stderr, and a short,
-    specific message when something fails.
+  - The interaction: terminal, or script for no prompts and no log file, the log
+    lines on stderr, and a short, specific message when something fails.
 - **Stdout holds only the result**, in the format of the output mode. Messages
   for the person go to stderr, and so do the log lines in script mode, so a
   script can pipe the result on.

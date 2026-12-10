@@ -6,15 +6,19 @@ use std/assert
 use cli
 
 def main [] {
-  $env.TOH_CLI_SCRIPT = "true"
+  $env.TOH_CLI_INTERACTION = "script"
 
   let tests = {
-    "the modes default to text, ask and no script": {
+    "the modes default to text, ask and a terminal": {
       let mode = do {
-        hide-env --ignore-errors TOH_CLI_OUTPUT TOH_CLI_CHANGES TOH_CLI_SCRIPT
+        hide-env -i TOH_CLI_OUTPUT TOH_CLI_CHANGES TOH_CLI_INTERACTION
         cli mode
       }
-      assert equal $mode { output: "text", changes: "ask", script: false }
+      assert equal $mode {
+        output: "text"
+        changes: "ask"
+        interaction: "terminal"
+      }
     }
 
     "a mode with a value that is no mode fails": {
