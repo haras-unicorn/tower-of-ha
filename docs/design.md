@@ -797,6 +797,100 @@ rules on each machine where EasyTier cannot express them. The proxy is not the
 only gate: a backend port is closed to everything except the machines that
 should reach it.
 
+### CLI
+
+**Decided** on 2026-12-10, before step 10:
+
+- **Everything the tower provisions can be reached and administered through the
+  CLI.** That is the point of the CLI; everything else here makes it nicer to
+  use.
+- **One CLI for the whole cluster.** It is built from the deployment, so it
+  knows every machine, and it runs anywhere on the VPN, on a machine of the
+  cluster or on a device of an admin. It reaches the services through the
+  proxies and the secrets through OpenBao. It reads which machine it runs on and
+  as which user, so that the ACL of step 11 can decide what it offers on all
+  three levers. Until then it acts as if it were root everywhere, but its
+  commands are grouped so that the ACL can turn them on and off.
+- **Commands per capability.** The commands belong to a capability, not to its
+  implementation. An implementation adds only the helpers that a command of its
+  capability cannot do without, as rarely as a test is a VM test. A service that
+  implements no capability has commands of its own. The commands do not
+  reimplement the CLIs of the software: they run a well-known client of the
+  capability, like `usql` for `database` and Himalaya for `email`, with what the
+  tower knows, which machine to reach and which secret to use. What such a
+  client prints that is no data, like the rows of a query, goes out as text.
+- **Nix declares what the cluster needs, the CLI adds the rest.** The users and
+  everything else that the cluster cannot work without are declared in Nix and
+  stay for good. A deployment adds everything else for its own purposes through
+  the CLI, like people and their accounts.
+- **Nushell data inside, a format at the edge.** Every function of the CLI takes
+  and returns Nushell data. What `toh` prints is text made for the terminal by
+  default, and JSON, YAML or TOML in their modes. A Nushell caller takes JSON
+  and pipes it into `from json`.
+- **Missing input through gum.** Every command takes all of its input as
+  arguments, and asks for what is missing through gum, the same way for the same
+  kind of input, like one picker of machines.
+- **One action per command.** A command does one thing, like back up, restart or
+  restore, and never a chain of them, though the one thing can take several
+  steps, like fetching a key from OpenBao and running restic. It does not roll
+  back when it fails, which is often impossible, so it does no more than its one
+  thing. Its retries and timeouts are options, which environment variables
+  override, like those of the scripts.
+- **Three modes, independent of each other.** Each is an environment variable,
+  which commands like `toh json ...` set before they run the script again with
+  the rest of the arguments:
+  - The output: text, JSON, YAML or TOML.
+  - The changes: ask, yes or dry run. A destructive change asks first in the
+    terminal and other changes do not ask; `--yes` skips the question. A dry run
+    reads all it needs and changes nothing, and its result is the list of
+    changes it would make. Yes and dry run together make no sense, so they are
+    one setting.
+  - Script: no prompts and no log file, the log lines on stderr, and a short,
+    specific message when something fails.
+- **Stdout holds only the result**, in the format of the output mode. Messages
+  for the person go to stderr, and so do the log lines in script mode, so a
+  script can pipe the result on.
+- **Logs for the person and for debugging.** In the terminal the CLI says
+  plainly what it does and what went wrong, and when a program it ran fails, it
+  shows the last lines of its output, like Nix. One log file per run, under
+  `$XDG_STATE_HOME/toh/`, holds everything: what the CLI said and the whole
+  output of every program it ran, in one log format. One internal function
+  writes to both, with no log levels for now.
+- **Secrets through one function.** Every command gets its secrets through one
+  internal function, from OpenBao, so the ACL of step 11 only has to change that
+  function. It also tells the log what to hide: every secret is replaced by one
+  fixed string, which does not give away its length. Secrets never go on a
+  command line.
+- **Never as root.** The CLI fails when it runs as root. The tests run as root,
+  so they set an environment variable that allows it, which only they use.
+
+**Open**, to answer before the chunk of step 10 that needs it:
+
+1. **The log format.** Proposed: JSON lines, one object per line, which `grep`
+   reads and `from json --objects` turns into a table. The other choice is
+   logfmt, which reads better raw.
+2. **Prompts without a terminal.** Proposed: besides script mode, the CLI asks
+   nothing when stdin or stderr is no terminal, so a forgotten argument fails in
+   CI and does not hang.
+3. **Interactive commands**, like a shell on a machine or a session of `usql`.
+   They wait. They are like commands whose result is another command for a
+   shell, and the hard part is the secrets that command needs. Proposed: the CLI
+   runs the program itself with the terminal handed over, gives it the secrets
+   through its environment or a file in `$XDG_RUNTIME_DIR`, and removes the file
+   when the program ends.
+4. **How the log learns the secrets.** Proposed: the function of the secrets
+   keeps every value it hands out for the rest of the run, where the programs
+   the CLI runs cannot see it, and the log replaces each one.
+5. **What Nix declares, through the CLI.** Proposed: the CLI changes and deletes
+   nothing that Nix declares, because the next deploy would put it back, and
+   says so.
+6. **How text looks.** How tables and records show in the terminal, and whether
+   gum has helpers for it.
+7. **A destructive change in script mode.** Proposed: without yes or dry run it
+   fails and says which of the two to pass, since script mode cannot ask.
+8. **Logging in to OpenBao from a device.** A machine of the cluster has its
+   token; a device of an admin has none. It ties in with the ACL of step 11.
+
 ### Capabilities and contracts
 
 **Decided** as step 2. Each capability gets a test module, in the shape of the

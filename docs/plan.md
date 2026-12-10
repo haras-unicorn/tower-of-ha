@@ -1201,11 +1201,23 @@ and the move to NixOS 26.11 is pass 5.
 
 ## Step 10: CLI
 
-1. **Structure (M).** One CLI package with commands per area, testable on its
-   own, instead of script text glued together from modules.
-2. **Commands (L).** Secrets (runs cryl, see the design's secrets flow),
-   install, deploy, status, ssh, sql, backup and restore. No secrets on command
-   lines. This also fixes the CLI bugs found above.
+Changed on 2026-12-10: the design has the shape of the [CLI](./design.md#cli)
+now, and the step has four chunks instead of two. Its open questions are
+answered before the chunk that needs them.
+
+1. **Core (M).** What every command uses, as a Nushell module with tests of its
+   own: the output and the log, the modes, the steps that change something and
+   their dry run, running other programs, the pickers through gum, the function
+   of the secrets, and how errors show. No command changes yet.
+2. **Assembly (M).** The commands of each capability, with the helpers of its
+   implementations, instead of script text glued together from parts. The two
+   leftovers of the overlays in `src/nix/lib/nushell.nix` and
+   `src/nix/programs/cli/lib.nix` go with it. The contract test of a capability
+   runs its commands against every implementation.
+3. **Port (M).** The commands there today move onto the core, and the bugs of
+   the CLI in the to-do list get fixed; `psql` becomes `usql`.
+4. **Commands (L).** Secrets (runs cryl, see the design's secrets flow),
+   install, deploy, status, backup and restore. No secrets on command lines.
 
 ## Step 11: ACL
 

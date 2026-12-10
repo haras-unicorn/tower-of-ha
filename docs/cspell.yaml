@@ -19,6 +19,7 @@ words:
   - haraspkgs
   - homeserver
   - lldap
+  - logfmt
   - machinea
   - maddy
   - networkmanager
@@ -28,11 +29,13 @@ words:
   - opencode
   - psql
   - PYTHONPATH
+  - restic
   - sandboxing
   - setuid
   - specialisation
   - sshpass
   - uids
+  - usql
   - starttls
   - virtualisation
   - webchat
