@@ -35,7 +35,9 @@ flake-parts module.
   out like one of an implementation.
 - `src/nix/programs/`: one folder per program, something a machine or a person
   runs that is no process of the cluster, like the `toh` CLI. Its `lib.nix`
-  holds its values in `self.lib.programs.<name>`.
+  holds its values in `self.lib.programs.<name>`. The CLI keeps the Nushell
+  module its commands build on, `cli`, in its `library/`, which the dev shell
+  finds through `NU_LIB_DIRS` too.
 - `src/nu/`: the shared Nushell library of the scripts, which they load with
   `use toh *`. Every built script finds it through the `libraries` of
   `writeNushellApplication`, and the dev shell through `NU_LIB_DIRS`. It is a
@@ -55,7 +57,7 @@ The dev shell loads through direnv. It provides one `dev` command:
 
 - `dev format` formats everything.
 - `dev check` runs spelling, markdown, `nil`, `deadnix`, `ruff` and
-  generated-file checks, and the tests of the Nushell library.
+  generated-file checks, and the tests of the Nushell libraries.
 - `dev test` runs the NixOS tests, see below.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS

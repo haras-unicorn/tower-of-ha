@@ -1,0 +1,171 @@
+# The tests of the core of the CLI, run by `dev check`. Each test is a named
+# closure in the record of `main`, which runs all of them in script mode, so
+# that nothing asks and nothing writes a log file.
+
+use std/assert
+use cli
+
+def main [] {
+  $env.TOH_CLI_SCRIPT = "true"
+
+  let tests = {
+    "the modes default to text, ask and no script": {
+      let mode = do {
+        hide-env --ignore-errors TOH_CLI_OUTPUT TOH_CLI_CHANGES TOH_CLI_SCRIPT
+        cli mode
+      }
+      assert equal $mode { output: "text", changes: "ask", script: false }
+    }
+
+    "a mode with a value that is no mode fails": {
+      let error = with-env { TOH_CLI_OUTPUT: "xml" } {
+        failure { cli mode }
+      }
+      assert str contains $error "TOH_CLI_OUTPUT is xml"
+    }
+
+    "rerun refuses a mode that is set to something else": {
+      let error = with-env { TOH_CLI_CHANGES: "dry-run" } {
+        failure { cli rerun "unused" TOH_CLI_CHANGES "yes" }
+      }
+      assert str contains $error "dry-run already"
+    }
+
+    "settings take the environment over the defaults": {
+      let settings = with-env {
+        TOH_CLI_BACKUP_ATTEMPTS: "5"
+        TOH_CLI_DELAY: "2"
+      } {
+        cli settings "backup" { attempts: 1, delay: 0, timeout: 30 }
+      }
+      assert equal $settings { attempts: 5, delay: 2, timeout: 30 }
+    }
+
+    "redact hides every secret behind one string": {
+      let redacted = with-env { TOH_CLI_SECRETS: ["ab" "abcdefgh"] } {
+        "short ab and long abcdefgh" | cli redact
+      }
+      assert equal $redacted "short [redacted] and long [redacted]"
+    }
+
+    "logfmt quotes what needs quotes": {
+      let line = cli logfmt {
+        level: "info"
+        msg: "two words"
+        said: 'a "quote"'
+        empty: ""
+        count: 3
+      }
+      assert equal $line (
+        'level=info msg="two words" said="a \"quote\""'
+        + ' empty="" count=3'
+      )
+    }
+
+    "a dry run plans a change and makes none": {
+      $env.TOH_CLI_CHANGES = "dry-run"
+      let result = cli change "Deleting it" --destructive {
+        error make { msg: "the change ran" }
+      }
+      assert equal $result null
+      assert equal $env.TOH_CLI_PLAN [
+        { change: "Deleting it", destructive: true }
+      ]
+    }
+
+    "a destructive change with nobody to ask needs yes or dry run": {
+      let error = with-env { TOH_CLI_CHANGES: "ask" } {
+        failure { cli change "Deleting it" --destructive { "deleted" } }
+      }
+      assert str contains $error "needs yes or dry run"
+    }
+
+    "yes makes a destructive change": {
+      let result = with-env { TOH_CLI_CHANGES: "yes" } {
+        cli change "Deleting it" --destructive { "deleted" }
+      }
+      assert equal $result "deleted"
+    }
+
+    "execute returns the stdout": {
+      let stdout = cli execute "Printing" [nu -c "print out"]
+      assert equal ($stdout | str trim) "out"
+    }
+
+    "execute fails with what failed and how": {
+      let error = failure { cli execute "Failing" [nu -c "exit 3"] }
+      assert str contains $error "Failing failed: nu exited with 3"
+    }
+
+    "execute says how many times it tried": {
+      let error = failure {
+        cli execute "Failing" [nu -c "exit 1"] --settings { attempts: 2, delay: 0 }
+      }
+      assert str contains $error "after 2 attempts"
+    }
+
+    "execute stops a program that takes too long": {
+      let error = failure {
+        cli execute "Sleeping" [nu -c "sleep 5sec"] --settings { timeout: 1 }
+      }
+      assert str contains $error "nu took longer than 1 seconds"
+    }
+
+    "execute refuses a secret on the command line": {
+      let error = with-env { TOH_CLI_SECRETS: ["hunter2"] } {
+        failure { cli execute "Leaking" [nu -c "print hunter2"] }
+      }
+      assert str contains $error "a secret would go on the command line"
+    }
+
+    "execute gives a program the tokens only when asked": {
+      let print_token = [nu -c 'print ($env.BAO_TOKEN? | default "none")']
+      let hidden = with-env { BAO_TOKEN: "token" } {
+        cli execute "Printing the token" $print_token
+      }
+      let given = (
+        cli execute "Printing the token" $print_token
+          --environment { BAO_TOKEN: "given" }
+      )
+      assert equal ($hidden | str trim) "none"
+      assert equal ($given | str trim) "given"
+    }
+
+    "pick takes an option given as an argument": {
+      assert equal (cli pick "machine" [one two] --value "two") "two"
+    }
+
+    "pick refuses what is no option": {
+      let error = failure { cli pick "machine" [one two] --value "three" }
+      assert str contains $error "There is no machine three"
+    }
+
+    "pick with nobody to ask wants an argument": {
+      let error = failure { cli pick "machine" [one two] }
+      assert str contains $error "Missing the machine: pass it as an argument"
+    }
+
+    "a secret with nobody to ask comes from the environment": {
+      let secret = with-env { TOH_CLI_TEST_PASSWORD: "hunter2" } {
+        cli ask-secret "the password" TOH_CLI_TEST_PASSWORD
+      }
+      assert equal $secret "hunter2"
+    }
+  }
+
+  $tests | items { |name, test|
+    do $test
+    print $"passed: ($name)"
+  } | ignore
+
+  print $"All (($tests | columns | length)) tests of the CLI core passed"
+}
+
+def failure [task: closure] {
+  try {
+    do $task
+    null
+  } catch { |error|
+    $error.msg
+  }
+}

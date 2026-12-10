@@ -84,6 +84,7 @@ ignoreWords:
   - sublist
   - logtostderr
   - LOGFILE
+  - logfmt
   - psql
   - crdb
   - coreutils

@@ -1225,6 +1225,15 @@ answered before the chunk that needs them.
    questions of the design's CLI: decide each, then build it or move it to the
    to-do list.
 
+**Chunk 1 done** on 2026-12-10: the module `cli` in
+`src/nix/programs/cli/library/`, with 19 tests in `dev check`. Changed on the
+way: the command that runs a program is `cli execute`, because `run` is a
+keyword of Nushell, and it has its own retries instead of `retry` of the shared
+library, which prints to stdout, where only the result goes. `cli action` exits
+on a failure, so no test covers it; it was tried by hand, and the CLI test
+covers it in chunk 2, when the first command uses it. No test of `dev test`
+changed, because no command uses the core yet.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

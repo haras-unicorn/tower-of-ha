@@ -159,7 +159,10 @@
 
         nushell = {
           enable = true;
-          libraries = [ "src/nu" ];
+          libraries = [
+            "src/nu"
+            "src/nix/programs/cli/library"
+          ];
         };
 
         git = {
@@ -413,7 +416,10 @@
         check.checks = {
           nu = {
             packages = [ pkgs.nushell ];
-            commands = ''nu --include-path="$NU_LIB_DIRS" src/nu/toh/test.nu'';
+            commands = ''
+              nu --include-path="$NU_LIB_DIRS" src/nu/toh/test.nu
+              nu --include-path="$NU_LIB_DIRS" src/nix/programs/cli/library/cli/test.nu
+            '';
           };
 
           cspell = {
