@@ -146,6 +146,10 @@ def main [] {
       assert str contains $error "There is no machine three"
     }
 
+    "pick takes the only option there is": {
+      assert equal (toh-cli pick "machine" [one]) "one"
+    }
+
     "pick with nobody to ask wants an argument": {
       let error = failure { toh-cli pick "machine" [one two] }
       assert str contains $error "Missing the machine: pass it as an argument"

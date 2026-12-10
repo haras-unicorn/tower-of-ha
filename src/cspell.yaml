@@ -286,6 +286,7 @@ ignoreWords:
   - ldap
   - ldapsearch
   - ldapmodify
+  - ldapadd
   - hmac
   - changetype
   - authtok

@@ -39,7 +39,7 @@
     # is in Valkey, so a login on one machine holds on every machine, and a
     # wrong password comes last, since Authelia bans a user after a few
     toh.test.commands.suffix = ''
-      node1.succeed("toh ldap user add tester testpass123 tester@email.service.toh --display-name tester")
+      node1.succeed("TOH_CLI_LDAP_PASSWORD=testpass123 toh ldap user add tester tester@email.service.toh --display-name tester")
       session = node1.wait_until_succeeds("""
         curl -f -o /dev/null -c - \
           -H 'Content-Type: application/json' \

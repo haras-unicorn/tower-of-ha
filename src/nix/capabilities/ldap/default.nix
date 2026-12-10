@@ -11,8 +11,41 @@
   self.nixosModules.capabilities-ldap = {
     flake = true;
     value =
-      { lib, ... }:
       {
+        lib,
+        config,
+        pkgs,
+        ...
+      }:
+      let
+        cfg = config.toh.capabilities.ldap;
+      in
+      {
+        config = lib.mkIf (selfLib.implementing.provided config "ldap") {
+          toh.programs.cli.parts.ldap = {
+            runtimeInputs = [ pkgs.openldap ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_CLI_LDAP = builtins.toJSON {
+                inherit (cfg)
+                  url
+                  baseDistinguishedName
+                  additionalUsersDn
+                  userObjectClass
+                  usernameAttribute
+                  displayNameAttribute
+                  mailAttribute
+                  userUidNumber
+                  userGidNumber
+                  userHomeDirectory
+                  userShell
+                  logins
+                  ;
+              };
+            };
+          };
+        };
+
         options.toh.capabilities = {
           ldap = {
             enable = lib.mkEnableOption "serving the ldap capability from this machine";
@@ -182,6 +215,30 @@
                     password = lib.mkOption {
                       type = lib.types.path;
                       description = "Path to LDAP user password";
+                    };
+                  };
+                }
+              );
+            };
+            logins = lib.mkOption {
+              default = { };
+              description = ''
+                How the CLI binds to the directory as each user, by the keys in
+                cryl of the secrets of the user, which the implementation sets.
+              '';
+              type = lib.types.attrsOf (
+                lib.types.submodule {
+                  options = {
+                    distinguishedName = lib.mkOption {
+                      type = lib.types.str;
+                      example = "uid=admin,ou=people,dc=example,dc=com";
+                      description = "The distinguished name the user binds as";
+                    };
+
+                    password = lib.mkOption {
+                      type = lib.types.str;
+                      example = "lldap-admin-pass";
+                      description = "The key of the password";
                     };
                   };
                 }

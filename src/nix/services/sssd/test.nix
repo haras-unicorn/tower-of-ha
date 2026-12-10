@@ -37,7 +37,7 @@
         in
         ''
           command_node.succeed("""
-            toh ldap user add user-${name} testpass123 user-${name}@email.service.toh \
+            TOH_CLI_LDAP_PASSWORD=testpass123 toh ldap user add user-${name} user-${name}@email.service.toh \
               --uid-number ${numberStr} \
               --gid-number ${numberStr} \
               --home-directory /home/user-${name}

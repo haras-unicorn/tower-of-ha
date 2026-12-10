@@ -194,7 +194,7 @@
         assert output.strip() == "works", output
 
         ${first}.succeed(
-          "toh ldap user add person personpass123 person@email.service.toh --display-name person"
+          "TOH_CLI_LDAP_PASSWORD=personpass123 toh ldap user add person person@email.service.toh --display-name person"
         )
         secret = ${first}.wait_until_succeeds(
           "authelia-admin storage user totp generate person"

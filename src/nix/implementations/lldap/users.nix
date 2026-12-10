@@ -7,7 +7,6 @@
       {
         lib,
         config,
-        pkgs,
         ...
       }:
       let
@@ -30,18 +29,9 @@
 
         config = lib.mkMerge [
           (lib.mkIf (selfLib.implementing.provides config "ldap" "lldap") {
-            toh.programs.cli.parts.lldap-admin = {
-              runtimeInputs = [
-                pkgs.openldap
-                pkgs.lldap
-                pkgs.curl
-              ];
-              textFile = ./users.nu;
-              textVariables = {
-                TOH_CLI_LDAP = builtins.toJSON {
-                  inherit (ldap) url baseDistinguishedName adminDistinguishedName;
-                };
-              };
+            toh.capabilities.ldap.logins.admin = {
+              distinguishedName = ldap.adminDistinguishedName;
+              password = "lldap-admin-pass";
             };
           })
           (lib.mkIf cfg.installAdminSecret {

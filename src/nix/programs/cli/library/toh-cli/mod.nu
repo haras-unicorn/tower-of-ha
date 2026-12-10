@@ -166,8 +166,8 @@ export def --env secret-file [
   $path
 }
 
-# One of the options, either the value the person gave as an argument or
-# picked through gum.
+# One of the options, either the value the person gave as an argument, the only
+# option there is, or picked through gum.
 export def pick [
   what: string # What to pick, like "machine"
   options: list<string> # What there is to pick from
@@ -187,6 +187,9 @@ export def pick [
 
   if ($options | is-empty) {
     error make { msg: $"There is no ($what) to pick" }
+  }
+  if ($options | length) == 1 {
+    return ($options | first)
   }
   refuse-no-terminal $"the ($what)" "as an argument"
   ^gum choose --header $"Pick the ($what):" ...$options | str trim
