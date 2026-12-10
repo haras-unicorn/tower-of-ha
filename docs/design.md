@@ -854,42 +854,43 @@ should reach it.
   plainly what it does and what went wrong, and when a program it ran fails, it
   shows the last lines of its output, like Nix. One log file per run, under
   `$XDG_STATE_HOME/toh/`, holds everything: what the CLI said and the whole
-  output of every program it ran, in one log format. One internal function
-  writes to both, with no log levels for now.
+  output of every program it ran, in logfmt, which reads well raw and turns into
+  data with one parse. One internal function writes to both, with no log levels
+  for now.
+- **No terminal, no prompts.** Besides script mode, the CLI asks nothing when
+  stdin or stderr is no terminal, so a forgotten argument fails in CI and does
+  not hang. A destructive change there, or in script mode, fails without yes or
+  dry run and says which of the two to pass.
 - **Secrets through one function.** Every command gets its secrets through one
   internal function, from OpenBao, so the ACL of step 11 only has to change that
   function. It also tells the log what to hide: every secret is replaced by one
-  fixed string, which does not give away its length. Secrets never go on a
-  command line.
+  fixed string, which does not give away its length. The function keeps every
+  value it hands out for the rest of the run in the environment of the CLI, and
+  every program the CLI runs goes through one helper that hides them from it. A
+  program that prints a secret anyway, changed so the log cannot find it, gets
+  replaced by another program. Secrets never go on a command line.
+- **Logging in to OpenBao is a command of its own.** The device keeps what
+  OpenBao gives it, and OpenBao manages the session. A token in the environment
+  works too, which is how the tests log in. The token of a machine is not for
+  the CLI: it fetches the age key of the machine and nothing else.
+- **What Nix declares stays out of reach.** People manage what they add
+  themselves, like their own Postgres users or Samba shares, through the CLI.
+  What Nix declares changes through the flake of the deployment, so the CLI
+  changes and deletes none of it, and says so.
 - **Never as root.** The CLI fails when it runs as root. The tests run as root,
   so they set an environment variable that allows it, which only they use.
 
-**Open**, to answer before the chunk of step 10 that needs it:
+**Open**, for the last chunk of step 10, which also decides whether they are
+built in step 10 or go to the to-do list:
 
-1. **The log format.** Proposed: JSON lines, one object per line, which `grep`
-   reads and `from json --objects` turns into a table. The other choice is
-   logfmt, which reads better raw.
-2. **Prompts without a terminal.** Proposed: besides script mode, the CLI asks
-   nothing when stdin or stderr is no terminal, so a forgotten argument fails in
-   CI and does not hang.
-3. **Interactive commands**, like a shell on a machine or a session of `usql`.
+1. **Interactive commands**, like a shell on a machine or a session of `usql`.
    They wait. They are like commands whose result is another command for a
    shell, and the hard part is the secrets that command needs. Proposed: the CLI
    runs the program itself with the terminal handed over, gives it the secrets
    through its environment or a file in `$XDG_RUNTIME_DIR`, and removes the file
    when the program ends.
-4. **How the log learns the secrets.** Proposed: the function of the secrets
-   keeps every value it hands out for the rest of the run, where the programs
-   the CLI runs cannot see it, and the log replaces each one.
-5. **What Nix declares, through the CLI.** Proposed: the CLI changes and deletes
-   nothing that Nix declares, because the next deploy would put it back, and
-   says so.
-6. **How text looks.** How tables and records show in the terminal, and whether
+2. **How text looks.** How tables and records show in the terminal, and whether
    gum has helpers for it.
-7. **A destructive change in script mode.** Proposed: without yes or dry run it
-   fails and says which of the two to pass, since script mode cannot ask.
-8. **Logging in to OpenBao from a device.** A machine of the cluster has its
-   token; a device of an admin has none. It ties in with the ACL of step 11.
 
 ### Capabilities and contracts
 

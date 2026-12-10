@@ -1202,7 +1202,7 @@ and the move to NixOS 26.11 is pass 5.
 ## Step 10: CLI
 
 Changed on 2026-12-10: the design has the shape of the [CLI](./design.md#cli)
-now, and the step has four chunks instead of two. Its open questions are
+now, and the step has five chunks instead of two. Its open questions are
 answered before the chunk that needs them.
 
 1. **Core (M).** What every command uses, as a Nushell module with tests of its
@@ -1218,6 +1218,9 @@ answered before the chunk that needs them.
    the CLI in the to-do list get fixed; `psql` becomes `usql`.
 4. **Commands (L).** Secrets (runs cryl, see the design's secrets flow),
    install, deploy, status, backup and restore. No secrets on command lines.
+5. **Last questions (S).** The interactive commands and how text looks, the open
+   questions of the design's CLI: decide each, then build it or move it to the
+   to-do list.
 
 ## Step 11: ACL
 
