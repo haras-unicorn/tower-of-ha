@@ -19,6 +19,12 @@
         owner = name;
         group = name;
 
+        setPassword = pkgs.harasPackages.writeNushellApplication {
+          name = "lldap-set-password";
+          runtimeInputs = [ serviceCfg.package ];
+          text = builtins.readFile ./set-password.nu;
+        };
+
         userConfigFiles = lib.imap0 (
           i: config:
           pkgs.writeText "user-config-${builtins.toString i}.json" (
@@ -215,7 +221,7 @@
               LLDAP_URL = "http://${serviceCfg.settings.http_host}:${builtins.toString serviceCfg.settings.http_port}";
               LLDAP_ADMIN_USERNAME = serviceCfg.settings.ldap_user_dn;
               LLDAP_ADMIN_PASSWORD_FILE = serviceCfg.environment.LLDAP_LDAP_USER_PASS_FILE;
-              LLDAP_SET_PASSWORD_PATH = "${serviceCfg.package}/bin/lldap_set_password";
+              LLDAP_SET_PASSWORD_PATH = lib.getExe setPassword;
               USER_CONFIGS_DIR = "${init}/user-configs";
               GROUP_CONFIGS_DIR = "${init}/group-configs";
               USER_SCHEMAS_DIR = "${init}/user-schemas";
