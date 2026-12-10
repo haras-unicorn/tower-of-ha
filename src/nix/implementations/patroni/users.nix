@@ -7,7 +7,6 @@
       {
         lib,
         config,
-        pkgs,
         ...
       }:
       let
@@ -43,6 +42,7 @@
                 group = if isSuperuser then config.services.patroni.group else value.group;
               };
           })
+          usersList
           mergeByUser
           ;
       in
@@ -110,16 +110,30 @@
         };
 
         config = {
-          toh.programs.cli.parts.patroni-user = {
-            runtimeInputs = [
-              pkgs.postgresql
-            ];
-            textFile = ./users.nu;
-            textVariables = {
-              TOH_PATRONI_USERS = builtins.toJSON config.toh.services.patroni.users;
-              TOH_PATRONI_SUPERUSERS = builtins.toJSON (builtins.attrValues selfLib.services.patroni.superusers);
-            };
-          };
+          toh.capabilities.database.logins =
+            lib.mkIf (selfLib.implementing.provides config "database" "patroni")
+              (
+                builtins.listToAttrs (
+                  builtins.map (
+                    {
+                      user,
+                      dbName,
+                      isSuperuser,
+                      ...
+                    }:
+                    {
+                      name = user;
+                      value = {
+                        database = if isSuperuser then "postgres" else dbName;
+                        password = "patroni-${user}-pass";
+                        certificate = "patroni-${user}-public";
+                        key = "patroni-${user}-private";
+                        authority = "openssl-ca-public";
+                      };
+                    }
+                  ) (builtins.filter ({ generateSecrets, isCliUser, ... }: generateSecrets && isCliUser) usersList)
+                )
+              );
 
           toh.services.patroni.init.sql.files = mergeByUser (
             {

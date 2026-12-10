@@ -1,6 +1,7 @@
 use toh-cli
 
-let s3 = r#'{{{TOH_S3}}}'# | from json
+# NOTE: the parts of the CLI are one script, so the name is its own
+let s3_capability = r#'{{{TOH_S3}}}'# | from json
 
 # Run s3cmd against the S3 store of the cluster, logged in as one of its users
 def --wrapped "main s3" [
@@ -8,8 +9,9 @@ def --wrapped "main s3" [
   ...arguments: string # What s3cmd runs, like `ls s3://bucket`
 ] {
   toh-cli action {
-    let user = toh-cli pick "s3 user" ($s3.logins | columns) --value $user
-    let login = $s3.logins | get $user
+    let logins = $s3_capability.logins
+    let user = toh-cli pick "s3 user" ($logins | columns) --value $user
+    let login = $logins | get $user
     if ($arguments | is-empty) {
       error make { msg: "Pass s3cmd a command, like ls" }
     }
@@ -18,7 +20,7 @@ def --wrapped "main s3" [
       AWS_ACCESS_KEY_ID: (toh-cli secret $login.accessKey)
       AWS_SECRET_ACCESS_KEY: (toh-cli secret $login.secretKey)
     }
-    let endpoint = $"($s3.host):($s3.port)"
+    let endpoint = $"($s3_capability.host):($s3_capability.port)"
 
     (toh-cli execute $"Running s3cmd as ($user)"
       [

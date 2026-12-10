@@ -12,9 +12,31 @@
     value =
       {
         lib,
+        config,
+        pkgs,
         ...
       }:
+      let
+        cfg = config.toh.capabilities.database;
+      in
       {
+        config = lib.mkIf (selfLib.implementing.provided config "database") {
+          toh.programs.cli.parts.database = {
+            runtimeInputs = [ pkgs.usql ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_DATABASE = builtins.toJSON {
+                inherit (cfg)
+                  protocol
+                  host
+                  port
+                  logins
+                  ;
+              };
+            };
+          };
+        };
+
         options.toh.capabilities = {
           database = {
             enable = lib.mkEnableOption "serving the database capability from this machine";
@@ -173,6 +195,50 @@
                     url = lib.mkOption {
                       type = lib.types.str;
                       description = "Database URL file path";
+                    };
+                  };
+                }
+              );
+            };
+
+            logins = lib.mkOption {
+              default = { };
+              description = ''
+                How the CLI logs in to the database as each user, by the keys
+                in cryl of the secrets of the user, which the implementation
+                sets.
+              '';
+              type = lib.types.attrsOf (
+                lib.types.submodule {
+                  options = {
+                    database = lib.mkOption {
+                      type = lib.types.str;
+                      example = "alice";
+                      description = "The database the user connects to by default";
+                    };
+
+                    password = lib.mkOption {
+                      type = lib.types.str;
+                      example = "patroni-alice-pass";
+                      description = "The key of the password";
+                    };
+
+                    certificate = lib.mkOption {
+                      type = lib.types.str;
+                      example = "patroni-alice-public";
+                      description = "The key of the certificate of the user";
+                    };
+
+                    key = lib.mkOption {
+                      type = lib.types.str;
+                      example = "patroni-alice-private";
+                      description = "The key of the private key of the user";
+                    };
+
+                    authority = lib.mkOption {
+                      type = lib.types.str;
+                      example = "openssl-ca-public";
+                      description = "The key of the certificate of the CA";
                     };
                   };
                 }

@@ -35,7 +35,7 @@
     let
       first = builtins.head machineList;
       second = builtins.elemAt machineList 1;
-      runs = ''toh psql postgres -d postgres -t -A -c \"select string_agg(kind, ',' order by id) from init_runs\"'';
+      runs = ''toh database --user postgres --database postgres -t -A -c \"select string_agg(kind, ',' order by id) from init_runs\"'';
     in
     {
       toh.test.tier = 1;
@@ -93,7 +93,7 @@
         output = ${first.toh.meta.machine.name}.succeed("${runs}")
         assert output.strip() == "sql,systemd,nushell", output
         output = ${first.toh.meta.machine.name}.succeed(
-          "toh psql postgres -d __toh_initialization -t -A -c 'select status from initializations'"
+          "toh database --user postgres --database __toh_initialization -t -A -c 'select status from initializations'"
         )
         assert output.strip() == "completed", output
 
@@ -119,7 +119,7 @@
 
     toh.test.commands.perNodeInCluster.node = [
       ''command_node.wait_until_succeeds("systemctl is-active toh-database-online.target", timeout=WAIT_STACK)''
-      ''command_node.succeed("toh psql postgres -d __toh_initialization -c 'select * from initializations;'")''
+      ''command_node.succeed("toh database --user postgres --database __toh_initialization -c 'select * from initializations;'")''
     ];
   };
 }
