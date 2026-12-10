@@ -15,7 +15,7 @@
 
     toh.test.commands.perNodeInCluster.node = [
       ''command_node.wait_until_succeeds("systemctl is-active toh-s3-online.target", timeout=WAIT_STACK)''
-      ''command_node.succeed("toh s3 admin ls s3://admin")''
+      ''command_node.succeed("toh s3 --user admin ls s3://admin")''
       (
         node:
         let
@@ -23,7 +23,7 @@
         in
         [
           ''command_node.succeed("echo ${name} > ${name}-up")''
-          ''command_node.succeed("toh s3 admin put ${name}-up s3://admin/${name}")''
+          ''command_node.succeed("toh s3 --user admin put ${name}-up s3://admin/${name}")''
         ]
       )
       (
@@ -34,7 +34,7 @@
             name = node.toh.meta.machine.name;
           in
           [
-            ''command_node.succeed("toh s3 admin get s3://admin/${name} ${name}-down")''
+            ''command_node.succeed("toh s3 --user admin get s3://admin/${name} ${name}-down")''
             ''command_node.succeed("cat ${name}-down | grep -q ${name}")''
           ]
         ) machineList

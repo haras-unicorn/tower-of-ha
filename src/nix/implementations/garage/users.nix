@@ -7,7 +7,6 @@
       {
         lib,
         config,
-        pkgs,
         ...
       }:
       let
@@ -18,7 +17,7 @@
         initKeyId = name: config.toh.meta.sops.secrets."garage-init-key-${name}-id".path;
         initSecretKey = name: config.toh.meta.sops.secrets."garage-init-key-${name}-secret".path;
 
-        inherit (selfLib.users.ofService config { service = "garage"; }) mergeByUser;
+        inherit (selfLib.users.ofService config { service = "garage"; }) usersList mergeByUser;
       in
       {
         options.toh.services.garage.users = lib.mkOption {
@@ -46,13 +45,20 @@
         };
 
         config = {
-          toh.programs.cli.parts.s3-users = {
-            runtimeInputs = [ pkgs.s3cmd ];
-            textFile = ./users.nu;
-            textVariables = {
-              TOH_S3_USERS = builtins.toJSON cfg.users;
-            };
-          };
+          toh.capabilities.s3.logins = lib.mkIf (selfLib.implementing.provides config "s3" "garage") (
+            builtins.listToAttrs (
+              builtins.map (
+                { name, ... }:
+                {
+                  inherit name;
+                  value = {
+                    accessKey = "garage-key-${name}-id";
+                    secretKey = "garage-key-${name}-secret";
+                  };
+                }
+              ) (builtins.filter ({ generateSecrets, ... }: generateSecrets) usersList)
+            )
+          );
 
           toh.meta.sops.secrets = mergeByUser (
             {

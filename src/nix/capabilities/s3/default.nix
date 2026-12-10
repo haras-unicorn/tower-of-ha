@@ -12,9 +12,26 @@
     value =
       {
         lib,
+        config,
+        pkgs,
         ...
       }:
+      let
+        cfg = config.toh.capabilities.s3;
+      in
       {
+        config = lib.mkIf (selfLib.implementing.provided config "s3") {
+          toh.programs.cli.parts.s3 = {
+            runtimeInputs = [ pkgs.s3cmd ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_S3 = builtins.toJSON {
+                inherit (cfg) host port logins;
+              };
+            };
+          };
+        };
+
         options.toh.capabilities = {
           s3 = {
             enable = lib.mkEnableOption "serving the s3 capability from this machine";
@@ -90,6 +107,31 @@
                     };
                   };
                 })
+              );
+            };
+
+            logins = lib.mkOption {
+              default = { };
+              description = ''
+                How the CLI logs in to the S3 store as each user, by the keys in
+                cryl of the secrets of the user, which the implementation sets.
+              '';
+              type = lib.types.attrsOf (
+                lib.types.submodule {
+                  options = {
+                    accessKey = lib.mkOption {
+                      type = lib.types.str;
+                      example = "garage-key-alice-id";
+                      description = "The key of the id of the access key";
+                    };
+
+                    secretKey = lib.mkOption {
+                      type = lib.types.str;
+                      example = "garage-key-alice-secret";
+                      description = "The key of the secret of the access key";
+                    };
+                  };
+                }
               );
             };
           };
