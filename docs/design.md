@@ -789,7 +789,7 @@ serves over TLS (invariant 4). Today it breaks both, see the
 **Decided**: EasyTier carries all traffic between machines and devices, and the
 ACL uses the three levers in [Scope](#scope).
 
-**Proposed** for step 11: the rules are declared once, in the shared module, as
+**Proposed** for step 12: the rules are declared once, in the shared module, as
 who may reach what (for example "group `admins` may reach `ssh` on every
 machine", "service `forgejo` may reach capability `database`"). Modules turn
 them into EasyTier rules, Envoy rules and OpenBao policies, and into nftables
@@ -808,7 +808,7 @@ should reach it.
   knows every machine, and it runs anywhere on the VPN, on a machine of the
   cluster or on a device of an admin. It reaches the services through the
   proxies and the secrets through OpenBao. It reads which machine it runs on and
-  as which user, so that the ACL of step 11 can decide what it offers on all
+  as which user, so that the ACL of step 12 can decide what it offers on all
   three levers. Until then it acts as if it were root everywhere, but its
   commands are grouped so that the ACL can turn them on and off.
 - **Commands per capability.** The commands belong to a capability, not to its
@@ -862,7 +862,7 @@ should reach it.
   not hang. A destructive change there, or in script mode, fails without yes or
   dry run and says which of the two to pass.
 - **Secrets through one function.** Every command gets its secrets through one
-  internal function, from OpenBao, so the ACL of step 11 only has to change that
+  internal function, from OpenBao, so the ACL of step 12 only has to change that
   function. It also tells the log what to hide: every secret is replaced by one
   fixed string, which does not give away its length. The function keeps every
   value it hands out for the rest of the run in the environment of the CLI, and
@@ -1027,6 +1027,39 @@ What the tests ran into, and how they get around it:
   with `extra-sandbox-paths`.
 
 The [plan](./plan.md#container-readiness) sorts every test by this.
+
+### Kubernetes under Nix
+
+**Open** since 2026-12-10, until step 11 of the plan decides it. Nix would keep
+deciding what exists and building it: the images, the machines, the secrets
+through sops and cryl, and the CLI. Kubernetes, as k3s, would keep it running.
+That saves code where an operator already knows the service: CloudNativePG
+instead of Patroni, Rook instead of the bootstrap of Ceph, Services for much of
+the routing, cert-manager for the PKI, and Jobs and leases for what runs on one
+machine only. What stays ours either way: the capabilities and contracts, the
+fault tests, cryl, the CLI, the restore of the whole cluster, and every service
+without a mature operator, like Synapse, Maddy, Forgejo and Samba. A service
+mesh would give the apps that people add on top the same TLS and access rules as
+the stack.
+
+What the experiment has to measure:
+
+- **etcd stays.** k3s with three servers runs its own etcd, and its leases sit
+  on it, so the paused leader of step 8 is still there, one layer down, where it
+  is harder to patch.
+- **Storage.** The OSDs of Ceph need block devices, which the container tests do
+  not have.
+- **Images.** The tests have no network, so every image comes from the store,
+  pinned or built with Nix, and invariant 1 covers them too.
+- **Faults mean something else.** Kubernetes moves the pods off a dead node, by
+  default after about five minutes, so the tests get slower unless that is
+  tuned, and freeze has to reach the nested namespaces of the pods.
+- **Secrets.** Kubernetes keeps its Secrets in the etcd of every server, which
+  breaks invariant 3. Serving them to pods from OpenBao instead makes OpenBao
+  something everything needs at runtime, where today it is a copy.
+- **The juggling moves.** For a service with an operator, the knowledge is in
+  the operator. For one without, it is the manifests, Kubernetes and the service
+  instead of the module, systemd and the service.
 
 ## Open questions
 

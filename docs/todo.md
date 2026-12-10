@@ -130,8 +130,11 @@ From the human's read.
   part, which only adds empty lines, and the rendered text of a part is named
   after the attribute of its package, which needs `attr` next to `name`. They
   stay until step 10, because the package of the flake builds through them too.
+- **A backup that opens.** Right after it writes a backup, the CLI opens it once
+  to check it, and it tells the person to keep its password where someone else
+  of the household can find it. Asked for on 2026-12-10.
 
-## Step 11: ACL
+## Step 12: ACL
 
 - `src/nix/meta/user.nix`: more than one user, with ACL.
 - `src/nix/services/openssh/default.nix`: accept SSH only from the VPN.
@@ -140,13 +143,16 @@ From the human's read.
   CephFS admin keyring, so any app machine can read and change the whole
   filesystem. The filesystem contract runs on that today.
 
-## Step 12: Workflow tests
+## Step 13: Workflow tests
 
 - `src/nix/implementations/etcd/default.nix`: every member starts with
   `initialClusterState = "new"`, which etcd reads only while a member has no
   data yet. A machine added to a running cluster would then make a cluster of
   its own instead of joining; it needs `existing`, and the cluster has to add it
   as a member first. The test of adding a machine will show it.
+- **A wiped machine rejoins.** The faults bring back the same machine with its
+  data. Replacing a dead machine with a blank one, with etcd and the OSD of Ceph
+  taking their old names again, is not tested yet. Asked for on 2026-12-10.
 
 ## Step 2 leftovers
 
@@ -306,6 +312,9 @@ Service work that fits no step so far.
   be slow and hard to get right.
 - `src/nix/meta/filesystem.nix`: more than one file system instance.
 - `src/nix/implementations/cephfs/default.nix`: real disks for the OSDs.
+- `src/nix/implementations/cephfs/default.nix`: `osd_memory_target` is not set,
+  so every OSD aims for the default of 4 GiB, which is too much for a Pi. Try 2
+  GiB and watch it during a recovery, when it uses the most.
 - `src/nix/implementations/cephfs/default.nix`: more than one file system
   instance.
 - `src/nix/implementations/chronyd/default.nix`: turn on NTS after the first

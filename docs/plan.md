@@ -25,7 +25,9 @@ friction while the services and cryl still change. Changed on 2026-11-21: step 6
 collects the stats of Envoy and not of HAProxy, which goes away. Changed on
 2026-11-30: an intermission comes in as step 9, before the CLI, to review and
 clean up the code while the tests are stable and cached; the CLI and the steps
-after it move down by one.
+after it move down by one. Changed on 2026-12-10: an experiment with Kubernetes
+comes in as step 11, right after the CLI, which is done as if the experiment did
+not exist; ACL and the steps after it move down by one.
 
 1. Modernize: haraspkgs, fix the nasty patterns.
 2. Containers, and tests independent of the services (originally step 6).
@@ -37,9 +39,10 @@ after it move down by one.
 8. Chaos engineering.
 9. Intermission: review and clean up.
 10. CLI.
-11. ACL.
-12. Workflow tests.
-13. A deployable suite, with an example cluster (originally part of step 1).
+11. Kubernetes experiment.
+12. ACL.
+13. Workflow tests.
+14. A deployable suite, with an example cluster (originally part of step 1).
 
 The service-independent tests come right after step 1, so that every later step
 (new services, swapped services) has a contract to pass. The step numbers below
@@ -97,7 +100,7 @@ These stop the stack from being used at all.
   (`src/nix/modules/cli/deploy.nu`), where `ps` and logs on both ends can see
   them.
 - **Backend ports are open to the whole VPN (read).** The firewall opens service
-  ports on every interface, so any VPN member can skip the proxy. Step 11 closes
+  ports on every interface, so any VPN member can skip the proxy. Step 12 closes
   this.
 
 ### Bugs
@@ -211,7 +214,7 @@ brings them back.
    stops setting `allowUnfree = true` (`src/nix/overlays/nixpkgs/default.nix`),
    and a check fails when anything in the flake is unfree (invariant 1). Done
    when that check passes.
-6. **NixOS module suite.** Moved to [step 13](#step-13-deployable-suite). Chunk
+6. **NixOS module suite.** Moved to [step 14](#step-14-deployable-suite). Chunk
    3 already exports every module as `self.nixosModules`.
 7. **Style and small bugs (M).** `with`, `rec`, bare builtins, `machinea`, the
    stale state version. The `makePath` and DNS zone bugs, each with a unit test.
@@ -1222,7 +1225,34 @@ answered before the chunk that needs them.
    questions of the design's CLI: decide each, then build it or move it to the
    to-do list.
 
-## Step 11: ACL
+## Step 11: Kubernetes experiment
+
+Added on 2026-12-10. Nix decides what exists and builds it; the question is
+whether Kubernetes, as k3s managed from Nix, runs the services with less code of
+our own than NixOS modules and systemd do, see the
+[design](./design.md#kubernetes-under-nix). What is decided is the experiment,
+and the switch depends on how it goes. Until this step says to switch, every
+other step is done as if it did not exist.
+
+1. **Boot (S).** k3s boots in a NixOS container test, with its images from the
+   store. Stop here if it does not.
+2. **Three nodes (S).** Three k3s servers, timed against `services-etcd`.
+3. **Faults (M).** The faults reach the pods. Freeze stops only the processes in
+   the PID namespace of the container (`fault_namespace` in the faults), and
+   pods have namespaces of their own.
+4. **Database (M).** CloudNativePG as a second implementation of `database`,
+   through the same contract and fault tests, the paused leader included.
+5. **Storage (M).** Rook for `filesystem`. Its OSDs need block devices, which
+   containers do not have, so this is a question of its own.
+6. **Rejoin (M).** Wipe one node and join it again.
+7. **Pis (S).** Measure what RAM is left on a real Pi.
+
+Switch only if the tests stay containers and about as fast, it fits on the Pis
+with room to spare, a wiped node rejoins without help, the code gets smaller, no
+test reaches the internet, and invariant 3 holds. Whatever the result, the step
+ends with the decision written down here.
+
+## Step 12: ACL
 
 1. **Model (M).** Declare who may reach what in the shared module.
 2. **Enforce (L).** With the three levers from the [design](./design.md#scope):
@@ -1230,13 +1260,13 @@ answered before the chunk that needs them.
    for secrets, and nftables on each machine where EasyTier cannot express a
    rule. Backend ports closed to everything but their clients.
 
-## Step 12: Workflow tests
+## Step 13: Workflow tests
 
 1. **Lifecycle (L).** Tests that drive the CLI through the first install, adding
    and removing a machine, switching configurations, renewing secrets and
    restoring a backup, with the invariants checked after every step.
 
-## Step 13: Deployable suite
+## Step 14: Deployable suite
 
 Done when an example cluster built from `nixosModules.default` evaluates a
 `nixosConfiguration` per machine. Until then the sops-nix wiring and the targets
