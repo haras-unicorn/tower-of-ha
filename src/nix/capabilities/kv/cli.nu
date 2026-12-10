@@ -1,7 +1,7 @@
 use toh-cli
 
 # NOTE: the parts of the CLI are one script, so the name is its own
-let kv_capability = r#'{{{TOH_KV}}}'# | from json
+let kv_capability = r#'{{{TOH_CLI_KV}}}'# | from json
 
 # Run valkey-cli against the kv store of the cluster, logged in as one of its
 # users

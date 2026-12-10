@@ -28,7 +28,7 @@
     parts.toh = {
       textDir = ./toh;
       textVariables = {
-        TOH_VERSION = lib.trim (builtins.readFile "${self}/VERSION.txt");
+        TOH_CLI_VERSION = lib.trim (builtins.readFile "${self}/VERSION.txt");
       };
     };
   };

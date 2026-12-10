@@ -25,7 +25,7 @@
             runtimeInputs = [ pkgs.s3cmd ];
             textFile = ./cli.nu;
             textVariables = {
-              TOH_S3 = builtins.toJSON {
+              TOH_CLI_S3 = builtins.toJSON {
                 inherit (cfg) host port logins;
               };
             };

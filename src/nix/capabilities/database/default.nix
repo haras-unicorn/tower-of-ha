@@ -25,7 +25,7 @@
             runtimeInputs = [ pkgs.usql ];
             textFile = ./cli.nu;
             textVariables = {
-              TOH_DATABASE = builtins.toJSON {
+              TOH_CLI_DATABASE = builtins.toJSON {
                 inherit (cfg)
                   protocol
                   host

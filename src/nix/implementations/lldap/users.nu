@@ -1,4 +1,4 @@
-let ldap = r#'{{{TOH_LDAP}}}'# | from json
+let ldap = r#'{{{TOH_CLI_LDAP}}}'# | from json
 
 # Search the LDAP directory via ldapsearch
 def --wrapped "main ldap search" [...args: string] {

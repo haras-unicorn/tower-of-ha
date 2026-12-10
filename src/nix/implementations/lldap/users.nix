@@ -38,7 +38,7 @@
               ];
               textFile = ./users.nu;
               textVariables = {
-                TOH_LDAP = builtins.toJSON {
+                TOH_CLI_LDAP = builtins.toJSON {
                   inherit (ldap) url baseDistinguishedName adminDistinguishedName;
                 };
               };

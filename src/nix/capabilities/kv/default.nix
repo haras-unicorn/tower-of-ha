@@ -52,7 +52,7 @@
             runtimeInputs = [ pkgs.valkey ];
             textFile = ./cli.nu;
             textVariables = {
-              TOH_KV = builtins.toJSON {
+              TOH_CLI_KV = builtins.toJSON {
                 inherit (cfg)
                   protocol
                   host

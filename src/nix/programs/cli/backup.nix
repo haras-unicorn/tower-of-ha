@@ -30,10 +30,10 @@
             runtimeInputs = [ pkgs.openssh ];
             textFile = ./backup.nu;
             textVariables = {
-              TOH_BACKUP_COMMANDS = commandsOf {
+              TOH_CLI_BACKUP_COMMANDS = commandsOf {
                 inherit (config.toh.backup) physical logical;
               };
-              TOH_RESTORE_COMMANDS = commandsOf {
+              TOH_CLI_RESTORE_COMMANDS = commandsOf {
                 inherit (config.toh.restore) physical logical;
               };
             };

@@ -1,4 +1,4 @@
-let port = r#'{{{TOH_SHELL_PORT}}}'#
+let port = r#'{{{TOH_CLI_SHELL_PORT}}}'#
 
 def --wrapped "main ssh shell" [--machine: string, ...args: string] {
   let args = $args | each { $"'($in)'" } | str join " "

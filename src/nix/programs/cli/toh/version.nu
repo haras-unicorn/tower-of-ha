@@ -1,4 +1,4 @@
-let version = r#'{{{TOH_VERSION}}}'#
+let version = r#'{{{TOH_CLI_VERSION}}}'#
 
 # Get ToH CLI name and version
 def "main version" []: nothing -> nothing {

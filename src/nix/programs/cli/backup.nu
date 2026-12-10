@@ -1,5 +1,5 @@
-let backup_commands = r#'{{{TOH_BACKUP_COMMANDS}}}'# | from json
-let restore_commands = r#'{{{TOH_RESTORE_COMMANDS}}}'# | from json
+let backup_commands = r#'{{{TOH_CLI_BACKUP_COMMANDS}}}'# | from json
+let restore_commands = r#'{{{TOH_CLI_RESTORE_COMMANDS}}}'# | from json
 
 def "main backup physical" [] {
   toh backup $backup_commands.physical

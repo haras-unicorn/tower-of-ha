@@ -175,7 +175,7 @@
               runtimeInputs = [ pkgs.openssh ];
               textFile = ./default.nu;
               textVariables = {
-                TOH_SHELL_PORT = builtins.toString shell.port;
+                TOH_CLI_SHELL_PORT = builtins.toString shell.port;
               };
             };
 

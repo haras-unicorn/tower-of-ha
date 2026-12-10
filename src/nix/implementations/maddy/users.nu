@@ -1,5 +1,5 @@
-let users = r#'{{{TOH_MADDY_USERS}}}'# | from json
-let domain = r#'{{{TOH_EMAIL_DOMAIN}}}'#
+let users = r#'{{{TOH_CLI_MADDY_USERS}}}'# | from json
+let domain = r#'{{{TOH_CLI_EMAIL_DOMAIN}}}'#
 
 def --wrapped "main email" [user: string, ...args: string] {
   let config = $users | get $user

@@ -1,7 +1,7 @@
 use toh-cli
 
 # NOTE: the parts of the CLI are one script, so the name is its own
-let s3_capability = r#'{{{TOH_S3}}}'# | from json
+let s3_capability = r#'{{{TOH_CLI_S3}}}'# | from json
 
 # Run s3cmd against the S3 store of the cluster, logged in as one of its users
 def --wrapped "main s3" [

@@ -18,8 +18,8 @@
             ];
             textFile = ./users.nu;
             textVariables = {
-              TOH_MADDY_USERS = builtins.toJSON config.toh.capabilities.ldap.users;
-              TOH_EMAIL_DOMAIN = config.toh.capabilities.email.domain;
+              TOH_CLI_MADDY_USERS = builtins.toJSON config.toh.capabilities.ldap.users;
+              TOH_CLI_EMAIL_DOMAIN = config.toh.capabilities.email.domain;
             };
           };
         };

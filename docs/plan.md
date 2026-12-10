@@ -121,7 +121,7 @@ These stop the stack from being used at all.
   `flake` option descriptions are also swapped. All of this goes away with
   haraspkgs.
 - **CLI (read).** `toh machine pick` forgets a `return`, so it always loads
-  secrets. `toh flake` fails when `TOH_FLAKE` is unset. `deploy` and `image`
+  secrets. `toh flake` fails when `TOH_CLI_FLAKE` is unset. `deploy` and `image`
   call `sshpass`, `deploy`, `nixos-generate` and `guestfish`, which are not on
   the CLI's path. Most commands in the README (`status`, `backup`, `ssh`, `sql`,
   `mount`) do not exist.

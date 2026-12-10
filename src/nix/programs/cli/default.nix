@@ -132,13 +132,13 @@
                 ];
                 textFile = ./script.nu;
                 textVariables = builtins.mapAttrs (_: builtins.toJSON) {
-                  TOH_SOURCE = config.toh.meta.source;
-                  TOH_CLUSTER = cluster;
-                  TOH_SECRETS = builtins.removeAttrs config.toh.capabilities.secrets [
+                  TOH_CLI_SOURCE = config.toh.meta.source;
+                  TOH_CLI_CLUSTER = cluster;
+                  TOH_CLI_SECRETS = builtins.removeAttrs config.toh.capabilities.secrets [
                     "enable"
                     "implementation"
                   ];
-                  TOH_AGE_KEY_PATHS_PER_MACHINE = ageKeyPathsPerMachine;
+                  TOH_CLI_AGE_KEY_PATHS_PER_MACHINE = ageKeyPathsPerMachine;
                 };
               };
             };

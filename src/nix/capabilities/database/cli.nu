@@ -1,7 +1,7 @@
 use toh-cli
 
 # NOTE: the parts of the CLI are one script, so the name is its own
-let database_capability = r#'{{{TOH_DATABASE}}}'# | from json
+let database_capability = r#'{{{TOH_CLI_DATABASE}}}'# | from json
 
 # Run usql against the database of the cluster, logged in as one of its users
 def --wrapped "main database" [

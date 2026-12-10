@@ -1,7 +1,7 @@
-let cluster = r#'{{{TOH_CLUSTER}}}'# | from json
-let age_key_paths_per_machine = r#'{{{TOH_AGE_KEY_PATHS_PER_MACHINE}}}'# | from json
-let source = r#'{{{TOH_SOURCE}}}'# | from json
-let secrets = r#'{{{TOH_SECRETS}}}'# | from json
+let cluster = r#'{{{TOH_CLI_CLUSTER}}}'# | from json
+let age_key_paths_per_machine = r#'{{{TOH_CLI_AGE_KEY_PATHS_PER_MACHINE}}}'# | from json
+let source = r#'{{{TOH_CLI_SOURCE}}}'# | from json
+let secrets = r#'{{{TOH_CLI_SECRETS}}}'# | from json
 
 def "main machine pass" [machine?: string] {
  toh machine pick --with-secrets $machine | get secrets."pass-priv"
@@ -144,7 +144,7 @@ def "toh cluster" [--with-secrets] {
 }
 
 def "toh flake" [] {
-  if ($env.TOH_FLAKE | is-not-empty) {
+  if ($env.TOH_CLI_FLAKE | is-not-empty) {
     $"path:(flake-root)"
   } else {
     $source.flake
