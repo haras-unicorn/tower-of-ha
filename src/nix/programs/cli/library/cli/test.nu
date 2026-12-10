@@ -149,6 +149,41 @@ def main [] {
       assert str contains $error "Missing the machine: pass it as an argument"
     }
 
+    "a secret from sops is the file of its key, and redacted": {
+      let file = $env.CURRENT_FILE
+      let secret = with-env {
+        TOH_CLI_SECRET_SOURCE: "sops"
+        TOH_CLI_SOPS: ({ test-pass: $file } | to json)
+      } {
+        let secret = cli secret "test-pass"
+        let path = cli secret-file "test-pass"
+        assert equal $path $file
+        assert equal ("before" + $secret | cli redact) "before[redacted]"
+        $secret
+      }
+      assert equal $secret (open --raw $file)
+    }
+
+    "sops has no secrets of other machines": {
+      let error = with-env {
+        TOH_CLI_SECRET_SOURCE: "sops"
+        TOH_CLI_SOPS: ({ test-pass: $env.CURRENT_FILE } | to json)
+      } {
+        failure { cli secret "test-pass" --machine "some-other-machine" }
+      }
+      assert str contains $error "has only its own"
+    }
+
+    "sops says which secret it has not": {
+      let error = with-env {
+        TOH_CLI_SECRET_SOURCE: "sops"
+        TOH_CLI_SOPS: "{}"
+      } {
+        failure { cli secret "missing-pass" }
+      }
+      assert str contains $error "Sops installed no missing-pass"
+    }
+
     "a secret with nobody to ask comes from the environment": {
       let secret = with-env { TOH_CLI_TEST_PASSWORD: "hunter2" } {
         cli ask-secret "the password" TOH_CLI_TEST_PASSWORD

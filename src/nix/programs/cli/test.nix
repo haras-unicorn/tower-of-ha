@@ -8,6 +8,8 @@
     };
     toh.test.commands.suffix = ''
       machine.succeed("toh")
+      machine.succeed("toh json dry-run version")
+      machine.fail("toh yes dry-run version")
     '';
   };
 }

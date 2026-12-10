@@ -818,7 +818,13 @@ should reach it.
   reimplement the CLIs of the software: they run a well-known client of the
   capability, like `usql` for `database` and Himalaya for `email`, with what the
   tower knows, which machine to reach and which secret to use. What such a
-  client prints that is no data, like the rows of a query, goes out as text.
+  client prints that is no data, like the rows of a query, goes out as text. A
+  capability with commands is a folder, with them in its `cli.nu`, and an
+  implementation hands them data through an option of the capability, like
+  `toh.capabilities.kv.logins`, which names the secrets of each user, and code
+  only where data is not enough. A command is there when an implementation
+  provides its capability to the cluster; the ACL of step 12 narrows that to
+  what the machine and its person can reach.
 - **Nix declares what the cluster needs, the CLI adds the rest.** The users and
   everything else that the cluster cannot work without are declared in Nix and
   stay for good. A deployment adds everything else for its own purposes through
@@ -868,7 +874,10 @@ should reach it.
   value it hands out for the rest of the run in the environment of the CLI, and
   every program the CLI runs goes through one helper that hides them from it. A
   program that prints a secret anyway, changed so the log cannot find it, gets
-  replaced by another program. Secrets never go on a command line.
+  replaced by another program. Secrets never go on a command line. A secret is
+  named by its key in cryl. The tests read it from sops instead
+  (`TOH_CLI_SECRET_SOURCE=sops`), from the secrets that sops installed on the
+  machine that runs the command, so a test needs no OpenBao.
 - **Logging in to OpenBao is a command of its own.** The device keeps what
   OpenBao gives it, and OpenBao manages the session. A token in the environment
   works too, which is how the tests log in. The token of a machine is not for
@@ -878,7 +887,7 @@ should reach it.
   What Nix declares changes through the flake of the deployment, so the CLI
   changes and deletes none of it, and says so.
 - **Never as root.** The CLI fails when it runs as root. The tests run as root,
-  so they set an environment variable that allows it, which only they use.
+  so they set `TOH_CLI_ROOT=true`, which allows it and which only they use.
 
 **Open**, for the last chunk of step 10, which also decides whether they are
 built in step 10 or go to the to-do list:

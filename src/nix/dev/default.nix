@@ -416,9 +416,13 @@
         check.checks = {
           nu = {
             packages = [ pkgs.nushell ];
+            # NOTE: the build of the check has none of the shell, so every
+            # library is given by its path from the root, and Nushell finds a
+            # library only by an absolute path
             commands = ''
-              nu --include-path="$NU_LIB_DIRS" src/nu/toh/test.nu
-              nu --include-path="$NU_LIB_DIRS" src/nix/programs/cli/library/cli/test.nu
+              nu --include-path="$PWD/src/nu" src/nu/toh/test.nu
+              nu --include-path="$PWD/src/nix/programs/cli/library" \
+                src/nix/programs/cli/library/cli/test.nu
             '';
           };
 

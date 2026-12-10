@@ -85,17 +85,17 @@ in
       file` and then the text of every part in order. A part has
       runtimeInputs, and its text is text, the file textFile and every `.nu`
       file in textDir, rendered with mustache from textVariables when that is
-      not null. Every attribute of a part may be left out.
+      not null. Every attribute of a part may be left out. Besides the shared
+      library, the scripts find the libraries in libraries, and the
+      environment starts from defaultEnvironment where it is not set.
     */
     makeApplicationOfParts =
       pkgs:
       {
         name,
-        # NOTE: the overlays named the rendered text after the attribute of
-        # the package, which is not the name for the CLI, and the tests stay
-        # as they were only with the same names
-        attr ? name,
         parts,
+        libraries ? [ ],
+        defaultEnvironment ? { },
       }:
       let
         partText =
@@ -111,7 +111,7 @@ in
             text
           else
             pkgs.harasPackages.renderMustacheText {
-              name = "toh-${attr}-rendered-extra-text";
+              name = "toh-${name}-rendered-extra-text";
               inherit text;
               vars = part.textVariables;
             };
@@ -119,8 +119,8 @@ in
         partsText = builtins.foldl' (text: part: text + "\n\n" + partText part) "" parts;
       in
       pkgs.harasPackages.writeNushellApplication {
-        inherit name;
-        libraries = [ selfLib.nushell.library ];
+        inherit name defaultEnvironment;
+        libraries = [ selfLib.nushell.library ] ++ libraries;
         runtimeInputs = [ pkgs.nushell ] ++ builtins.concatMap (part: part.runtimeInputs or [ ]) parts;
         text = ''
           def "toh name" [] {

@@ -17,7 +17,7 @@
       );
       replicas = builtins.toString (builtins.length servers - 1);
     in
-    "test \"$(toh valkey valkey info replication | grep -cE '^slave[0-9]+:.*state=online')\" -eq ${replicas}";
+    "test \"$(toh kv --user valkey info replication | grep -cE '^slave[0-9]+:.*state=online')\" -eq ${replicas}";
 
   self.lib.test.testModules.contracts-kv-valkey = selfLib.test.contract.implementation {
     capability = "kv";

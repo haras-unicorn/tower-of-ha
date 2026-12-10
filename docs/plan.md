@@ -1206,22 +1206,25 @@ and the move to NixOS 26.11 is pass 5.
 
 Changed on 2026-12-10: the design has the shape of the [CLI](./design.md#cli)
 now, and the step has five chunks instead of two. Its open questions are
-answered before the chunk that needs them.
+answered before the chunk that needs them. Changed on 2026-12-10 again: the
+commands there are the commands of capabilities already, so the assembly and the
+port are one chunk, which would otherwise write each command twice, and the step
+has four.
 
 1. **Core (M).** What every command uses, as a Nushell module with tests of its
    own: the output and the log, the modes, the steps that change something and
    their dry run, running other programs, the pickers through gum, the function
    of the secrets, and how errors show. No command changes yet.
-2. **Assembly (M).** The commands of each capability, with the helpers of its
-   implementations, instead of script text glued together from parts. The two
-   leftovers of the overlays in `src/nix/lib/nushell.nix` and
-   `src/nix/programs/cli/lib.nix` go with it. The contract test of a capability
+2. **Assembly and port (L).** The commands of each capability, with the data of
+   its implementations, on the core, instead of script text glued together from
+   parts: first the mechanism with kv, then the other capabilities one by one.
+   The two leftovers of the overlays in `src/nix/lib/nushell.nix` and
+   `src/nix/programs/cli/lib.nix` go with it, the bugs of the CLI in the to-do
+   list get fixed, and `psql` becomes `usql`. The contract test of a capability
    runs its commands against every implementation.
-3. **Port (M).** The commands there today move onto the core, and the bugs of
-   the CLI in the to-do list get fixed; `psql` becomes `usql`.
-4. **Commands (L).** Secrets (runs cryl, see the design's secrets flow),
+3. **Commands (L).** Secrets (runs cryl, see the design's secrets flow),
    install, deploy, status, backup and restore. No secrets on command lines.
-5. **Last questions (S).** The interactive commands and how text looks, the open
+4. **Last questions (S).** The interactive commands and how text looks, the open
    questions of the design's CLI: decide each, then build it or move it to the
    to-do list.
 

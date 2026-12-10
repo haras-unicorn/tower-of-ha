@@ -39,9 +39,31 @@
     value =
       {
         lib,
+        config,
+        pkgs,
         ...
       }:
+      let
+        cfg = config.toh.capabilities.kv;
+      in
       {
+        config = lib.mkIf (selfLib.implementing.provided config "kv") {
+          toh.programs.cli.parts.kv = {
+            runtimeInputs = [ pkgs.valkey ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_KV = builtins.toJSON {
+                inherit (cfg)
+                  protocol
+                  host
+                  port
+                  logins
+                  ;
+              };
+            };
+          };
+        };
+
         options.toh.capabilities = {
           kv = {
             enable = lib.mkEnableOption "serving the kv capability from this machine";
@@ -237,6 +259,45 @@
                     };
                   };
                 })
+              );
+            };
+
+            logins = lib.mkOption {
+              default = { };
+              description = ''
+                How the CLI logs in to the kv store as each user, by the keys
+                in cryl of the secrets of the user, which the implementation
+                sets.
+              '';
+              type = lib.types.attrsOf (
+                lib.types.submodule {
+                  options = {
+                    password = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      example = "valkey-alice-pass";
+                      description = "The key of the password, or null for none";
+                    };
+
+                    certificate = lib.mkOption {
+                      type = lib.types.str;
+                      example = "valkey-alice-public";
+                      description = "The key of the certificate of the user";
+                    };
+
+                    key = lib.mkOption {
+                      type = lib.types.str;
+                      example = "valkey-alice-private";
+                      description = "The key of the private key of the user";
+                    };
+
+                    authority = lib.mkOption {
+                      type = lib.types.str;
+                      example = "openssl-ca-public";
+                      description = "The key of the certificate of the CA";
+                    };
+                  };
+                }
               );
             };
           };

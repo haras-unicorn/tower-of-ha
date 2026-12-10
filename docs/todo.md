@@ -125,11 +125,6 @@ From the human's read.
   machine of the CLI has. `toh machine pick` without `--with-secrets` returns
   the machine with its secrets anyway, because the branch without them does not
   return.
-- `src/nix/lib/nushell.nix` and `src/nix/programs/cli/lib.nix`: two leftovers of
-  the overlays keep the text of the CLI as it was. The CLI starts with an empty
-  part, which only adds empty lines, and the rendered text of a part is named
-  after the attribute of its package, which needs `attr` next to `name`. They
-  stay until step 10, because the package of the flake builds through them too.
 - **A backup that opens.** Right after it writes a backup, the CLI opens it once
   to check it, and it tells the person to keep its password somewhere reachable
   by another person they trust. Asked for on 2026-12-10.

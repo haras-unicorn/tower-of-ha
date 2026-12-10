@@ -85,6 +85,20 @@ in
       && selfLib.cluster.anyServiceMachines config implementation;
 
     /**
+      Whether any implementation provides the capability to the cluster, like
+      for the commands of the capability in the CLI.
+    */
+    provided =
+      config: capability:
+      let
+        picked = config.toh.capabilities.${capability}.implementation;
+      in
+      picked != null
+      && builtins.any (implementation: selfLib.implementing.provides config capability implementation) (
+        builtins.attrNames picked
+      );
+
+    /**
       The module with which the service of an implementation follows its
       capability: when the capability is on on this machine and picks the
       implementation, the service is on, with the options of its tag, as
@@ -145,6 +159,21 @@ in
     test-provides = {
       expr = selfLib.implementing.provides (exampleConfig { patroni = { }; } true) "database" "patroni";
       expected = true;
+    };
+
+    test-provided = {
+      expr = selfLib.implementing.provided (exampleConfig { patroni = { }; } true) "database";
+      expected = true;
+    };
+
+    test-provided-none = {
+      expr = selfLib.implementing.provided (exampleConfig null true) "database";
+      expected = false;
+    };
+
+    test-provided-without-machines = {
+      expr = selfLib.implementing.provided (exampleConfig { patroni = { }; } false) "database";
+      expected = false;
     };
 
     test-provides-without-machines = {

@@ -31,6 +31,21 @@
         ageKeyPathsPerMachine = builtins.mapAttrs (
           _: machine: machine.config.toh.capabilities.secrets.files.age
         ) config.toh.meta.cluster.machines;
+
+        sopsPaths = builtins.listToAttrs (
+          builtins.map (secret: {
+            name = secret.key;
+            value = secret.path;
+          }) (builtins.attrValues config.toh.meta.sops.secrets)
+        );
+
+        defaultEnvironment = {
+          TOH_CLI_SOPS = builtins.toJSON sopsPaths;
+          TOH_CLI_OPENBAO = builtins.toJSON {
+            inherit (config.toh.capabilities.secrets.keys) mount cluster machines;
+          };
+        }
+        // cfg.environment;
       in
       {
         options.toh.programs = {
@@ -80,10 +95,23 @@
               );
             };
 
+            environment = lib.mkOption {
+              type = lib.types.attrsOf lib.types.str;
+              default = { };
+              example = {
+                TOH_CLI_SECRET_SOURCE = "sops";
+              };
+              description = ''
+                Defaults of the environment of the CLI, which a variable that
+                is set already wins over. The tests read the secrets of their
+                machine from sops and run as root through it.
+              '';
+            };
+
             package = lib.mkOption {
               type = lib.types.package;
               readOnly = true;
-              default = selfLib.programs.cli.makePackage pkgs (builtins.attrValues cfg.parts);
+              default = selfLib.programs.cli.makePackage pkgs (builtins.attrValues cfg.parts) defaultEnvironment;
               defaultText = lib.literalMD "the CLI made from `toh.programs.cli.parts`";
               description = "The CLI package.";
             };
@@ -127,7 +155,7 @@
   perSystem =
     { lib, pkgs, ... }:
     let
-      package = selfLib.programs.cli.makePackage pkgs [ selfLib.programs.cli.parts.toh ];
+      package = selfLib.programs.cli.makePackage pkgs [ selfLib.programs.cli.parts.toh ] { };
 
       cliApp = {
         type = "app";

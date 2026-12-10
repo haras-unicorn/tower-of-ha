@@ -18,10 +18,11 @@ flake-parts module.
   under `self.unitTests`.
 - `src/nix/meta/`: the `toh.meta.*` options, which describe a machine and the
   cluster.
-- `src/nix/capabilities/`: one file per capability, something other machines or
-  people connect to over a known interface, with its options in
-  `toh.capabilities.<name>` and its values in `self.lib.capabilities.<name>`. An
-  implementation registers itself in `self.lib.implementations` from its
+- `src/nix/capabilities/`: one file per capability, or a folder when it has
+  commands of the CLI, which are in its `cli.nu`; a capability is something
+  other machines or people connect to over a known interface, with its options
+  in `toh.capabilities.<name>` and its values in `self.lib.capabilities.<name>`.
+  An implementation registers itself in `self.lib.implementations` from its
   `lib.nix`, and `self.lib.implementing` holds the helpers over that registry.
 - `src/nix/implementations/`: one folder per implementation of a capability, a
   service that serves it, like Patroni for `database`. `default.nix` is the

@@ -54,6 +54,15 @@
         # test the kernel client
         toh.services.cephfs.mountDriver = lib.mkDefault "fuse";
 
+        # NOTE: the tests run the CLI as root, which only they allow, with the
+        # secrets that sops installed on the machine, so that a test of a
+        # service needs no OpenBao, and as a script, since nobody answers
+        toh.programs.cli.environment = {
+          TOH_CLI_ROOT = "true";
+          TOH_CLI_SECRET_SOURCE = "sops";
+          TOH_CLI_INTERACTION = "script";
+        };
+
         toh.capabilities = builtins.mapAttrs (_: implementation: {
           implementation = lib.mkDefault implementation;
         }) selfLib.test.implementations;

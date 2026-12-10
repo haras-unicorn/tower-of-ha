@@ -7,7 +7,6 @@
       {
         lib,
         config,
-        pkgs,
         ...
       }:
       let
@@ -137,13 +136,22 @@
         };
 
         config = {
-          toh.programs.cli.parts.valkey-users = {
-            runtimeInputs = [ pkgs.valkey ];
-            textFile = ./users.nu;
-            textVariables = {
-              TOH_VALKEY_USERS = builtins.toJSON cfg.users;
-            };
-          };
+          toh.capabilities.kv.logins = lib.mkIf (selfLib.implementing.provides config "kv" "valkey") (
+            builtins.listToAttrs (
+              builtins.map (
+                { user, password, ... }:
+                {
+                  name = user;
+                  value = {
+                    password = if password == null then null else "valkey-${user}-pass";
+                    certificate = "valkey-${user}-public";
+                    key = "valkey-${user}-private";
+                    authority = "openssl-ca-public";
+                  };
+                }
+              ) (builtins.filter ({ generateSecrets, ... }: generateSecrets) usersList)
+            )
+          );
 
           toh.meta.sops.secrets = lib.mkMerge [
             (lib.mkIf servesUsers {

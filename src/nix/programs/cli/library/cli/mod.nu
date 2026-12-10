@@ -14,6 +14,15 @@
 # - `TOH_CLI_INTERACTION`: `terminal` (the default) or `script`, for no prompts
 #   and no log file, with the log lines on stderr
 #
+# The tests set two more: `TOH_CLI_SECRET_SOURCE` to `sops`, so that the CLI
+# reads the secrets that sops installed on its machine instead of asking
+# OpenBao, which is the default, and `TOH_CLI_ROOT` to `true`, so that it runs
+# as root, which can read them. A secret is named by its key in cryl, like
+# `valkey-admin-pass`, for both sources: in sops it is the file of the secret
+# with that key, which the CLI finds in `TOH_CLI_SOPS`, and in OpenBao the
+# field of that name in the folder of the cluster or of a machine, which
+# `TOH_CLI_OPENBAO` names.
+#
 # NOTE: Nushell keeps no state across the commands of a run, so what a run
 # collects (its log file, the secrets it handed out and the plan of a dry run)
 # lives in the environment, which `def --env` carries back to the caller; the
@@ -30,8 +39,10 @@ export def action [
   try {
     refuse-root
     let result = do --env $body
+    remove-files
     present $result
   } catch { |error|
+    remove-files
     report $error
     exit 1
   }
@@ -113,33 +124,43 @@ export def execute [
   }
 }
 
-# Reads a secret from OpenBao, the one place the CLI gets its secrets from, and
-# remembers it, so that the log redacts it from then on.
+# Reads a secret, the one way the CLI gets its secrets, and remembers it, so
+# that the log redacts it from then on.
 export def --env secret [
-  path: string # Where it is, like "kv/machines/machine1"
-  field: string # Which field of it, like "pass-priv"
+  key: string # Its key in cryl, like "valkey-admin-pass"
+  --machine: string # The machine it belongs to, when it is no secret of the cluster
 ] {
-  let output = (
-    execute $"Reading ($field) of ($path) from OpenBao"
-      [bao kv get "-format=json" $path]
-      --environment (tokens)
-      --secret
-  )
-  # NOTE: the error of a parse shows the text it could not parse, which is
-  # the secret, so it gets an error of its own
-  let read = try {
-    $output | from json
-  } catch {
-    error make { msg: $"OpenBao answered with no JSON for ($path)" }
+  let value = match (secret-source) {
+    "sops" => (open --raw (sops-path $key $machine))
+    _ => (openbao-secret $key $machine)
   }
-
-  let value = $read | get -o data.data | default {} | get -o $field
-  if $value == null {
-    error make { msg: $"OpenBao has no ($field) at ($path)" }
-  }
-  let value = $value | into string
   remember $value
   $value
+}
+
+# A file that holds a secret, for a program that reads it only from a file,
+# like a key of TLS. From sops, it is the file sops installed; from OpenBao, a
+# file only the user can read in `XDG_RUNTIME_DIR`, which `cli action` removes
+# when the command ends.
+export def --env secret-file [
+  key: string # Its key in cryl, like "valkey-admin-private"
+  --machine: string # The machine it belongs to, when it is no secret of the cluster
+] {
+  if (secret-source) == "sops" {
+    let path = sops-path $key $machine
+    remember (open --raw $path)
+    return $path
+  }
+
+  let value = secret $key --machine $machine
+  let directory = files-directory
+  mkdir $directory
+  ^chmod 700 $directory
+  let path = $directory | path join $key
+  touch $path
+  ^chmod 600 $path
+  $value | save --force $path
+  $path
 }
 
 # One of the options, either the value the person gave as an argument or
@@ -371,11 +392,80 @@ def --env open-log [] {
   $env.TOH_CLI_LOG = $file
 }
 
-# NOTE: the tests run as root, so they allow it with TOH_CLI_ALLOW_ROOT, which
+# NOTE: the tests run as root, so they allow it with TOH_CLI_ROOT, which
 # nothing else sets
 def refuse-root [] {
-  if (is-admin) and ($env.TOH_CLI_ALLOW_ROOT? | default "false") != "true" {
+  if (is-admin) and ($env.TOH_CLI_ROOT? | default "false") != "true" {
     error make { msg: "The CLI does not run as root, run it as your own user" }
+  }
+}
+
+def secret-source [] {
+  choose TOH_CLI_SECRET_SOURCE [openbao sops]
+}
+
+def sops-path [key: string, machine: any] {
+  let this = sys host | get hostname
+  if $machine != null and $machine != $this {
+    error make {
+      msg: (
+        $"The secrets of ($machine) are not in sops on ($this), which has only"
+        + " its own"
+      )
+    }
+  }
+
+  let path = $env.TOH_CLI_SOPS? | default "{}" | from json | get -o $key
+  if $path == null {
+    error make { msg: $"Sops installed no ($key) on ($this)" }
+  }
+  $path
+}
+
+def openbao-secret [key: string, machine: any] {
+  let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
+  let path = if $machine == null {
+    $openbao.cluster
+  } else {
+    $"($openbao.machines)/($machine)"
+  }
+
+  let output = (
+    execute $"Reading ($key) of ($path) from OpenBao"
+      [bao kv get $"-mount=($openbao.mount)" "-format=json" $path]
+      --environment (tokens)
+      --secret
+  )
+  # NOTE: the error of a parse shows the text it could not parse, which is
+  # the secret, so it gets an error of its own
+  let read = try {
+    $output | from json
+  } catch {
+    error make { msg: $"OpenBao answered with no JSON for ($path)" }
+  }
+
+  let value = $read | get -o data.data | default {} | get -o $key
+  if $value == null {
+    error make { msg: $"OpenBao has no ($key) at ($path)" }
+  }
+  $value | into string
+}
+
+# NOTE: named after the process and not kept in the environment, because the
+# catch of `cli action` does not see what its try changed there
+def files-directory [] {
+  let runtime = $env.XDG_RUNTIME_DIR?
+  if $runtime == null {
+    error make {
+      msg: "XDG_RUNTIME_DIR is not set, so there is no private place for files"
+    }
+  }
+  $runtime | path join $"toh-($nu.pid)"
+}
+
+def remove-files [] {
+  if $env.XDG_RUNTIME_DIR? != null {
+    rm --recursive --force (files-directory)
   }
 }
 
@@ -437,7 +527,7 @@ def execute-once [
   }
 
   do {
-    hide-env --ignore-errors TOH_CLI_SECRETS TOH_CLI_PLAN BAO_TOKEN VAULT_TOKEN
+    hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN BAO_TOKEN VAULT_TOKEN
     with-env $environment {
       $stdin
         | run-external ($command | first) ...($command | skip 1)
