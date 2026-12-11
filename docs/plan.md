@@ -1224,6 +1224,8 @@ has four.
    runs its commands against every implementation.
 3. **Commands (L).** Secrets (runs cryl, see the design's secrets flow),
    install, deploy, status, backup and restore. No secrets on command lines.
+   Install and deploy replace `image` and `deploy` of the old `script.nu`, with
+   the bugs of the to-do list, and the rest of that script goes.
 4. **Last questions (S).** The interactive commands and how text looks, the open
    questions of the design's CLI: decide each, then build it or move it to the
    to-do list.
@@ -1236,6 +1238,28 @@ library, which prints to stdout, where only the result goes. `cli action` exits
 on a failure, so no test covers it; it was tried by hand, and the CLI test
 covers it in chunk 2, when the first command uses it. No test of `dev test`
 changed, because no command uses the core yet.
+
+**Chunk 2 done** on 2026-12-11: the commands of kv, s3, database, ldap, email
+and shell are in the `cli.nu` of their capability, on the core, and run
+`valkey-cli`, `s3cmd`, `usql`, the OpenLDAP clients, Himalaya, and `ssh` and
+`scp`. An implementation hands them only data, its logins in
+`toh.capabilities.<name>.logins`, which name secrets by their key in cryl. The
+contract of each of them runs one of its commands, through
+`self.lib.test.contract.cli`. Changed on the way:
+
+- The core is the module `toh-cli`, and every variable of the CLI starts with
+  `TOH_CLI_`, so that both say where they come from.
+- `toh psql` is `toh database`, `toh valkey` is `toh kv` and `toh ssh` is
+  `toh shell`, after their capability. The interactive `toh ssh shell` waits for
+  chunk 4.
+- `toh ldap user add` needs LLDAP 0.6.4, which keeps custom attributes on an
+  LDAP add, so nixpkgs was updated. 0.6.4 closes the LDAP connections of a user
+  whose password changes, and its bootstrap script set every password on every
+  run, so the init of LLDAP sets a password only when it is not set already.
+- `dev test` keeps GC roots of the tests it builds in `result-test/`, so that a
+  nightly garbage collection no longer empties the store of the tests.
+- The bugs of `deploy`, `image` and `toh machine pick` in the to-do list moved
+  to chunk 3, which writes those commands again anyway.
 
 ## Step 11: Kubernetes experiment
 

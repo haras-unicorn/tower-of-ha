@@ -118,13 +118,13 @@ From the human's read.
 - `src/nix/programs/cli/backup.nix`: the backup and restore commands are
   unfinished and have no test; their `NOTE` says to ignore them. They are
   commands of the CLI, so they moved into its folder and get written for real in
-  step 10.2.
-- `src/nix/programs/cli/script.nu`: `main deploy` logs in with `ssh` and
-  `deploy` on the default port of `ssh`, not the port of the shell, and
-  `main image` reads `$machine.system` and `$machine.configuration`, which no
-  machine of the CLI has. `toh machine pick` without `--with-secrets` returns
-  the machine with its secrets anyway, because the branch without them does not
-  return.
+  step 10.3.
+- `src/nix/programs/cli/script.nu`, for step 10.3, which writes these commands
+  again: `main deploy` logs in with `ssh` and `deploy` on the default port of
+  `ssh`, not the port of the shell, and `main image` reads `$machine.system` and
+  `$machine.configuration`, which no machine of the CLI has. `toh machine pick`
+  without `--with-secrets` returns the machine with its secrets anyway, because
+  the branch without them does not return.
 - **A backup that opens.** Right after it writes a backup, the CLI opens it once
   to check it, and it tells the person to keep its password somewhere reachable
   by another person they trust. Asked for on 2026-12-10.
