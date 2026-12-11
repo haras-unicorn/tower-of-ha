@@ -32,6 +32,7 @@
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
+          (selfLib.test.contract.cliServer "database")
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
@@ -89,6 +90,12 @@
               locales = client.succeed("contract-database 'select datcollate, datctype from pg_database where datname = current_database()'").strip()
               assert locales == "${locale}|${locale}", f"the database has the locales {locales!r} instead of '${locale}'"
 
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "database";
+                arguments = "-c 'select 1'";
+              }}
 
               ${failover}
             '';

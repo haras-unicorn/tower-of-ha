@@ -36,6 +36,7 @@
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
+          (selfLib.test.contract.cliServer "s3")
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
@@ -97,6 +98,13 @@
               client.fail("contract-s3-other ls s3://${app}")
               client.fail("contract-s3 get ${otherObject} -")
               client.fail("contract-s3 ls s3://${otherApp}")
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "s3";
+                arguments = "ls";
+                secret = "accessKey";
+              }}
 
               ${failover}
             '';

@@ -61,6 +61,7 @@
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
+          (selfLib.test.contract.cliServer "kv")
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
@@ -126,6 +127,12 @@
               ${refused "ACL SETUSER ${app} allkeys"}
               ${refused "CONFIG GET maxmemory"}
               ${refused "FLUSHALL"}
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "kv";
+                arguments = "PING";
+              }}
 
               ${failover}
             '';

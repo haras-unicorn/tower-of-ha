@@ -39,6 +39,7 @@
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
+          (selfLib.test.contract.cliServer "email")
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
@@ -138,6 +139,12 @@
               client.wait_until_succeeds("contract-email find-other | grep -Eq '^\\* SEARCH [0-9]+'", timeout=WAIT_SETTLE)
               output = client.succeed("contract-email send-forged 2>&1 || true")
               assert "${refusedSender}" in output, output
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "email";
+                arguments = "envelope list";
+              }}
 
               ${failover}
             '';

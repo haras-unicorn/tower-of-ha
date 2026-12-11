@@ -59,6 +59,7 @@
 
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
+          (selfLib.test.contract.cliServer "ldap")
           (selfLib.test.contract.base {
             inherit cfg;
             kind = config.toh.test.kind;
@@ -115,6 +116,13 @@
               ${refused "password"}
               ${refused "add"}
               client.fail("contract-ldap '(uid=intruder)' dn | grep -q dn:")
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "ldap";
+                command = "ldap search";
+                arguments = "'(objectClass=*)' dn";
+              }}
 
               ${failover}
             '';

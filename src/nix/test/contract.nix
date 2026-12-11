@@ -46,6 +46,45 @@ in
         )
       '';
 
+    /**
+      The Python that runs a command of the CLI of a capability on a server,
+      as the first user of the CLI whose secret sops installed there, since
+      the CLI of a test reads only the secrets of its own machine. command is
+      the command after `toh`, like `ldap search`, secret is the field of a
+      login that names that secret, and the server needs cliServer.
+    */
+    cli =
+      {
+        machines,
+        capability,
+        arguments,
+        command ? capability,
+        secret ? "password",
+        server ? "server1",
+      }:
+      let
+        machine = machines.${server};
+        installed = builtins.map (sopsSecret: sopsSecret.key) (
+          builtins.attrValues machine.toh.meta.sops.secrets
+        );
+        logins = machine.toh.capabilities.${capability}.logins;
+        hasSecret = name: builtins.elem logins.${name}.${secret} installed;
+        user = builtins.head (builtins.filter hasSecret (builtins.attrNames logins));
+      in
+      ''
+        ${server}.wait_until_succeeds(
+          "toh ${command} --user ${user} ${arguments}",
+          timeout=WAIT_UP,
+        )
+      '';
+
+    /**
+      The module of a contract that gives its servers the CLI, for cli.
+    */
+    cliServer = capability: {
+      toh.test.contracts.${capability}.server.toh.programs.cli.enable = true;
+    };
+
     options = capability: {
       enable = lib.mkEnableOption "the ${capability} contract test";
 

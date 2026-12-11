@@ -47,6 +47,7 @@
             kind = config.toh.test.kind;
             names = { };
             client = {
+              toh.programs.cli.enable = true;
               toh.capabilities.shell.client = true;
             };
           })
@@ -55,6 +56,12 @@
               assert len(${builtins.toJSON shell.servers}) == ${builtins.toString cfg.servers}
 
               ${lib.concatMapStringsSep "\n" login shell.servers}
+
+              client.wait_until_succeeds(
+                "su - ${user} -c 'toh shell command --machine server1 hostname'"
+                " | grep -x server1",
+                timeout=WAIT_UP,
+              )
             '';
           }
         ]
