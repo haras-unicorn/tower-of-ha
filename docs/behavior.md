@@ -117,7 +117,7 @@ Tests: `contracts-time-chronyd`, `services-chrony-client`, and the VM test
 Test: `services-cli`.
 
 - **Shows:** `toh` runs. Other tests use its commands: `toh ldap`, `toh s3`,
-  `toh psql`, `toh valkey`, `toh ssh` and `toh email`.
+  `toh database`, `toh kv`, `toh shell` and `toh email`.
 - **Holes:** left to step 10, which rewrites the CLI.
 
 ## CoreDNS
@@ -303,7 +303,7 @@ Tests: `services-openssh`, `services-openssh-cli-command`,
 
 - **Shows:** sshd is enabled without root, password or keyboard-interactive
   login, and a client that offers no key is turned away with only publickey
-  left. `toh ssh command` and `toh ssh copy` work between two machines.
+  left. `toh shell command` and `toh shell copy` work between two machines.
 - **Holes:** none. Until now the test defaults turned on root and password
   login, a leftover of a debugging backdoor that is gone, so every test now runs
   sshd with the settings of the module.
@@ -316,10 +316,10 @@ Tests: `contracts-database-patroni`, `services-patroni`,
 - **Shows:** an app connects over TLS with full verification and its own
   certificate, finds the table its init script made, writes a row and reads it
   back, and gets the locale it asked for. The health endpoint answers through
-  the proxy, `patronictl list` works, and `toh psql` reads the table of inits.
-  The init runs its SQL scripts, systemd units and Nushell scripts once in the
-  whole cluster, in that order, and records its hash as completed; running it
-  again on another machine runs nothing.
+  the proxy, `patronictl list` works, and `toh database` reads the table of
+  inits. The init runs its SQL scripts, systemd units and Nushell scripts once
+  in the whole cluster, in that order, and records its hash as completed;
+  running it again on another machine runs nothing.
 - **Holes:** resuming an init that failed halfway, from the step that failed.
 - **Failover:** since step 8, the database contract kills every server once, the
   primary among them. Every write the app had confirmed is still there, and the

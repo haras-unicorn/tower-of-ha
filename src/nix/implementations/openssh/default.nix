@@ -7,7 +7,6 @@
       {
         lib,
         config,
-        pkgs,
         ...
       }:
       let
@@ -171,14 +170,6 @@
             ];
           })
           (lib.mkIf cfg.enable {
-            toh.programs.cli.parts.openssh = {
-              runtimeInputs = [ pkgs.openssh ];
-              textFile = ./default.nu;
-              textVariables = {
-                TOH_CLI_SHELL_PORT = builtins.toString shell.port;
-              };
-            };
-
             toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "openssh";
 
             services.openssh.enable = true;

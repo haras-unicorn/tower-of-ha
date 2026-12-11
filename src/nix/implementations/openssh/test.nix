@@ -48,12 +48,12 @@ in
       ''
         node1.succeed("""
           su - ${lib.escapeShellArg nodes.node1.toh.meta.user.user} \
-            -c 'toh ssh command --machine node2 cat /etc/hostname 2>/dev/null' | \
+            -c 'toh shell command --machine node2 cat /etc/hostname 2>/dev/null' | \
             grep -q node2
         """)
         node2.succeed("""
           su - ${lib.escapeShellArg nodes.node2.toh.meta.user.user} \
-            -c 'toh ssh command --machine node1 cat /etc/hostname 2>/dev/null' | \
+            -c 'toh shell command --machine node1 cat /etc/hostname 2>/dev/null' | \
             grep -q node1
         """)
       '';
@@ -70,12 +70,12 @@ in
       ''
         node1.succeed("""
           su - ${lib.escapeShellArg nodes.node1.toh.meta.user.user} \
-            -c "toh ssh copy node2:/etc/hostname ${copyTo nodes.node1} 2>/dev/null"
+            -c "toh shell copy node2:/etc/hostname ${copyTo nodes.node1} 2>/dev/null"
         """)
         node1.succeed("cat ${copyTo nodes.node1} | grep -q node2")
         node2.succeed("""
           su - ${lib.escapeShellArg nodes.node2.toh.meta.user.user} \
-            -c "toh ssh copy node1:/etc/hostname ${copyTo nodes.node2} 2>/dev/null"
+            -c "toh shell copy node1:/etc/hostname ${copyTo nodes.node2} 2>/dev/null"
         """)
         node2.succeed("cat ${copyTo nodes.node2} | grep -q node1")
       '';

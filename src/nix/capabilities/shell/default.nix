@@ -4,13 +4,43 @@
   self.nixosModules.capabilities-shell = {
     flake = true;
     value =
-      { lib, config, ... }:
+      {
+        lib,
+        config,
+        pkgs,
+        ...
+      }:
       let
+        cfg = config.toh.capabilities.shell;
+
         servingMachines = builtins.filter (
           machine: machine.config.toh.capabilities.shell.enable
         ) config.toh.meta.cluster.machineList;
+
+        logins = builtins.listToAttrs (
+          builtins.map (machine: {
+            inherit (machine) name;
+            value = {
+              address = machine.meta.network.ip;
+              user = machine.config.toh.meta.user.user;
+            };
+          }) servingMachines
+        );
       in
       {
+        config = lib.mkIf (selfLib.implementing.provided config "shell") {
+          toh.programs.cli.parts.shell = {
+            runtimeInputs = [ pkgs.openssh ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_CLI_SHELL = builtins.toJSON {
+                inherit (cfg) port;
+                machines = logins;
+              };
+            };
+          };
+        };
+
         options.toh.capabilities.shell = {
           enable = lib.mkEnableOption "serving the shell capability from this machine";
 
