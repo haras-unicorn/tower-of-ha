@@ -114,10 +114,12 @@ Tests: `contracts-time-chronyd`, `services-chrony-client`, and the VM test
 
 ## CLI
 
-Test: `services-cli`.
+Tests: `services-cli`, `services-cli-secrets-generate`.
 
-- **Shows:** `toh` runs. Other tests use its commands: `toh ldap`, `toh s3`,
-  `toh database`, `toh kv`, `toh shell` and `toh email`.
+- **Shows:** `toh` runs. `toh secrets generate` runs cryl on the specification
+  that the flake of a checkout gives, and its secret lands in the checkout.
+  Other tests use its commands: `toh ldap`, `toh s3`, `toh database`, `toh kv`,
+  `toh shell` and `toh email`.
 - **Holes:** left to step 10, which rewrites the CLI.
 
 ## CoreDNS

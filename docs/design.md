@@ -777,6 +777,17 @@ makes and renews the secrets.
    the sops files. Devices only read it. If OpenBao is lost, it is rebuilt from
    the sops files and nothing is gone.
 
+**Decided** on 2026-12-11: what cryl needs again on its next run, like the age
+key of every machine, the secrets of the cluster and the external ones, is in
+sops in the repository too, so it survives between runs. One master age key
+unlocks every sops file of the deployment. A person keeps it outside the
+repository, somewhere reachable by another person they trust, and cryl reads the
+secrets of the last run with it. That needs two changes in cryl, which come
+before the workflows of step 13: a sops file for more than one age key (the
+machine and the master), and importing the secrets of the last run from sops.
+Until then, a run of cryl makes anew every secret its specification does not
+import.
+
 ### OpenBao
 
 **Decided**: OpenBao serves the CLI and holds the access rules per secret. It
@@ -897,7 +908,12 @@ should reach it.
   JSON on stdin, which `nix eval --json` makes from the flake of the deployment.
   They run in a checkout of that repository, and not on the copy in the store,
   because cryl writes the sops files that the admin reviews and commits. Where
-  they run later is a question for the workflows of step 13.
+  they run later is a question for the workflows of step 13. The specifications,
+  and whether cryl runs sandboxed and with which arguments, are the `cryl`
+  output of the flake that cryl's flake module makes. ToH has no flake module of
+  its own for now: the specifications of the cluster stay in the test module
+  until the changes in cryl above are done, and a deployment wires its own until
+  then.
 - **What Nix declares stays out of reach.** People manage what they add
   themselves, like their own Postgres users or Samba shares, through the CLI.
   What Nix declares changes through the flake of the deployment, so the CLI

@@ -1,4 +1,4 @@
-{ selfLib, ... }:
+{ selfLib, inputs, ... }:
 
 {
   self.lib.capabilities.secrets = {
@@ -30,9 +30,22 @@
     value =
       {
         lib,
+        config,
+        pkgs,
         ...
       }:
       {
+        # NOTE: every deployment has its sops files, OpenBao or not, so the
+        # commands that make them are there without the capability
+        config.toh.programs.cli.parts.secrets = {
+          runtimeInputs = [
+            inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
+            config.nix.package
+            pkgs.git
+          ];
+          textFile = ./cli.nu;
+        };
+
         options.toh.capabilities = {
           secrets = {
             enable = lib.mkEnableOption "serving the secrets capability from this machine";
