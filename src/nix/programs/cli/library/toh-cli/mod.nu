@@ -155,14 +155,23 @@ export def --env secret-file [
     return $path
   }
 
-  let value = secret $key --machine $machine
+  private-file $key (secret $key --machine $machine)
+}
+
+# A file only the user can read, in `XDG_RUNTIME_DIR`, for a program that takes
+# its settings only from a file. `toh-cli action` removes it when the command
+# ends.
+export def private-file [
+  name: string # Its name, like "himalaya.toml"
+  content: string # What it holds
+] {
   let directory = files-directory
   mkdir $directory
   ^chmod 700 $directory
-  let path = $directory | path join $key
+  let path = $directory | path join $name
   touch $path
   ^chmod 600 $path
-  $value | save --force $path
+  $content | save --force $path
   $path
 }
 

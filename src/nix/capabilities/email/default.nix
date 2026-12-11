@@ -17,9 +17,32 @@
       {
         lib,
         config,
+        pkgs,
         ...
       }:
+      let
+        cfg = config.toh.capabilities.email;
+      in
       {
+        config = lib.mkIf (selfLib.implementing.provided config "email") {
+          toh.programs.cli.parts.email = {
+            runtimeInputs = [
+              pkgs.himalaya
+              pkgs.coreutils
+            ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_CLI_EMAIL = builtins.toJSON {
+                inherit (cfg)
+                  submission
+                  imap
+                  logins
+                  ;
+              };
+            };
+          };
+        };
+
         options.toh.capabilities = {
           email = {
             enable = lib.mkEnableOption "serving the email capability from this machine";
@@ -107,6 +130,31 @@
                     password = lib.mkOption {
                       type = lib.types.path;
                       description = "Path to email user password";
+                    };
+                  };
+                }
+              );
+            };
+
+            logins = lib.mkOption {
+              default = { };
+              description = ''
+                How the CLI logs in to the email of each user, by the keys in
+                cryl of the secrets of the user, which the implementation sets.
+              '';
+              type = lib.types.attrsOf (
+                lib.types.submodule {
+                  options = {
+                    address = lib.mkOption {
+                      type = lib.types.str;
+                      example = "alice@email.example.com";
+                      description = "The address the user logs in and sends as";
+                    };
+
+                    password = lib.mkOption {
+                      type = lib.types.str;
+                      example = "lldap-user-alice-pass";
+                      description = "The key of the password";
                     };
                   };
                 }

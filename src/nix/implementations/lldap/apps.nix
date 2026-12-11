@@ -30,6 +30,7 @@
             ${name} = {
               dn = "uid=${name},ou=people,${config.toh.capabilities.ldap.baseDistinguishedName}";
               password = config.toh.meta.sops.secrets."lldap-user-${name}-pass".path;
+              passwordKey = config.toh.meta.sops.secrets."lldap-user-${name}-pass".key;
             };
           }
         );

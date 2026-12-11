@@ -56,11 +56,14 @@
 
         # NOTE: the tests run the CLI as root, which only they allow, with the
         # secrets that sops installed on the machine, so that a test of a
-        # service needs no OpenBao, and as a script, since nobody answers
+        # service needs no OpenBao, and as a script, since nobody answers;
+        # root has no login session in a test, so no runtime folder of its
+        # own for the private files of the CLI, and /run is root's
         toh.programs.cli.environment = {
           TOH_CLI_ROOT = "true";
           TOH_CLI_SECRET_SOURCE = "sops";
           TOH_CLI_INTERACTION = "script";
+          XDG_RUNTIME_DIR = "/run";
         };
 
         toh.capabilities = builtins.mapAttrs (_: implementation: {

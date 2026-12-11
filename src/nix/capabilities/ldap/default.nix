@@ -216,6 +216,11 @@
                       type = lib.types.path;
                       description = "Path to LDAP user password";
                     };
+                    passwordKey = lib.mkOption {
+                      type = lib.types.str;
+                      example = "lldap-user-alice-pass";
+                      description = "The key in cryl of the password";
+                    };
                   };
                 }
               );

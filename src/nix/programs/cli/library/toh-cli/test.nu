@@ -146,6 +146,22 @@ def main [] {
       assert str contains $error "There is no machine three"
     }
 
+    "a private file is only the user's, and gone when the action ends": {
+      let runtime = $env.PWD | path join "result-toh-cli-test-runtime"
+      let directory = $runtime | path join $"toh-($nu.pid)"
+      with-env { XDG_RUNTIME_DIR: $runtime } {
+        toh-cli action {
+          let path = toh-cli private-file "settings" "content"
+          assert equal (open --raw $path) "content"
+          assert equal (ls -l $path).0.mode "rw-------"
+          assert equal (ls -l -D $directory).0.mode "rwx------"
+        }
+      }
+      let gone = not ($directory | path exists)
+      rm --recursive --force $runtime
+      assert $gone
+    }
+
     "pick takes the only option there is": {
       assert equal (toh-cli pick "machine" [one]) "one"
     }
