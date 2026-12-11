@@ -73,16 +73,19 @@ ends; then it builds each test from its derivation, which evaluates nothing
 again. `dev test --jobs <n>` runs `n` tracks at once and `--filter <regex>`
 picks the tests whose names match, for example `--filter 'ceph|samba'`. Before
 the totals, `dev test` prints the last `--tail` lines of the log of every failed
-test. `dev test --prefetch` builds only what the picked tests need (their
-machines, driver and script) and runs none of them, for example to fill the
-store again after a garbage collection. `dev test --compare <commit>` evaluates
-every test that matches `--filter`, whatever its tier, at that commit and in the
-working tree, builds nothing, and lists the tests whose derivation changed; a
-change that should leave every test as it was, like a refactor, proves it that
-way, even after the store was garbage collected. `dev profile <regex>` evaluates
-the tests whose names match, one per process and then all in one, without the
-evaluation cache, and prints how long each took and how much memory it used, to
-compare a change to the evaluation before and after.
+test. Every test it builds keeps GC roots in `result-test/<name>/`: `output`
+when it passed, and `input`, `input-1` and so on for its machines, driver and
+script, so a garbage collection deletes neither, and the next run replaces them.
+`dev test --prefetch` builds only what the picked tests need, and keeps the
+roots of it, and runs none of them, for example to fill the store again after a
+garbage collection of a store without those roots. `dev test --compare <commit>`
+evaluates every test that matches `--filter`, whatever its tier, at that commit
+and in the working tree, builds nothing, and lists the tests whose derivation
+changed; a change that should leave every test as it was, like a refactor,
+proves it that way, even after the store was garbage collected.
+`dev profile <regex>` evaluates the tests whose names match, one per process and
+then all in one, without the evaluation cache, and prints how long each took and
+how much memory it used, to compare a change to the evaluation before and after.
 
 Every test sets its tier in `toh.test.tier`, by hand: tier 1 checks the happy
 path, tier 2 makes the faults (every test that `self.lib.test.faultTests`

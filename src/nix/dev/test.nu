@@ -37,22 +37,20 @@ def main [
   }
 
   if $prefetch {
-    let derivations = $tracks | par-each --threads $jobs {|track|
+    let picked = $tracks | par-each --threads $jobs {|track|
       evaluate $tests $track.tests $tier $always
         | where derivation != null
-        | get derivation
     } | flatten
 
-    let inputs = $derivations
-      | each {|derivation|
-        ^nix-store --query --references $derivation
-          | lines
-          | where {|path| $path ends-with ".drv" }
-      }
+    let inputs = $picked
+      | each {|test| inputs of $test.derivation }
       | flatten
       | uniq
-    print $"== building ($inputs | length) inputs of ($derivations | length) tests"
+    print $"== building ($inputs | length) inputs of ($picked | length) tests"
     ^nix build --no-link --print-build-logs ...($inputs | each {|input| $"($input)^*" })
+    for test in $picked {
+      keep inputs $test.name $test.derivation
+    }
 
     return
   }
@@ -155,17 +153,47 @@ def run-test [test: record]: nothing -> record {
   }
 
   print $"== ($test.name)"
+  let output = roots of $test.name | path join "output"
+  rm --force $output
   let started = date now
   let passed = try {
-    ^nix build --no-link --print-build-logs $"($test.derivation)^*"
+    ^nix build --out-link $output --print-build-logs $"($test.derivation)^*"
     true
   } catch {
     false
   }
+  try { keep inputs $test.name $test.derivation }
   let status = if $passed { "passed" } else { "failed" }
   let seconds = ((date now) - $started) / 1sec | math round
   print $"-- ($test.name): ($status) in ($seconds)s"
   { name: $test.name, status: $status, seconds: $seconds, derivation: $test.derivation }
+}
+
+# The folder of the roots of a test, result-test/<name>: `output` when it
+# passed, and `input`, `input-1` and so on for what it is built from, its
+# machines and driver. A garbage collection keeps what a root points to, but a
+# test's output alone does not hold on to its machines, so it keeps both.
+def "roots of" [name: string]: nothing -> string {
+  let folder = "result-test" | path join $name
+  mkdir $folder
+  $folder
+}
+
+# Replaces the roots of what a test is built from with those of its derivation
+# now, so that the roots of an older one do not pile up
+def "keep inputs" [name: string, derivation: string] {
+  let folder = roots of $name
+  for link in (glob ($folder | path join "input*")) {
+    rm $link
+  }
+  let inputs = inputs of $derivation | each {|input| $"($input)^*" }
+  ^nix build --out-link ($folder | path join "input") ...$inputs
+}
+
+def "inputs of" [derivation: string]: nothing -> list<string> {
+  ^nix-store --query --references $derivation
+    | lines
+    | where {|path| $path ends-with ".drv" }
 }
 
 # The derivation of every test whose name matches the filter, whatever its
