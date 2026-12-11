@@ -882,6 +882,22 @@ should reach it.
   OpenBao gives it, and OpenBao manages the session. A token in the environment
   works too, which is how the tests log in. The token of a machine is not for
   the CLI: it fetches the age key of the machine and nothing else.
+- **People log in to OpenBao with their LDAP account** (decided on 2026-12-11),
+  through the LDAP method of OpenBao against LLDAP, so nobody has a second
+  password. LLDAP already is where every login of the cluster comes from,
+  through SSSD and Authelia, so OpenBao trusting it adds no new root of trust,
+  only a connection, which stays narrow: LDAPS with the CA of the cluster
+  verified, a read-only user to bind as, policies only for the members of one
+  group of LLDAP, which only its admins change, and short-lived tokens. When
+  LLDAP is down, the sops files still hold every secret. Authelia stays out: it
+  checks passwords against the same LLDAP and only adds a browser; the second
+  factor it could add is a question for the ACL of step 12.
+- **The secret commands run cryl in the deployment repository** (decided on
+  2026-12-11). The CLI has cryl in its path and hands it its specifications as
+  JSON on stdin, which `nix eval --json` makes from the flake of the deployment.
+  They run in a checkout of that repository, and not on the copy in the store,
+  because cryl writes the sops files that the admin reviews and commits. Where
+  they run later is a question for the workflows of step 13.
 - **What Nix declares stays out of reach.** People manage what they add
   themselves, like their own Postgres users or Samba shares, through the CLI.
   What Nix declares changes through the flake of the deployment, so the CLI

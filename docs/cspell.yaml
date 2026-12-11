@@ -5,6 +5,7 @@ language: en
 words:
   - authelia
   - cephfs
+  - ldaps
   - libcephfs
   - chrony
   - chronyd
