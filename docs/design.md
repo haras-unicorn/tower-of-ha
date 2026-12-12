@@ -112,6 +112,8 @@ Made on 2026-11-17, after review.
   it.
 - **The age key lives on the machine.** It is put there before the first boot,
   with guestfish or a similar tool. The fetch over the local network stays.
+  Changed on 2026-12-12: `toh install` writes it with `debugfs` of e2fsprogs,
+  because guestfish brings qemu and a whole appliance with it, see the CLI.
 - **OpenBao serves the CLI** and holds the per-secret access rules (see
   [Scope](#scope)). Its current problems get fixed later, not in step 1.
 - **One big pull request, no CI for now.** ToH is not meant to be used yet, so
@@ -340,7 +342,9 @@ Made on 2026-11-28, during the faults of step 8.
   machine again, which is what the `redundant` checks of the tests say. Waiting
   only until writes work is not enough: CephFS, for example, takes writes again
   well before its placement groups are clean. The deploy of step 10 waits the
-  same way.
+  same way. Changed on 2026-12-12: the deploy of step 10 deploys one machine,
+  and the deploy of the whole cluster, which waits this way, comes with the
+  workflows of step 13.
 - **Without a majority, the machines that are left refuse writes.** They may
   take a write or two before they notice, like Valkey within its replica lag.
   What they confirmed then still has to survive.
@@ -919,6 +923,29 @@ should reach it.
   its own for now: the specifications of the cluster stay in the test module
   until the changes in cryl above are done, and a deployment wires its own until
   then.
+- **Install and deploy go through NixOS itself** (decided on 2026-12-12), for
+  one machine at a time, so deploy-rs is gone.
+  - `toh install` builds `system.build.images.<variant>` of the machine, an SD
+    card by default. The image is not compressed, because it is written straight
+    to a disk. It copies the image out of the store and writes the age key of
+    the machine into its root filesystem with `debugfs`, which needs no mount
+    and no virtual machine, unlike guestfish.
+  - `toh deploy` puts the age key on the machine first, so that it decrypts its
+    secrets. Then it builds the system, signs it on the device of the admin with
+    `nix store sign`, copies it with `nix copy` over SSH on the port of the
+    shell, and switches to it with `nix-env --set` and
+    `switch-to-configuration`.
+  - **Every machine trusts one signing key of the cluster.** cryl makes it, and
+    sops installs its public half in a file that `nix.conf` includes. So the
+    user of the cluster needs no `trusted-users`, and the machines do not accept
+    unsigned paths. Its private half is a cluster secret that only the CLI
+    reads. Nix signs only with ed25519, see the to-do list.
+  - **Root goes through sudo with a generated password.** With
+    `toh.meta.user.generatedPassword`, cryl makes a password for the user of the
+    cluster on every machine, and the user is in `wheel`. The CLI reads the
+    password as a secret and hands it to `sudo -S` on stdin, with what the
+    command reads after it. Some deployments may not want a user who can sudo
+    with a password; that may be revisited.
 - **What Nix declares stays out of reach.** People manage what they add
   themselves, like their own Postgres users or Samba shares, through the CLI.
   What Nix declares changes through the flake of the deployment, so the CLI

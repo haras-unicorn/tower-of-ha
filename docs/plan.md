@@ -98,7 +98,7 @@ These stop the stack from being used at all.
 - **Secrets on command lines (read).** `toh deploy` passes the SSH private key,
   the sudo password and the age key inside `ssh` and `bash -c` arguments
   (`src/nix/modules/cli/deploy.nu`), where `ps` and logs on both ends can see
-  them.
+  them. Fixed on 2026-12-12: the new `toh deploy` hands them over on stdin.
 - **Backend ports are open to the whole VPN (read).** The firewall opens service
   ports on every interface, so any VPN member can skip the proxy. Step 12 closes
   this.
@@ -124,7 +124,9 @@ These stop the stack from being used at all.
   secrets. `toh flake` fails when `TOH_CLI_FLAKE` is unset. `deploy` and `image`
   call `sshpass`, `deploy`, `nixos-generate` and `guestfish`, which are not on
   the CLI's path. Most commands in the README (`status`, `backup`, `ssh`, `sql`,
-  `mount`) do not exist.
+  `mount`) do not exist. Fixed on 2026-12-12 for all but the commands of the
+  README: those four went with `script.nu`, and the new `toh deploy` and
+  `toh install` have what they run on their path.
 - **DNS zones by the last two labels (read).** `tohLib.dns.routeToIp` puts
   `test.co.uk` into zone `co.uk`, and the unit tests expect it
   (`src/nix/capabilities/dns.nix` since 2026-12-02).
@@ -1261,6 +1263,14 @@ contract of each of them runs one of its commands, through
 - The bugs of `deploy`, `image` and `toh machine pick` in the to-do list moved
   to chunk 3, which writes those commands again anyway.
 
+Changed on 2026-12-12, during chunk 3: install and deploy work on one machine at
+a time, and every test of step 10 has one machine and runs them dry. The deploy
+of the whole cluster, one machine after the other with the waits for redundancy
+of the design, moved to step 13, whose tests boot whole clusters anyway. Done so
+far: `toh secrets generate`, `toh login`, and `toh install` and `toh deploy`,
+which replace the old `script.nu` and drop deploy-rs. Waiting:
+`toh secrets publish`, for the changes in cryl.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is
@@ -1301,6 +1311,11 @@ ends with the decision written down here.
 1. **Lifecycle (L).** Tests that drive the CLI through the first install, adding
    and removing a machine, switching configurations, renewing secrets and
    restoring a backup, with the invariants checked after every step.
+2. **Rolling deploy (M).** Added on 2026-12-12 from step 10: `toh deploy` of the
+   whole cluster, one machine after the other, waiting before the next one until
+   the cluster can lose any one machine again (see the
+   [design](./design.md#decisions)). Its tests build, copy, sign and switch for
+   real, and boot an installed image.
 
 ## Step 14: Deployable suite
 

@@ -380,3 +380,14 @@ Service work that fits no step so far.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from
   latencies measured while it runs. Only an idea so far.
+- **Post-quantum keys**, once cryl makes them (a cryl issue first, asked for on
+  2026-12-12): every key ToH makes defaults to post-quantum cryptography where
+  the software that uses it allows. The old kinds stay only as an opt-in, which
+  warns that they are insecure and will be removed, the same as in cryl. That
+  covers the CA of the cluster and its certificates (P-256 from cryl), the SSH
+  keys of the machines (ed25519), the age keys of sops, and the scripts that
+  make ed25519 keys themselves: the key that signs what `toh deploy` copies
+  (`src/nix/programs/deploy/default.nix`) and the node keys of Garage
+  (`src/nix/implementations/garage/default.nix`). Nix signs only with ed25519
+  and Garage takes only ed25519 node keys, so those two keep ed25519, with the
+  warning, until their software moves.

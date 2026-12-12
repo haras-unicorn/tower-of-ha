@@ -296,6 +296,12 @@ ignoreWords:
   - groupdn
   - groupattr
   - groupfilter
+  - sshopts
+  - debugfs
+  - sfdisk
+  - partitiontable
+  - sectorsize
+  - fsprogs
   - hmac
   - changetype
   - authtok

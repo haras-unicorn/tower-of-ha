@@ -13,25 +13,6 @@
       let
         cfg = config.toh.programs.cli;
 
-        # NOTE: the meta of a machine holds the cluster, which holds the
-        # machine again, so the CLI leaves it out, or its JSON would never end
-        machines = builtins.mapAttrs (
-          _: machine:
-          builtins.removeAttrs machine [ "config" ]
-          // {
-            meta = builtins.removeAttrs machine.meta [ "cluster" ];
-          }
-        ) config.toh.meta.cluster.machines;
-
-        cluster = {
-          inherit machines;
-          machineList = builtins.attrValues machines;
-        };
-
-        ageKeyPathsPerMachine = builtins.mapAttrs (
-          _: machine: machine.config.toh.capabilities.secrets.files.age
-        ) config.toh.meta.cluster.machines;
-
         sopsPaths = builtins.listToAttrs (
           builtins.map (secret: {
             name = secret.key;
@@ -128,24 +109,12 @@
             toh.programs.cli.parts = {
               toh = selfLib.programs.cli.parts.toh;
 
-              nixos = {
-                runtimeInputs = [
-                  pkgs.gum
-                  pkgs.openbao
-                  pkgs.harasPackages.flake-root
-                  pkgs.openssh
-                ];
-                textFile = ./script.nu;
-                textVariables = builtins.mapAttrs (_: builtins.toJSON) {
-                  TOH_CLI_SOURCE = config.toh.meta.source;
-                  TOH_CLI_CLUSTER = cluster;
-                  TOH_CLI_SECRETS = builtins.removeAttrs config.toh.capabilities.secrets [
-                    "enable"
-                    "implementation"
-                  ];
-                  TOH_CLI_AGE_KEY_PATHS_PER_MACHINE = ageKeyPathsPerMachine;
-                };
-              };
+              # NOTE: the programs the core of the CLI runs itself, for its
+              # pickers and its secrets
+              core.runtimeInputs = [
+                pkgs.gum
+                pkgs.openbao
+              ];
             };
           }
           (lib.mkIf cfg.enable {

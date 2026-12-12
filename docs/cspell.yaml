@@ -8,6 +8,8 @@ words:
   - ldaps
   - sandboxed
   - userpass
+  - debugfs
+  - fsprogs
   - libcephfs
   - chrony
   - chronyd

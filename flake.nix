@@ -15,9 +15,6 @@
     cryl.inputs.flake-parts.follows = "haraspkgs/flake-parts";
     cryl.inputs.import-tree.follows = "haraspkgs/import-tree";
     cryl.inputs.sops-nix.follows = "sops-nix";
-
-    deploy-rs.url = "github:serokell/deploy-rs";
-    deploy-rs.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
