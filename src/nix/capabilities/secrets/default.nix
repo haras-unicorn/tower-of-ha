@@ -42,6 +42,8 @@
             inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
             config.nix.package
             pkgs.git
+            pkgs.curl
+            pkgs.openbao
           ];
           textFile = ./cli.nu;
         };

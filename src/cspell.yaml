@@ -289,6 +289,13 @@ ignoreWords:
   - ldapadd
   - sandboxed
   - envsubst
+  - binddn
+  - bindpass
+  - userdn
+  - userattr
+  - groupdn
+  - groupattr
+  - groupfilter
   - hmac
   - changetype
   - authtok

@@ -104,6 +104,7 @@
               additionalGroupsDn = "ou=groups";
               groupObjectClass = "groupOfNames";
               groupNameAttribute = "cn";
+              adminGroup = "lldap_admin";
               groupGidNumber = "gidNumber";
               groupMemberAttribute = "member";
               schema = "rfc2307bis";

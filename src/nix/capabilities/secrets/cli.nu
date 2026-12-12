@@ -35,6 +35,46 @@ def "main secrets generate" [
   }
 }
 
+# Log in to OpenBao with your account of LDAP. This device keeps the token
+# OpenBao gives back, for the commands after it, until the token runs out.
+def "main login" [
+  --user: string # Your name in LDAP, by default the name you are logged in as
+] {
+  toh-cli action {
+    let address = toh-cli openbao-address
+    let user = (toh-cli ask "your name in LDAP"
+      --value ($user | default $env.USER?))
+    if ($user | str contains "/") {
+      error make { msg: $"There is no name in LDAP like ($user)" }
+    }
+    let password = (toh-cli ask-secret $"the password of ($user)"
+      TOH_CLI_LOGIN_PASSWORD)
+
+    let answer = (toh-cli execute $"Logging in to OpenBao as ($user)"
+      [curl --silent --show-error --fail-with-body --json "@-"
+        $"($address)/v1/auth/ldap/login/($user | url encode)"]
+      --stdin ({ password: $password } | to json)
+      --secret)
+    # NOTE: the error of a parse shows the text it could not parse, which
+    # holds the token, so it gets an error of its own
+    let login = try {
+      $answer | from json | get auth
+    } catch {
+      error make { msg: "OpenBao answered the login with no token" }
+    }
+
+    toh-cli change "Keeping the token on this device" {
+      (toh-cli execute "Handing the token to bao"
+        [bao login -no-print -]
+        --environment { BAO_ADDR: $address }
+        --stdin $login.client_token)
+    } | ignore
+
+    let lasts = $login.lease_duration | into duration --unit sec
+    { user: $user, policies: $login.policies, expires: ((date now) + $lasts) }
+  }
+}
+
 def secrets-checkout []: nothing -> string {
   try {
     (toh-cli execute "Finding the checkout of the deployment"

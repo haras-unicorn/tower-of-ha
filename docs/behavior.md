@@ -283,11 +283,15 @@ in its `node` job.
 
 ## OpenBao
 
-Tests: `contracts-secrets-openbao`, `services-openbao`.
+Tests: `contracts-secrets-openbao`, `services-openbao`,
+`services-openbao-login`.
 
 - **Shows:** with the token its machine fetched, the `bao` CLI writes and reads
   the secret of that machine through the proxy. `services-openbao` checks that
-  the units run and that the first token fetch did not fail.
+  the units run and that the first token fetch did not fail. In
+  `services-openbao-login`, the admin of LLDAP logs in with `toh login`, through
+  the LDAP login of OpenBao, gets the admin policy, and `bao` finds the token
+  the CLI kept.
 - **Holes:**
   - the token refresh, which would catch the timer bug in the plan,
   - a machine cannot read the secret of another,

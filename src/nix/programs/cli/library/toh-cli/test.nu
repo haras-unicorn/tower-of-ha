@@ -66,6 +66,22 @@ def main [] {
       )
     }
 
+    "the address of OpenBao comes from the environment": {
+      let address = with-env {
+        TOH_CLI_OPENBAO: ({ address: "https://secrets.test" } | to json)
+      } {
+        toh-cli openbao-address
+      }
+      assert equal $address "https://secrets.test"
+    }
+
+    "a cluster without OpenBao has no address of it": {
+      let error = with-env { TOH_CLI_OPENBAO: ({ address: null } | to json) } {
+        failure { toh-cli openbao-address }
+      }
+      assert str contains $error "no OpenBao"
+    }
+
     "a dry run plans a change and makes none": {
       $env.TOH_CLI_CHANGES = "dry-run"
       let result = toh-cli change "Deleting it" --destructive {

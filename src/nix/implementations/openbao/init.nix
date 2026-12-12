@@ -45,6 +45,16 @@
             capabilities = ["create", "read", "update", "delete", "list", "sudo"]
           }
 
+          path "sys/auth"
+          {
+            capabilities = ["read"]
+          }
+
+          path "sys/auth/*"
+          {
+            capabilities = ["create", "read", "update", "delete", "sudo"]
+          }
+
           path "sys/policies/acl"
           {
             capabilities = ["read","list"]
@@ -60,6 +70,19 @@
             capabilities = ["create", "read", "update", "delete", "list", "sudo"]
           }
         '';
+
+        ldap = config.toh.capabilities.ldap;
+
+        ldapLogin = {
+          inherit (ldap) url usernameAttribute groupNameAttribute;
+          inherit (cfg.ldap) group tokenTtl tokenMaxTtl;
+          bindDn = ldap.users.openbao.dn;
+          bindPasswordPath = ldap.users.openbao.password;
+          certificatePath = config.toh.meta.sops.secrets."openssl-ca-public".path;
+          usersDn = "${ldap.additionalUsersDn},${ldap.baseDistinguishedName}";
+          groupsDn = "${ldap.additionalGroupsDn},${ldap.baseDistinguishedName}";
+          groupFilter = "(&(objectClass=${ldap.groupObjectClass})(${ldap.groupMemberAttribute}={{.UserDN}}))";
+        };
 
         openbaoInit = selfLib.nushell.makeApplication pkgs {
           name = "openbao-init";
@@ -91,6 +114,7 @@
               )
             );
             TOH_OPENBAO_ADMIN_PASSWORD = config.toh.meta.sops.secrets."openbao-admin-pass".path;
+            TOH_OPENBAO_LDAP = builtins.toJSON (if cfg.ldap.enable then ldapLogin else null);
             TOH_OPENBAO_RETRIES = builtins.toJSON config.toh.services.openbao.retries;
           };
         };

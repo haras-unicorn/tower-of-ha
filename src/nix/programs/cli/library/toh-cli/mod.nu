@@ -351,6 +351,16 @@ export def logfmt [fields: record]: nothing -> string {
     | str join " "
 }
 
+# The address of OpenBao, for the commands that talk to it, like `toh login`.
+export def openbao-address []: nothing -> string {
+  let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
+  let address = $openbao | get -o address
+  if $address == null {
+    error make { msg: "The cluster has no OpenBao to talk to" }
+  }
+  $address
+}
+
 def present [result: any] {
   let mode = mode
   let shown = if $mode.changes == "dry-run" {
@@ -448,7 +458,7 @@ def openbao-secret [key: string, machine: any] {
   let output = (
     execute $"Reading ($key) of ($path) from OpenBao"
       [bao kv get $"-mount=($openbao.mount)" "-format=json" $path]
-      --environment (tokens)
+      --environment ({ BAO_ADDR: (openbao-address) } | merge (tokens))
       --secret
   )
   # NOTE: the error of a parse shows the text it could not parse, which is

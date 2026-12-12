@@ -902,7 +902,12 @@ should reach it.
   group of LLDAP, which only its admins change, and short-lived tokens. When
   LLDAP is down, the sops files still hold every secret. Authelia stays out: it
   checks passwords against the same LLDAP and only adds a browser; the second
-  factor it could add is a question for the ACL of step 12.
+  factor it could add is a question for the ACL of step 12. The group is the
+  admin group of the directory (`lldap_admin` for LLDAP) by default (decided on
+  2026-12-12): its members decide who is in every other group, so a group of its
+  own would trust them all the same. The CLI reaches OpenBao over HTTPS through
+  the proxy, and the proxy reaches OpenBao in plain HTTP until all traffic goes
+  through Envoy.
 - **The secret commands run cryl in the deployment repository** (decided on
   2026-12-11). The CLI has cryl in its path and hands it its specifications as
   JSON on stdin, which `nix eval --json` makes from the flake of the deployment.

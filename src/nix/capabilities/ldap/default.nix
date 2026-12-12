@@ -118,6 +118,15 @@
               type = lib.types.str;
               description = "LDAP group name attribute";
             };
+            adminGroup = lib.mkOption {
+              type = lib.types.str;
+              example = "lldap_admin";
+              description = ''
+                The group whose members administer the directory, and so
+                decide who is in every other group; what trusts the directory
+                to say who its admins are trusts this group
+              '';
+            };
             userObjectClass = lib.mkOption {
               type = lib.types.str;
               description = "LDAP user object class";

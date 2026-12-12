@@ -43,6 +43,11 @@
           TOH_CLI_SOPS = builtins.toJSON sopsPaths;
           TOH_CLI_OPENBAO = builtins.toJSON {
             inherit (config.toh.capabilities.secrets.keys) mount cluster machines;
+            address =
+              if config.toh.meta.proxies ? secrets then
+                selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { }
+              else
+                null;
           };
         }
         // cfg.environment;

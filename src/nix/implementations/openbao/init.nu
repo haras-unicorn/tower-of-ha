@@ -13,6 +13,7 @@ let root_key = r#'{{{TOH_OPENBAO_ROOT_KEY}}}'#
 let keys_mount = r#'{{{TOH_OPENBAO_KEYS_MOUNT}}}'#
 let age_key_path = r#'{{{TOH_OPENBAO_AGE_KEY_PATH}}}'#
 let retries = r#'{{{TOH_OPENBAO_RETRIES}}}'# | from json
+let ldap = r#'{{{TOH_OPENBAO_LDAP}}}'# | from json
 
 def "main" [] {
   let root = root
@@ -20,6 +21,12 @@ def "main" [] {
     set up $root
     revoke $root.root_token
     forget root
+  }
+
+  if $ldap != null {
+    let admin = admin login
+    set up ldap $admin
+    revoke self $admin
   }
 
   let secrets = decrypt sops
@@ -153,6 +160,58 @@ def enabled [output: record] {
   )
 }
 
+# NOTE: every run sets the LDAP login again, so that it follows the config,
+# like a new password of the user it binds as
+def "set up ldap" [token: string] {
+  # NOTE: the LDAP login is a plugin, and the latest version follows the
+  # plugin when it is updated, where a fixed one would stay as it was
+  retry "Enabling the LDAP login" $retries {
+    bao-run $token auth enable -plugin-version=latest ldap
+  } --until { |output| enabled $output } | ignore
+
+  let settings = {
+    url: $ldap.url
+    certificate: (open --raw $ldap.certificatePath)
+    insecure_tls: false
+    starttls: false
+    binddn: $ldap.bindDn
+    bindpass: (open --raw $ldap.bindPasswordPath)
+    deny_null_bind: true
+    userdn: $ldap.usersDn
+    userattr: $ldap.usernameAttribute
+    groupdn: $ldap.groupsDn
+    groupattr: $ldap.groupNameAttribute
+    groupfilter: $ldap.groupFilter
+    token_ttl: $ldap.tokenTtl
+    token_max_ttl: $ldap.tokenMaxTtl
+  }
+  retry "Configuring the LDAP login" $retries {
+    $settings | to json | bao-run $token write auth/ldap/config -
+  } | ignore
+
+  retry $"Giving the members of ($ldap.group) the admin policy" $retries {
+    { policies: admin }
+      | to json
+      | bao-run $token write $"auth/ldap/groups/($ldap.group)" -
+  } | ignore
+}
+
+# NOTE: the password goes in on stdin, so that no command line holds it
+def "admin login" [] {
+  let output = retry "Logging into OpenBao as the admin" $retries {
+    { password: (open --raw $admin_password) }
+      | to json
+      | bao-run null write -field=token auth/userpass/login/admin -
+  }
+  $output.stdout | str trim
+}
+
+def "revoke self" [token: string] {
+  retry "Revoking the token" $retries {
+    bao-run $token token revoke -self
+  } | ignore
+}
+
 def "userpass accessor" [token: string] {
   let output = retry "Fetching the accessor of the userpass login" $retries {
     bao-run $token read -field=accessor sys/mounts/auth/userpass
@@ -213,9 +272,13 @@ def login [] {
 
 # One try of a bao command with the token, or none when it is null, and what
 # comes in as its input
+#
+# NOTE: without a token, bao looks for its token helper under the home
+# directory and fails without one, and systemd sets no HOME for a service of
+# root
 def --wrapped bao-run [token: any, ...arguments] {
   let input = $in
-  with-env { BAO_ADDR: $address BAO_TOKEN: $token } {
+  with-env { BAO_ADDR: $address BAO_TOKEN: $token HOME: "/root" } {
     $input | timeout $"($retries.timeout)s" bao ...$arguments | complete
   }
 }
