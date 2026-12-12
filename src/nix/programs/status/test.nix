@@ -1,5 +1,85 @@
 { selfLib, ... }:
 
+let
+  statusTlsPort = 8999;
+
+  # NOTE: openssl answers every request with a page of its own, and only to a
+  # client that shows a certificate the CA of the cluster signed
+  statusTlsServer =
+    { config, pkgs, ... }:
+    let
+      secrets = config.toh.meta.sops.secrets;
+    in
+    {
+      toh.capabilities.shell.enable = true;
+      toh.programs.pki.generateCa = true;
+
+      toh.meta.ports.tcp.register.${builtins.toString statusTlsPort} = "status-tls";
+      networking.firewall.allowedTCPPorts = [ statusTlsPort ];
+
+      toh.meta.backends.status-https = {
+        endpoint.https.port = "status-tls";
+        health.endpoint.https = {
+          port = "status-tls";
+          path = "/";
+        };
+      };
+
+      toh.meta.backends.status-tls = {
+        endpoint.tcp = {
+          port = "status-tls";
+          layer7Protocol = "tcp";
+          sslTermination = "passthrough";
+        };
+        health.endpoint.tcp = {
+          port = "status-tls";
+          ssl = true;
+          packets = [
+            {
+              send = "GET / HTTP/1.0\r\n\r\n";
+              expect = "HTTP/1.0 200";
+            }
+          ];
+        };
+      };
+
+      toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
+        name = "status-tls";
+        ca = "status-tls-ca";
+      };
+
+      toh.meta.cryl.machine = [
+        {
+          status-tls = {
+            generations = [
+              (selfLib.programs.pki.tlsLeaf {
+                name = "status-tls";
+                commonName = "status-tls";
+                sans = [
+                  config.toh.meta.network.ip
+                  "localhost"
+                ];
+              })
+            ];
+          };
+        }
+      ];
+
+      systemd.services.status-tls = {
+        wantedBy = [ "multi-user.target" ];
+        requires = [ "toh-secrets-initialized.target" ];
+        after = [ "toh-secrets-initialized.target" ];
+        serviceConfig.ExecStart = builtins.concatStringsSep " " [
+          "${pkgs.openssl}/bin/openssl s_server -www"
+          "-accept ${builtins.toString statusTlsPort}"
+          "-cert ${secrets."status-tls-public".path}"
+          "-key ${secrets."status-tls-private".path}"
+          "-CAfile ${secrets."status-tls-ca".path}"
+          "-Verify 1 -verify_return_error"
+        ];
+      };
+    };
+in
 {
   # NOTE: one machine with two backends of the test's own, one that answers,
   # sshd with its greeting, and one with nothing behind its port, and a unit
@@ -59,4 +139,54 @@
         machine.succeed("jq -e '.alerts == null' /root/status.json")
       '';
   };
+
+  # NOTE: the cluster of the alerts contract, whose client fires an alert that
+  # never stops; every server serves a page over TLS that wants a certificate
+  # of the client, checked once over HTTPS and once over TCP, and server3 does
+  # not answer over ssh
+  self.nixosTests.services-cli-status-cluster = selfLib.test.makeNixosTest (
+    { lib, machines, ... }:
+    let
+      user = lib.escapeShellArg machines.client.toh.meta.user.user;
+      server = name: ''.machines[] | select(.name == "${name}")'';
+      service =
+        machine: name: ''${server machine} | .services[] | select(.name == "${name}") | .healthy'';
+    in
+    {
+      toh.test.tier = 1;
+
+      toh.test.contracts.alerts = {
+        enable = true;
+        implementation.alertmanager = { };
+        server = statusTlsServer;
+      };
+
+      containers.client = {
+        toh.programs.cli.enable = true;
+        toh.capabilities.shell.enable = true;
+      };
+
+      toh.test.commands.suffix = ''
+        for server in [server1, server2, server3]:
+          server.wait_for_unit("sshd.service", timeout=WAIT_UNIT)
+          server.wait_for_unit("status-tls.service", timeout=WAIT_UNIT)
+        server3.succeed("systemctl stop sshd.service")
+
+        client.wait_until_succeeds(
+          "su - ${user} -c 'toh json status' > /root/status.json"
+          """ && jq -e '.alerts.firing | any(.name == "TohContract")'"""
+          " /root/status.json",
+          timeout=WAIT_STACK,
+        )
+        client.succeed("jq -e '.alerts.problem == null' /root/status.json")
+        client.succeed("""jq -e '${server "server1"} | .reachable' /root/status.json""")
+        client.succeed("""jq -e '${server "server3"} | .reachable | not' /root/status.json""")
+        client.succeed("""jq -e '${service "server1" "status-https"}' /root/status.json""")
+        client.succeed("""jq -e '${service "server1" "status-tls"}' /root/status.json""")
+        client.succeed("""jq -e '${service "server3" "status-tls"}' /root/status.json""")
+
+        server3.succeed("systemctl start sshd.service")
+      '';
+    }
+  );
 }
