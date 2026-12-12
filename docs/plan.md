@@ -1345,8 +1345,13 @@ live only in the test modules, so invariant 6 does not hold yet.
   shared parts into `self.lib`, with unit tests there, and keep the modules
   thin.
 - **OpenBao fixes**, in a step not picked yet: TLS, keeping root material out of
-  OpenBao, recovering from a failed init, the token timer, the shred, and the
-  certificate check on the age key fetch.
+  OpenBao, recovering from a failed init, the token timer, the shred, the
+  certificate check on the age key fetch, and the passwords on command lines:
+  the init makes the userpass users with `password=...` and revokes the root
+  token by its value (`init.nu`), and the machines log in with `password=...`
+  (`init.nu` and `users.nu`), where every process of the machine can read them.
+  The LDAP login and the admin login of the init send theirs on stdin already
+  (added on 2026-12-12).
 - Modernizing cryl, which is its own project. Changes that ToH needs from cryl
   (like a fix for `config.flake.cyrl` in its flake module, which is misspelled
   on both `v0.4.1` and `main`) go there as issues.
