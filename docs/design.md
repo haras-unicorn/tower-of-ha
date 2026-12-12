@@ -946,6 +946,20 @@ should reach it.
     password as a secret and hands it to `sudo -S` on stdin, with what the
     command reads after it. Some deployments may not want a user who can sudo
     with a password; that may be revisited.
+- **`toh status` asks the machines and the alerts** (decided on 2026-12-12). For
+  every machine it asks systemd over SSH for its state and its failed units,
+  without sudo; a machine that does not answer shows as unreachable. It runs the
+  health check of every backend in `toh.meta.backends` against each copy of the
+  service, from the device it runs on, the way the proxy reads them, so it shows
+  which copy is down; a check through the proxy would show only whether one copy
+  answers. When the cluster has alerts, it lists the ones that fire, and when
+  the alerts do not answer, it says so and shows the rest.
+  - **The CLI has a certificate of its own** from the CA of the cluster, for the
+    health checks that speak TLS and want one from the client, like the proxy
+    shows them its own.
+  - Once all traffic goes through Envoy, every copy of a service gets an address
+    of its own on the proxy, and the checks can go there; until then, the ACL of
+    step 12 has to let the device of an admin reach the health ports.
 - **What Nix declares stays out of reach.** People manage what they add
   themselves, like their own Postgres users or Samba shares, through the CLI.
   What Nix declares changes through the flake of the deployment, so the CLI

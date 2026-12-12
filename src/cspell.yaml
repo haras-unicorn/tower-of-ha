@@ -302,6 +302,7 @@ ignoreWords:
   - partitiontable
   - sectorsize
   - fsprogs
+  - cafile
   - hmac
   - changetype
   - authtok

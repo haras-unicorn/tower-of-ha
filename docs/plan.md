@@ -1267,8 +1267,8 @@ Changed on 2026-12-12, during chunk 3: install and deploy work on one machine at
 a time, and every test of step 10 has one machine and runs them dry. The deploy
 of the whole cluster, one machine after the other with the waits for redundancy
 of the design, moved to step 13, whose tests boot whole clusters anyway. Done so
-far: `toh secrets generate`, `toh login`, and `toh install` and `toh deploy`,
-which replace the old `script.nu` and drop deploy-rs. Waiting:
+far: `toh secrets generate`, `toh login`, `toh install` and `toh deploy`, which
+replace the old `script.nu` and drop deploy-rs, and `toh status`. Waiting:
 `toh secrets publish`, for the changes in cryl.
 
 ## Step 11: Kubernetes experiment

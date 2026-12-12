@@ -114,18 +114,24 @@ Tests: `contracts-time-chronyd`, `services-chrony-client`, and the VM test
 
 ## CLI
 
-Tests: `services-cli`, `services-cli-secrets-generate`, `services-cli-deploy`.
+Tests: `services-cli`, `services-cli-secrets-generate`, `services-cli-deploy`,
+`services-cli-status`.
 
 - **Shows:** `toh` runs. `toh secrets generate` runs cryl on the specification
   that the flake of a checkout gives, and its secret lands in the checkout. The
   user of the cluster is in `wheel` with a password set, and Nix trusts the
   signing key of the cluster. A dry run of `toh deploy` and of `toh install`
-  reads their secrets and plans their changes. Other tests use its commands:
+  reads their secrets and plans their changes. `toh status` finds its machine
+  degraded with the unit that failed, a backend that answers its health check
+  healthy, and one with nothing behind it not. Other tests use its commands:
   `toh ldap`, `toh s3`, `toh database`, `toh kv`, `toh shell` and `toh email`.
 - **Holes:** left to step 10, which rewrites the CLI. Install and deploy run
   only dry: nothing builds an image, writes into it with `debugfs`, or copies,
   signs and switches a system. The workflows of step 13 do. Signing for real
   needs the private key from OpenBao, which waits for `toh secrets publish`.
+  `toh status` is tried on one machine without alerts and without health checks
+  over TLS, so neither the alerts nor the certificate of the CLI is used, and no
+  machine is unreachable.
 
 ## CoreDNS
 
