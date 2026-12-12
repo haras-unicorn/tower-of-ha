@@ -127,6 +127,61 @@ export def execute [
   }
 }
 
+# Runs a program on a machine of the cluster through ssh, as the user of the
+# cluster, with the key and the known hosts that user has in ~/.ssh, and
+# returns its stdout, like `toh-cli execute` does for a program here.
+export def remote [
+  what: string # What the program does, like "Asking systemd on node1"
+  machine: record # The machine, with its name, address and user
+  port: int # The port of the shell of the cluster
+  command: list<string> # The program and its arguments, on the machine
+  --stdin: string = "" # What the program reads
+  --secret # Whether its stdout is a secret, which the log leaves out
+  --settings: record = {} # The attempts, delay and timeout
+  --options: list<string> = [] # More options of ssh, like ConnectTimeout=5
+] {
+  (execute $what (ssh-command $machine $port $command --options $options)
+    --stdin $stdin --secret=$secret --settings $settings)
+}
+
+# The command of ssh that runs a program on a machine of the cluster, which
+# `toh-cli remote` runs.
+#
+# NOTE: ssh joins the program and its arguments into one line for the shell of
+# the machine, so each of them is quoted for that shell, to arrive as it was
+# given
+export def ssh-command [
+  machine: record # The machine, with its address and user
+  port: int # The port of the shell of the cluster
+  command: list<string> # The program and its arguments, on the machine
+  --options: list<string> = [] # More options of ssh, like ConnectTimeout=5
+]: nothing -> list<string> {
+  let line = $command
+    | each { |argument| $argument | shell-quote }
+    | str join " "
+  let extra = $options | each { |option| [-o $option] } | flatten
+  [ssh ...(ssh-options $port) ...$extra (ssh-login $machine) "--" $line]
+}
+
+# The options of ssh, or of scp with `--copy`, that every command that reaches
+# a machine of the cluster passes: the port of the shell, and BatchMode, so that
+# it fails instead of asking for a password or about a host it does not know,
+# which the CLI cannot answer.
+export def ssh-options [
+  port: int # The port of the shell of the cluster
+  --copy # For scp, which takes the port with another flag
+]: nothing -> list<string> {
+  let flag = if $copy { "-P" } else { "-p" }
+  [$flag ($port | into string) -o BatchMode=yes]
+}
+
+# Where ssh and scp log in on a machine of the cluster, like `toh@10.0.0.1`.
+export def ssh-login [
+  machine: record # The machine, with its address and user
+]: nothing -> string {
+  $"($machine.user)@($machine.address)"
+}
+
 # Reads a secret, the one way the CLI gets its secrets, and remembers it, so
 # that the log redacts it from then on.
 export def --env secret [
@@ -667,6 +722,10 @@ def stringify []: any -> string {
   } else {
     $value | to json --raw
   }
+}
+
+def shell-quote []: string -> string {
+  $"'($in | str replace --all "'" "'\\''")'"
 }
 
 def quote []: string -> string {

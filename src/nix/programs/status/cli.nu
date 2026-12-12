@@ -56,19 +56,17 @@ def status-machine [machine: record, tls: any]: nothing -> record {
 # answer over ssh
 #
 # NOTE: is-system-running exits with an error when the state is not running,
-# which is what it reports, so the remote command ends with true
+# which is what it reports, so the script ends with true
 def status-systemd [machine: record]: nothing -> any {
-  let remote = (
+  let script = (
     "systemctl is-system-running;"
     + " systemctl list-units --failed --plain --no-legend --no-pager;"
     + " true"
   )
-  let timeout = $status_program.timeout | into string
   let output = try {
-    (toh-cli execute $"Asking systemd on ($machine.name)"
-      [ssh -p ($status_program.port | into string) -o BatchMode=yes
-        -o $"ConnectTimeout=($timeout)"
-        $"($machine.user)@($machine.address)" "--" $remote]
+    (toh-cli remote $"Asking systemd on ($machine.name)"
+      $machine $status_program.port [sh -c $script]
+      --options [$"ConnectTimeout=($status_program.timeout)"]
       --settings { timeout: ($status_program.timeout * 2) })
   } catch {
     null

@@ -228,6 +228,22 @@ def main [] {
       }
       assert equal $secret "hunter2"
     }
+
+    "ssh quotes every argument for the shell of the machine": {
+      let machine = { name: "node1", address: "10.0.0.1", user: "toh" }
+      let command = (toh-cli ssh-command $machine 2222 [echo "it's here"]
+        --options [ConnectTimeout=5])
+      assert equal $command [
+        ssh -p "2222" -o BatchMode=yes -o ConnectTimeout=5 toh@10.0.0.1 "--"
+        r#''echo' 'it'\''s here''#
+      ]
+    }
+
+    "scp takes the port of the shell with its own flag": {
+      assert equal (toh-cli ssh-options 2222 --copy) [
+        -P "2222" -o BatchMode=yes
+      ]
+    }
   }
 
   $tests | items { |name, test|

@@ -38,9 +38,11 @@ def "main deploy" [
 
     toh-cli change $"Copying the system to ($machine.name)" {
       (toh-cli execute $"Copying the system to ($machine.name)"
-        [nix ...(deploy-nix-features) copy --to $"ssh-ng://($machine.login)"
-          $system]
-        --environment { NIX_SSHOPTS: (deploy-ssh-options "-p" | str join " ") })
+        [nix ...(deploy-nix-features) copy
+          --to $"ssh-ng://(toh-cli ssh-login $machine)" $system]
+        --environment {
+          NIX_SSHOPTS: (toh-cli ssh-options $deploy_program.port | str join " ")
+        })
     } | ignore
 
     toh-cli change $"Switching ($machine.name) to its new system" {
@@ -105,11 +107,7 @@ def "main install" [
 def deploy-machine [name?: string]: nothing -> record {
   let machines = $deploy_program.machines
   let name = toh-cli pick "machine" ($machines | columns) --value $name
-  let machine = $machines | get $name
-  $machine | merge {
-    name: $name
-    login: $"($machine.user)@($machine.address)"
-  }
+  $machines | get $name | merge { name: $name }
 }
 
 def deploy-build [flake: string, attribute: string]: nothing -> string {
@@ -141,28 +139,14 @@ def deploy-as-root [
   arguments: list<string>
   --input: string = ""
 ] {
-  let remote = [sudo -S -p "" sh -c $script sh ...$arguments]
-    | each { |argument| $argument | deploy-shell-quote }
-    | str join " "
-  (toh-cli execute $"Running as root on ($machine.name)"
-    [ssh ...(deploy-ssh-options "-p") $machine.login "--" $remote]
+  (toh-cli remote $"Running as root on ($machine.name)"
+    $machine $deploy_program.port
+    [sudo -S -p "" sh -c $script sh ...$arguments]
     --stdin $"($password)\n($input)")
-}
-
-# NOTE: BatchMode, so that ssh fails instead of asking for a password or about
-# a host it does not know, which the CLI cannot answer
-def deploy-ssh-options [port_flag: string]: nothing -> list<string> {
-  [$port_flag ($deploy_program.port | into string) -o BatchMode=yes]
 }
 
 def deploy-nix-features []: nothing -> list<string> {
   [--extra-experimental-features "nix-command flakes"]
-}
-
-# NOTE: ssh joins the command into one line for the shell of the remote
-# machine, so every argument is quoted for it, to arrive as it was given
-def deploy-shell-quote []: string -> string {
-  $"'($in | str replace --all "'" "'\\''")'"
 }
 
 # The offset in bytes of the root filesystem in an image, the last partition

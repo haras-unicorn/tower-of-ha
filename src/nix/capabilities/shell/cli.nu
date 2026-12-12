@@ -14,12 +14,8 @@ def --wrapped "main shell command" [
       error make { msg: "Pass a command to run, like cat /etc/hostname" }
     }
     let machine = shell-machine $machine
-    let remote = $command
-      | each { |argument| $argument | shell-quote }
-      | str join " "
-
-    (toh-cli execute $"Running ($command | first) on ($machine.name)"
-      [ssh ...(shell-options "-p") $machine.login "--" $remote])
+    (toh-cli remote $"Running ($command | first) on ($machine.name)"
+      $machine $shell_capability.port $command)
   }
 }
 
@@ -35,7 +31,8 @@ def --wrapped "main shell copy" [
     let destination = shell-location $to
 
     (toh-cli execute $"Copying ($from) to ($to)"
-      [scp ...(shell-options "-P") ...$arguments $source $destination])
+      [scp ...(toh-cli ssh-options $shell_capability.port --copy) ...$arguments
+        $source $destination])
       | ignore
   }
 }
@@ -43,8 +40,7 @@ def --wrapped "main shell copy" [
 def shell-machine [name?: string]: nothing -> record {
   let machines = $shell_capability.machines
   let name = toh-cli pick "machine" ($machines | columns) --value $name
-  let machine = $machines | get $name
-  { name: $name, login: $"($machine.user)@($machine.address)" }
+  $machines | get $name | merge { name: $name }
 }
 
 # A path on a machine of the cluster as scp takes it, or the path as it is
@@ -53,20 +49,8 @@ def shell-location [location: string]: nothing -> string {
   let parts = $location | split row --number 2 ":"
   let names = $shell_capability.machines | columns
   if ($parts | length) == 2 and ($parts.0 in $names) {
-    $"((shell-machine $parts.0).login):($parts.1)"
+    $"(toh-cli ssh-login (shell-machine $parts.0)):($parts.1)"
   } else {
     $location
   }
-}
-
-# NOTE: BatchMode, so that ssh fails instead of asking for a password or about
-# a host it does not know, which the CLI cannot answer
-def shell-options [port_flag: string]: nothing -> list<string> {
-  [$port_flag ($shell_capability.port | into string) -o BatchMode=yes]
-}
-
-# NOTE: ssh joins the command into one line for the shell of the remote
-# machine, so every argument is quoted for it, to arrive as it was given
-def shell-quote []: string -> string {
-  $"'($in | str replace --all "'" "'\\''")'"
 }
