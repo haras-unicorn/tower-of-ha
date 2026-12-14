@@ -38,7 +38,7 @@ implements the contract.
   the other, like a deploy, and waits until the cluster is redundant again
   before the next one. Every confirmed write must still be there after each.
 - The weakest tests only show that units start: geoclue, NetworkManager, the
-  Forgejo runner, and OpenBao beyond its contract. Backup has no test at all.
+  Forgejo runner, and OpenBao beyond its contract.
 - `services-patroni-init` runs the same script as `services-patroni`, so it
   checks nothing about the init of its own.
 - Most holes are a second step of a contract: a login after the OIDC discovery,
@@ -76,10 +76,15 @@ Tests: `contracts-oidc-authelia`, `services-authelia`.
 
 ## Backup
 
-No test. The module says it is incomplete.
+Tests: `services-cli-backup-database`.
 
-- **Holes:** all of it. Step 10 writes the backup and restore commands, and step
-  12 tests a restore.
+- **Shows:** on the cluster of Patroni, `toh backup database` dumps every
+  database into a restic repository and reads every dump of it again;
+  `toh backup list` lists it. `toh restore database` brings back the rows of one
+  database after they are deleted, and every database after one is dropped.
+- **Holes:** only the database has backups so far. No restore runs while an app
+  writes to the database, and no backup goes to a repository outside the machine
+  of the CLI.
 
 ## CephFS
 

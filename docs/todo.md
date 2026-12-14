@@ -110,24 +110,17 @@ From the human's read.
   the bundle, and its script is the `script.nu` of the program since 2026-12-07.
 - `src/nix/programs/cli/`: the commands of the CLI on a machine are the one
   `script.nu` of the anatomy since 2026-12-08. The `toh/` part, which the
-  package of the flake builds too, stays a folder of its own until step 10, and
-  so does `backup.nix`.
+  package of the flake builds too, stays a folder of its own until step 10.
 
 ## Step 10: CLI
 
-- `src/nix/programs/cli/backup.nix`: the backup and restore commands are
-  unfinished and have no test; their `NOTE` says to ignore them. They are
-  commands of the CLI, so they moved into its folder and get written for real in
-  step 10.3.
-- `src/nix/programs/cli/script.nu`, for step 10.3, which writes these commands
-  again: `main deploy` logs in with `ssh` and `deploy` on the default port of
-  `ssh`, not the port of the shell, and `main image` reads `$machine.system` and
-  `$machine.configuration`, which no machine of the CLI has. `toh machine pick`
-  without `--with-secrets` returns the machine with its secrets anyway, because
-  the branch without them does not return.
-- **A backup that opens.** Right after it writes a backup, the CLI opens it once
-  to check it, and it tells the person to keep its password somewhere reachable
-  by another person they trust. Asked for on 2026-12-10.
+- `src/nix/capabilities/database/cli.nu`: a backup holds the databases but not
+  the users and roles that people made themselves through the CLI, because the
+  ones Nix declares are no part of it, and the dump of a database does not tell
+  them apart.
+- **One backup on its own.** `toh backup export` copies one snapshot with
+  `restic copy` into a repository of its own, with a password of its own, so
+  that a person can get that backup without the rest. Asked for on 2026-12-14.
 
 ## Step 12: ACL
 

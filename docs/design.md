@@ -594,8 +594,9 @@ For the files of today that means:
   went into `lib.nix` as `testServer`.
 
 **A program** is something a machine or a person runs that is no process of the
-cluster, like the builder of the CA bundle (`pki`) and the CLI (`cli`). The
-backups are commands of the CLI, so `backup` folds into `cli`. Its folder has:
+cluster, like the builder of the CA bundle (`pki`) and the CLI (`cli`). Some
+programs, like `backup` and `status`, are commands of the CLI, which they add as
+parts of it. Its folder has:
 
 - `lib.nix`: what `self.lib` knows about the program and the submodule of its
   options, when it has any.
@@ -960,6 +961,28 @@ should reach it.
   - Once all traffic goes through Envoy, every copy of a service gets an address
     of its own on the proxy, and the checks can go there; until then, the ACL of
     step 12 has to let the device of an admin reach the health ports.
+- **Backups are logical, per capability, in restic** (decided on 2026-12-14).
+  Each capability exports and imports its data over its own interface, from the
+  device of the admin, with what its implementation hands it as data, like the
+  user that backs up and the databases to leave out. So a backup restores into
+  any implementation of its capability, and nothing stops for it. Copies of the
+  files of the services were dropped: a rolling backup takes each machine at
+  another time, so the copies of a replicated service do not match, and the
+  pieces of a sharded one, like Garage or CephFS, only restore all at once.
+  - The backups go into one restic repository, outside the cluster, one snapshot
+    per capability and backup, tagged with the capability. Restic encrypts and
+    deduplicates them, so a daily backup stays small.
+  - **A backup that opens:** right after it writes a backup, the CLI opens it
+    again and runs the check of its capability, like reading every dump.
+  - **The password of the repository is a cryl secret of the cluster**, so
+    backups can run without a person later. `toh backup init` tells the person
+    to keep a copy where another person they trust can reach it. Restic encrypts
+    every snapshot with one key of the repository, so a password per backup
+    would need a repository per backup; handing out one backup alone is a later
+    `restic copy` into a repository of its own, see the to-do list.
+  - A restore replaces the data of one capability, asks first, and does one
+    database in one transaction, so one that fails leaves it as it was. What Nix
+    declares, like the users of the database, is no part of a backup.
 - **What Nix declares stays out of reach.** People manage what they add
   themselves, like their own Postgres users or Samba shares, through the CLI.
   What Nix declares changes through the flake of the deployment, so the CLI

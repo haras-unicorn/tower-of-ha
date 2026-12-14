@@ -1271,6 +1271,14 @@ far: `toh secrets generate`, `toh login`, `toh install` and `toh deploy`, which
 replace the old `script.nu` and drop deploy-rs, and `toh status`. Waiting:
 `toh secrets publish`, for the changes in cryl.
 
+Changed on 2026-12-14: backups are logical, per capability, into a restic
+repository (see the [design](./design.md#cli)), not copies of the files of the
+services, which do not restore into a cluster that moved on. The mechanism came
+with the database first, like kv in chunk 2: `toh backup init`,
+`toh backup list`, `toh backup database` and `toh restore database`, and the old
+draft of `backup.nix` is gone. The other capabilities follow one by one in this
+chunk, then a `toh backup` of all of them at once.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

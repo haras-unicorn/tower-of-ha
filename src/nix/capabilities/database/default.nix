@@ -22,10 +22,13 @@
       {
         config = lib.mkIf (selfLib.implementing.provided config "database") {
           toh.programs.cli.parts.database = {
-            runtimeInputs = [ pkgs.usql ];
+            runtimeInputs = [ pkgs.usql ] ++ lib.optional (cfg.backup.tools != null) cfg.backup.tools;
             textFile = ./cli.nu;
             textVariables = {
               TOH_CLI_DATABASE = builtins.toJSON {
+                backup = {
+                  inherit (cfg.backup) user skip;
+                };
                 inherit (cfg)
                   protocol
                   host
@@ -199,6 +202,39 @@
                   };
                 }
               );
+            };
+
+            backup = {
+              user = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                example = "postgres";
+                description = ''
+                  The user of `logins` the CLI backs up and restores every
+                  database as, which may read and write all of them, or null
+                  when the implementation has no backups.
+                '';
+              };
+
+              skip = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                example = [ "__toh_initialization" ];
+                description = ''
+                  The databases of the implementation itself, which a backup
+                  leaves out, because the implementation makes them again.
+                '';
+              };
+
+              tools = lib.mkOption {
+                type = lib.types.nullOr lib.types.package;
+                default = null;
+                example = lib.literalExpression "pkgs.postgresql_18";
+                description = ''
+                  The clients that dump and restore a database of the
+                  protocol, as new as the server, which refuses older ones.
+                '';
+              };
             };
 
             logins = lib.mkOption {

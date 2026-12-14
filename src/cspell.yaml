@@ -298,6 +298,8 @@ ignoreWords:
   - groupfilter
   - sshopts
   - realise
+  - restic
+  - datistemplate
   - debugfs
   - sfdisk
   - partitiontable

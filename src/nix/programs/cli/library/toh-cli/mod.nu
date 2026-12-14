@@ -230,6 +230,120 @@ export def private-file [
   $path
 }
 
+# A folder only the user can read, in `XDG_RUNTIME_DIR`, for what a command
+# writes on the way, like the dumps of a backup. `toh-cli action` removes it
+# when the command ends.
+export def private-directory [
+  name: string # Its name, like "backup-database"
+] {
+  let parent = files-directory
+  mkdir $parent
+  ^chmod 700 $parent
+  let path = $parent | path join $name
+  mkdir $path
+  ^chmod 700 $path
+  $path
+}
+
+# Backs up a folder, which a capability filled with what it exported, as one
+# snapshot of the restic repository of the backups, tagged with the capability.
+# Then it opens the snapshot again and runs the check of the capability on what
+# it opened, so that a backup that does not open fails right away. It returns
+# the id of the snapshot.
+export def --env backup [
+  capability: string # The capability, like "database"
+  directory: string # The folder of what it exported
+  check: closure # Checks the folder the snapshot opened into, like a dump
+] {
+  let environment = restic-environment
+  let summary = (
+    execute $"Backing up ($capability)"
+      [restic backup --json --quiet --tag (backup-tag $capability) $directory]
+      --environment $environment
+  )
+    | lines
+    | each {|line| $line | from json }
+    | where message_type == "summary"
+    | last
+  let opened = restore-backup $capability $summary.snapshot_id
+  do --env $check $opened
+  $summary.snapshot_id
+}
+
+# Opens a snapshot of the backups of a capability into a folder only the user
+# can read, which `toh-cli action` removes when the command ends, and returns
+# that folder, with the files as the capability backed them up.
+export def --env restore-backup [
+  capability: string # The capability, like "database"
+  snapshot: string = "latest" # The id of the snapshot, the latest by default
+] {
+  let environment = restic-environment
+  let tag = backup-tag $capability
+  # NOTE: restic takes either the ids of snapshots or a filter, like a tag
+  let query = if $snapshot == "latest" {
+    [--tag $tag --latest "1"]
+  } else {
+    [$snapshot]
+  }
+  let found = (
+    execute $"Finding the snapshot ($snapshot) of ($capability)"
+      [restic snapshots --json ...$query]
+      --environment $environment
+  )
+    | from json
+    | where {|candidate| $tag in ($candidate.tags? | default []) }
+  if ($found | is-empty) {
+    error make { msg: $"There is no snapshot ($snapshot) of ($capability)" }
+  }
+
+  let picked = $found | last
+  let target = private-directory $"restore-($capability)-($picked.short_id)"
+  # NOTE: a snapshot keeps the absolute path of the folder it backed up, so
+  # only that folder of it is opened, into the target
+  (execute $"Opening the snapshot ($picked.short_id) of ($capability)"
+    [restic restore $"($picked.id):($picked.paths | first)" --target $target
+      --verify]
+    --environment $environment)
+    | ignore
+  $target
+}
+
+# The snapshots of the backups, the newest last, of one capability or of all.
+export def --env backups [
+  capability?: string # The capability, like "database", every one by default
+] {
+  let tags = if $capability == null { [] } else {
+    [--tag (backup-tag $capability)]
+  }
+  (
+    execute "Listing the backups" [restic snapshots --json ...$tags]
+      --environment (restic-environment)
+  )
+    | from json
+    | each {|snapshot|
+        {
+          snapshot: $snapshot.short_id
+          capability: (
+            $snapshot.tags?
+              | default []
+              | where {|tag| $tag starts-with "toh-capability=" }
+              | each {|tag| $tag | str replace "toh-capability=" "" }
+              | first
+          )
+          time: $snapshot.time
+        }
+      }
+}
+
+# Makes the restic repository of the backups, which needs its password.
+export def --env backup-init [] {
+  let environment = restic-environment
+  (execute $"Making the repository ($environment.RESTIC_REPOSITORY)"
+    [restic init] --environment $environment)
+    | ignore
+  $environment.RESTIC_REPOSITORY
+}
+
 # One of the options, either the value the person gave as an argument, the only
 # option there is, or picked through gum.
 export def pick [
@@ -541,6 +655,30 @@ def files-directory [] {
     }
   }
   $runtime | path join $"toh-($nu.pid)"
+}
+
+# The repository of the backups and its password, for restic: the repository
+# is TOH_CLI_BACKUP_REPOSITORY when it is set, which the `--repository` of the
+# commands sets, else the one of the cluster
+def --env restic-environment [] {
+  let backup = $env.TOH_CLI_BACKUP? | default "{}" | from json
+  let repository = $env.TOH_CLI_BACKUP_REPOSITORY? | default $backup.repository?
+  if $repository == null {
+    error make {
+      msg: (
+        "There is no repository for the backups: pass --repository or set"
+        + " TOH_CLI_BACKUP_REPOSITORY"
+      )
+    }
+  }
+  if $backup.password? == null {
+    error make { msg: "The cluster has no password for its backups" }
+  }
+  { RESTIC_REPOSITORY: $repository, RESTIC_PASSWORD: (secret $backup.password) }
+}
+
+def backup-tag [capability: string]: nothing -> string {
+  $"toh-capability=($capability)"
 }
 
 def remove-files [] {

@@ -13,6 +13,8 @@
       let
         cfg = config.toh.services.patroni;
 
+        postgresqlPackage = pkgs.postgresql_18;
+
         subnetAttrs = config.toh.meta.network.subnet;
         subnetCidr = "${subnetAttrs.ip}/${builtins.toString subnetAttrs.bits}";
 
@@ -99,12 +101,17 @@
               protocol = "postgresql";
               host = proxyAttrs.host;
               port = proxyAttrs.port;
+              backup = {
+                user = selfLib.services.patroni.superusers.superuser;
+                skip = [ "__toh_initialization" ];
+                tools = postgresqlPackage;
+              };
             };
           })
           (lib.mkIf cfg.enable {
             services.patroni = {
               enable = true;
-              postgresqlPackage = pkgs.postgresql_18;
+              inherit postgresqlPackage;
               scope = "toh";
               name = config.toh.meta.machine.name;
               namespace = "/toh/patroni";
