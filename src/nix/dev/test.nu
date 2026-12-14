@@ -170,9 +170,14 @@ def run-test [test: record]: nothing -> record {
 }
 
 # The folder of the roots of a test, result-test/<name>: `output` when it
-# passed, and `input`, `input-1` and so on for what it is built from, its
-# machines and driver. A garbage collection keeps what a root points to, but a
-# test's output alone does not hold on to its machines, so it keeps both.
+# passed, `input`, `input-1` and so on for what it is built from, its
+# machines and driver, and `derivation` for its derivation. A garbage
+# collection keeps what a root points to, but a test's output alone does not
+# hold on to its machines, so it keeps both. The derivation holds on to every
+# derivation it is built from, also one that Nix builds while it evaluates the
+# test when the test uses what it made, like the sops files cryl makes; with
+# `keep-outputs` on the host the collection keeps their outputs too, so a change
+# rebuilds without fetching what it was built from again.
 def "roots of" [name: string]: nothing -> string {
   let folder = "result-test" | path join $name
   mkdir $folder
@@ -188,6 +193,7 @@ def "keep inputs" [name: string, derivation: string] {
   }
   let inputs = inputs of $derivation | each {|input| $"($input)^*" }
   ^nix build --out-link ($folder | path join "input") ...$inputs
+  ^nix build --out-link ($folder | path join "derivation") $derivation
 }
 
 def "inputs of" [derivation: string]: nothing -> list<string> {

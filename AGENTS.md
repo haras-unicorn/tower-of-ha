@@ -74,8 +74,12 @@ again. `dev test --jobs <n>` runs `n` tracks at once and `--filter <regex>`
 picks the tests whose names match, for example `--filter 'ceph|samba'`. Before
 the totals, `dev test` prints the last `--tail` lines of the log of every failed
 test. Every test it builds keeps GC roots in `result-test/<name>/`: `output`
-when it passed, and `input`, `input-1` and so on for its machines, driver and
-script, so a garbage collection deletes neither, and the next run replaces them.
+when it passed, `input`, `input-1` and so on for its machines, driver and
+script, and `derivation` for its derivation, so a garbage collection deletes
+none of them, and the next run replaces them. With `keep-outputs = true` in the
+Nix settings of the host, the root of the derivation also keeps what the test is
+built from, like sources and cryl, so a change after a garbage collection builds
+without the network. A test that only an agent built has no roots.
 `dev test --prefetch` builds only what the picked tests need, and keeps the
 roots of it, and runs none of them, for example to fill the store again after a
 garbage collection of a store without those roots. `dev test --compare <commit>`
