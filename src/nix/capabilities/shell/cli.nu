@@ -3,6 +3,19 @@ use toh-cli
 # NOTE: the parts of the CLI are one script, so the name is its own
 let shell_capability = r#'{{{TOH_CLI_SHELL}}}'# | from json
 
+# Open a shell on a machine of the cluster through ssh, as the user of the
+# cluster, with the key and known hosts it has in ~/.ssh
+def "main shell" [
+  --machine: string # The machine to open it on
+] {
+  toh-cli action {
+    let machine = shell-machine $machine
+    (toh-cli interact $"Opening a shell on ($machine.name)"
+      [ssh ...(toh-cli ssh-options $shell_capability.port)
+        (toh-cli ssh-login $machine)])
+  }
+}
+
 # Run a command on a machine of the cluster through ssh, as the user of the
 # cluster, with the key and known hosts it has in ~/.ssh
 def --wrapped "main shell command" [

@@ -1018,11 +1018,14 @@ should reach it.
 built in step 10 or go to the to-do list:
 
 1. **Interactive commands**, like a shell on a machine or a session of `usql`.
-   They wait. They are like commands whose result is another command for a
-   shell, and the hard part is the secrets that command needs. Proposed: the CLI
-   runs the program itself with the terminal handed over, gives it the secrets
-   through its environment or a file in `$XDG_RUNTIME_DIR`, and removes the file
-   when the program ends.
+   **Decided** on 2026-12-14, as proposed: the CLI runs the program itself with
+   the terminal handed over (`toh-cli interact`), gives it the secrets through
+   its environment or a file in `$XDG_RUNTIME_DIR`, and removes the file when
+   the program ends. Nothing the program prints is captured or logged, and
+   without a terminal it fails and says to pass a command. A command that runs a
+   client opens a session of it when it gets no arguments: `toh shell`,
+   `toh database` and `toh kv`. Himalaya and s3cmd have no session of their own,
+   so `toh email` and `toh s3` still need a command.
 2. **How text looks.** How tables and records show in the terminal, and whether
    gum has helpers for it.
 

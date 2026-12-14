@@ -127,6 +127,46 @@ export def execute [
   }
 }
 
+# Runs a program that talks with the person, like a shell or a session of
+# usql, with the terminal handed over to it, so that nothing it prints is
+# captured or logged. Secrets reach it through `--environment` or a private
+# file, which `toh-cli action` removes after it ends, and never through its
+# arguments. Without a terminal, it fails and says to pass a command instead.
+export def --env interact [
+  what: string # What the program does, like "Opening a shell on node1"
+  command: list<string> # The program and its arguments
+  --environment: record = {} # More environment for the program
+] {
+  refuse-secret-arguments $what $command
+  if not (interactive) {
+    error make {
+      msg: $"($what) needs a terminal; without one, pass it a command to run"
+    }
+  }
+  let program = $command | first
+
+  log $"($what)..."
+  # NOTE: a program that is no last statement and whose output goes into no
+  # pipe gets the terminal of the CLI, its stdin, stdout and stderr
+  let exit_code = do {
+    hide-state
+    with-env $environment {
+      try {
+        run-external $program ...($command | skip 1)
+        0
+      } catch {
+        $env.LAST_EXIT_CODE
+      }
+    }
+  }
+
+  if $exit_code != 0 {
+    error make { msg: $"($what) failed: ($program) exited with ($exit_code)" }
+  }
+  log --quiet $"($what): done"
+  null
+}
+
 # Runs a program on a machine of the cluster through ssh, as the user of the
 # cluster, with the key and the known hosts that user has in ~/.ssh, and
 # returns its stdout, like `toh-cli execute` does for a program here.
@@ -986,8 +1026,6 @@ def confirm [what: string] {
   }
 }
 
-# NOTE: the tokens of OpenBao and the state of the run reach only the programs
-# that get them through --environment
 def execute-once [
   command: list<string>
   environment: record
@@ -1001,13 +1039,19 @@ def execute-once [
   }
 
   do {
-    hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
+    hide-state
     with-env $environment {
       $stdin
         | run-external ($command | first) ...($command | skip 1)
         | complete
     }
   }
+}
+
+# NOTE: the tokens of OpenBao and the state of the run reach only the programs
+# that get them through their environment
+def --env hide-state [] {
+  hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
 }
 
 def log-output [program: string, output: record, secret: bool] {

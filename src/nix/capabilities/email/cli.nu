@@ -14,7 +14,7 @@ def --wrapped "main email" [
     let login = $logins | get $user
     if ($arguments | is-empty) {
       error make {
-        msg: "A session of Himalaya is not there yet, pass it a command"
+        msg: "Himalaya has no session of its own, pass it a command"
       }
     }
 

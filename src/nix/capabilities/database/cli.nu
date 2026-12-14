@@ -3,7 +3,8 @@ use toh-cli
 # NOTE: the parts of the CLI are one script, so the name is its own
 let database_capability = r#'{{{TOH_CLI_DATABASE}}}'# | from json
 
-# Run usql against the database of the cluster, logged in as one of its users
+# Run usql against the database of the cluster, logged in as one of its users;
+# without arguments, it opens a session of usql
 def --wrapped "main database" [
   --user: string # The user to log in as
   --database: string # The database to use, by default the one of the user
@@ -12,18 +13,18 @@ def --wrapped "main database" [
   toh-cli action {
     let logins = $database_capability.logins
     let user = toh-cli pick "database user" ($logins | columns) --value $user
-    if ($arguments | is-empty) {
-      error make {
-        msg: "A session of usql is not there yet, pass it a command, like -c"
-      }
-    }
-
     let name = $database | default ($logins | get $user | get database)
     let connection = database-connection $user $name
 
-    (toh-cli execute $"Running usql as ($user) on ($name)"
-      [usql $connection.url ...$arguments]
-      --environment $connection.environment)
+    if ($arguments | is-empty) {
+      (toh-cli interact $"Opening a session of usql as ($user) on ($name)"
+        [usql $connection.url]
+        --environment $connection.environment)
+    } else {
+      (toh-cli execute $"Running usql as ($user) on ($name)"
+        [usql $connection.url ...$arguments]
+        --environment $connection.environment)
+    }
   }
 }
 

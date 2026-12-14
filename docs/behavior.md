@@ -327,11 +327,12 @@ Tests: `contracts-secrets-openbao`, `services-openbao`,
 ## OpenSSH
 
 Tests: `services-openssh`, `services-openssh-cli-command`,
-`services-openssh-cli-copy`.
+`services-openssh-cli-copy`, `services-openssh-cli-session`.
 
 - **Shows:** sshd is enabled without root, password or keyboard-interactive
   login, and a client that offers no key is turned away with only publickey
-  left. `toh shell command` and `toh shell copy` work between two machines.
+  left. `toh shell command` and `toh shell copy` work between two machines, and
+  `toh shell` opens a shell on the other machine that runs what is typed.
 - **Holes:** none. Until now the test defaults turned on root and password
   login, a leftover of a debugging backdoor that is gone, so every test now runs
   sshd with the settings of the module.
@@ -345,9 +346,12 @@ Tests: `contracts-database-patroni`, `services-patroni`,
   certificate, finds the table its init script made, writes a row and reads it
   back, and gets the locale it asked for. The health endpoint answers through
   the proxy, `patronictl list` works, and `toh database` reads the table of
-  inits. The init runs its SQL scripts, systemd units and Nushell scripts once
-  in the whole cluster, in that order, and records its hash as completed;
-  running it again on another machine runs nothing.
+  inits; without arguments it opens a session of usql that logs in. The test
+  types nothing into it, because the line editor of usql waits for an answer
+  from the terminal that `script` never gives. The init runs its SQL scripts,
+  systemd units and Nushell scripts once in the whole cluster, in that order,
+  and records its hash as completed; running it again on another machine runs
+  nothing.
 - **Holes:** resuming an init that failed halfway, from the step that failed.
 - **Failover:** since step 8, the database contract kills every server once, the
   primary among them. Every write the app had confirmed is still there, and the
@@ -416,10 +420,11 @@ Tests: `contracts-chat-synapse`, `services-synapse`,
 Tests: `contracts-kv-valkey`, `services-valkey`.
 
 - **Shows:** an app sets and gets a key under its prefix, over TLS with its own
-  certificate and user. The CLI pings it on every machine, and every machine is
-  either the primary with a replica or a replica that follows it. The ACL keeps
-  an app to its database and to the keys and channels of its prefix, and refuses
-  it the commands that flush every key, read the config or rewrite users.
+  certificate and user. The CLI pings it on every machine, also in a session of
+  `toh kv`, and every machine is either the primary with a replica or a replica
+  that follows it. The ACL keeps an app to its database and to the keys and
+  channels of its prefix, and refuses it the commands that flush every key, read
+  the config or rewrite users.
 - **Holes:** none. Synapse uses no key prefix, but its channels, which have no
   database, are kept to the ones named after its server.
 - **Failover:** since step 8, the kv contract kills every server once, the

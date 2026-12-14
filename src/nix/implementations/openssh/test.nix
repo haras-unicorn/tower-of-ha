@@ -59,6 +59,25 @@ in
       '';
   };
 
+  # NOTE: script gives the session a terminal of its own, and the CLI of the
+  # tests runs in script mode unless told otherwise; what the shell prints for
+  # the arithmetic differs from what is typed, so only the shell on the other
+  # machine can print it
+  self.nixosTests.services-openssh-cli-session = selfLib.test.makeNixosTest {
+    toh.test.tier = 1;
+    imports = [ cliCluster ];
+    toh.test.commands.suffix =
+      { nodes, lib, ... }:
+      ''
+        node1.succeed("""
+          printf '%s\n' 'echo toh-$((6*7))' 'exit' | \
+            su - ${lib.escapeShellArg nodes.node1.toh.meta.user.user} \
+            -c "TERM=dumb TOH_CLI_INTERACTION=terminal script -qec 'toh shell --machine node2' /dev/null" | \
+            grep -q toh-42
+        """)
+      '';
+  };
+
   self.nixosTests.services-openssh-cli-copy = selfLib.test.makeNixosTest {
     toh.test.tier = 1;
     imports = [ cliCluster ];
