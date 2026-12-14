@@ -126,13 +126,13 @@ Tests: `services-cli`, `services-cli-secrets-generate`, `services-cli-deploy`,
   healthy, and one with nothing behind it not. On the cluster of the alerts
   contract, it lists the alert that fires, finds a machine without sshd
   unreachable, and passes health checks over HTTPS and over TCP with TLS that
-  want its own certificate. Other tests use its commands: `toh ldap`, `toh s3`,
-  `toh database`, `toh kv`, `toh shell` and `toh email`.
+  want its own certificate; with the alerts down, it says so and still shows the
+  machines. Other tests use its commands: `toh ldap`, `toh s3`, `toh database`,
+  `toh kv`, `toh shell` and `toh email`.
 - **Holes:** left to step 10, which rewrites the CLI. Install and deploy run
   only dry: nothing builds an image, writes into it with `debugfs`, or copies,
   signs and switches a system. The workflows of step 13 do. Signing for real
   needs the private key from OpenBao, which waits for `toh secrets publish`.
-  `toh status` is not tried with alerts that do not answer.
 
 ## CoreDNS
 

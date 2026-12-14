@@ -185,6 +185,17 @@ in
         client.succeed("""jq -e '${service "server1" "status-tls"}' /root/status.json""")
         client.succeed("""jq -e '${service "server3" "status-tls"}' /root/status.json""")
 
+        # NOTE: with the alerts down, the status still shows the machines and
+        # says what is wrong with the alerts instead of failing
+        for server in [server1, server2, server3]:
+          server.succeed("systemctl stop alertmanager.service")
+        client.succeed("su - ${user} -c 'toh json status' > /root/status.json")
+        client.succeed("jq -e '.alerts.problem != null' /root/status.json")
+        client.succeed("jq -e '.alerts.firing == []' /root/status.json")
+        client.succeed("""jq -e '${server "server1"} | .reachable' /root/status.json""")
+
+        for server in [server1, server2, server3]:
+          server.succeed("systemctl start alertmanager.service")
         server3.succeed("systemctl start sshd.service")
       '';
     }
