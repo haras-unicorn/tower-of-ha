@@ -171,13 +171,11 @@ def run-test [test: record]: nothing -> record {
 
 # The folder of the roots of a test, result-test/<name>: `output` when it
 # passed, `input`, `input-1` and so on for what it is built from, its
-# machines and driver, and `derivation` for its derivation. A garbage
-# collection keeps what a root points to, but a test's output alone does not
-# hold on to its machines, so it keeps both. The derivation holds on to every
-# derivation it is built from, also one that Nix builds while it evaluates the
-# test when the test uses what it made, like the sops files cryl makes; with
-# `keep-outputs` on the host the collection keeps their outputs too, so a change
-# rebuilds without fetching what it was built from again.
+# machines and driver, and `build` for everything they are built from. A
+# garbage collection keeps what a root points to, but a test's output alone does
+# not hold on to its machines, so it keeps both, and the machines do not hold on
+# to what they were built from, like sources and cryl, which a change needs to
+# build them again.
 def "roots of" [name: string]: nothing -> string {
   let folder = "result-test" | path join $name
   mkdir $folder
@@ -193,7 +191,31 @@ def "keep inputs" [name: string, derivation: string] {
   }
   let inputs = inputs of $derivation | each {|input| $"($input)^*" }
   ^nix build --out-link ($folder | path join "input") ...$inputs
-  ^nix build --out-link ($folder | path join "derivation") $derivation
+  keep build $folder $derivation
+}
+
+# Keeps everything a test is built from: every derivation and every output of
+# them in the store, the ones Nix builds while it evaluates the test included,
+# when the test uses what they made, like the sops files cryl makes
+#
+# NOTE: the collection keeps the outputs of a derivation it keeps only with
+# keep-outputs, which is a setting of the daemon for the whole host, so one
+# file in the store refers to all of them instead, and a root keeps that file
+def "keep build" [folder: string, derivation: string] {
+  let closure = $folder | path join "build.json"
+  ^nix-store --query --requisites --include-outputs $derivation
+    | lines
+    | to json
+    | save --force $closure
+  let expression = [
+    'builtins.toFile "toh-test-build" (builtins.concatStringsSep "\n" '
+    '(builtins.map builtins.storePath (builtins.fromJSON (builtins.readFile '
+    ($closure | path expand | to json)
+    '))))'
+  ] | str join
+  let file = ^nix eval --impure --raw --expr $expression
+  ^nix-store --add-root ($folder | path join "build") --realise $file | ignore
+  rm $closure
 }
 
 def "inputs of" [derivation: string]: nothing -> list<string> {

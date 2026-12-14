@@ -75,21 +75,20 @@ picks the tests whose names match, for example `--filter 'ceph|samba'`. Before
 the totals, `dev test` prints the last `--tail` lines of the log of every failed
 test. Every test it builds keeps GC roots in `result-test/<name>/`: `output`
 when it passed, `input`, `input-1` and so on for its machines, driver and
-script, and `derivation` for its derivation, so a garbage collection deletes
-none of them, and the next run replaces them. With `keep-outputs = true` in the
-Nix settings of the host, the root of the derivation also keeps what the test is
-built from, like sources and cryl, so a change after a garbage collection builds
-without the network. A test that only an agent built has no roots.
-`dev test --prefetch` builds only what the picked tests need, and keeps the
-roots of it, and runs none of them, for example to fill the store again after a
-garbage collection of a store without those roots. `dev test --compare <commit>`
-evaluates every test that matches `--filter`, whatever its tier, at that commit
-and in the working tree, builds nothing, and lists the tests whose derivation
-changed; a change that should leave every test as it was, like a refactor,
-proves it that way, even after the store was garbage collected.
-`dev profile <regex>` evaluates the tests whose names match, one per process and
-then all in one, without the evaluation cache, and prints how long each took and
-how much memory it used, to compare a change to the evaluation before and after.
+script, and `build` for everything those are built from, like sources and cryl,
+so a garbage collection deletes none of them, a change after one builds without
+the network, and the next run replaces them. A test that only an agent built has
+no roots. `dev test --prefetch` builds only what the picked tests need, and
+keeps the roots of it, and runs none of them, for example to fill the store
+again after a garbage collection of a store without those roots.
+`dev test --compare <commit>` evaluates every test that matches `--filter`,
+whatever its tier, at that commit and in the working tree, builds nothing, and
+lists the tests whose derivation changed; a change that should leave every test
+as it was, like a refactor, proves it that way, even after the store was garbage
+collected. `dev profile <regex>` evaluates the tests whose names match, one per
+process and then all in one, without the evaluation cache, and prints how long
+each took and how much memory it used, to compare a change to the evaluation
+before and after.
 
 Every test sets its tier in `toh.test.tier`, by hand: tier 1 checks the happy
 path, tier 2 makes the faults (every test that `self.lib.test.faultTests`

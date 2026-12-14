@@ -297,6 +297,7 @@ ignoreWords:
   - groupattr
   - groupfilter
   - sshopts
+  - realise
   - debugfs
   - sfdisk
   - partitiontable
