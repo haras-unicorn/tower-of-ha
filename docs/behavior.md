@@ -76,15 +76,20 @@ Tests: `contracts-oidc-authelia`, `services-authelia`.
 
 ## Backup
 
-Tests: `services-cli-backup-database`.
+Tests: `services-cli-backup-database`, `services-cli-backup`.
 
-- **Shows:** on the cluster of Patroni, `toh backup database` dumps every
+- **Shows:** on the cluster of Patroni, `toh backup database` streams every
   database into a restic repository and reads every dump of it again;
   `toh backup list` lists it. `toh restore database` brings back the rows of one
-  database after they are deleted, and every database after one is dropped.
-- **Holes:** only the database has backups so far. No restore runs while an app
-  writes to the database, and no backup goes to a repository outside the machine
-  of the CLI.
+  database after they are deleted, and every database after one is dropped. On a
+  cluster of Patroni, Garage and CephFS, `toh backup` backs up all three as one
+  backup, and `toh restore` brings back a row, an object and a file that
+  changed, and deletes an object and a file that came after the backup.
+- **Holes:** the CLI runs as root on a machine of the cluster, so no test shows
+  a user that is not root, who mounts through the `fusermount3` of the system,
+  nor a device outside the cluster that reaches Ceph over the VPN. No restore
+  runs while an app writes, no backup goes to a repository outside the machine
+  of the CLI, and no restore of one bucket or one folder runs alone.
 
 ## CephFS
 

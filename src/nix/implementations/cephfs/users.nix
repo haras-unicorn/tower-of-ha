@@ -28,6 +28,41 @@
         };
 
         config = lib.mkMerge [
+          # NOTE: the CLI acts as the admin, like every mount, until the ACL
+          # of step 12 gives it a client of its own
+          (lib.mkIf (selfLib.implementing.provides config "filesystem" "cephfs") {
+            toh.capabilities.filesystem.backup = {
+              name = "ceph";
+              monitors = monitorAddresses;
+              user = "admin";
+              key = "cephfs-admin-key";
+            };
+          })
+          (lib.mkIf
+            (config.toh.programs.cli.enable && selfLib.implementing.provides config "filesystem" "cephfs")
+            {
+              toh.meta.sops.secrets."cephfs-admin-key" = {
+                owner = config.toh.meta.user.user;
+                mode = "0400";
+              };
+
+              toh.meta.cryl.machine = [
+                {
+                  cephfs-admin-cli = {
+                    generations = [
+                      {
+                        generator = "copy";
+                        arguments = {
+                          from = "cluster/cephfs-admin-key";
+                          to = "cephfs-admin-key";
+                        };
+                      }
+                    ];
+                  };
+                }
+              ];
+            }
+          )
           (lib.mkIf cfg.installAdminKeyring {
             toh.services.cephfs.generateAdminKeyring = true;
 

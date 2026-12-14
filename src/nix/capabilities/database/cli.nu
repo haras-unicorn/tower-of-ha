@@ -27,41 +27,35 @@ def --wrapped "main database" [
   }
 }
 
-# Back up every database of the cluster, each as a dump of its own, into the
-# repository of the backups, and open the backup again to check that every
-# dump reads
+# Back up every database of the cluster, each as a dump of its own that goes
+# straight into the repository of the backups, and read every dump again to
+# check that it restores
 def "main backup database" [
   --repository: string # The repository, the one of the cluster by default
+  --backup: string # The backup it is a part of, a new one by default
 ] {
   toh-cli action {
     if $repository != null {
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
+    let backup = $backup | default (toh-cli backup-id)
     let user = database-backup-user
     let names = database-names $user
-    let directory = toh-cli private-directory "backup-database"
 
-    let snapshot = toh-cli change "Backing up the databases" {
+    toh-cli change "Backing up the databases" {
       for name in $names {
         let connection = database-connection $user $name
-        (toh-cli execute $"Dumping ($name)"
-          [pg_dump --format=custom
-            --file ($directory | path join $"($name).dump")
-            --dbname $connection.url]
+        let file = $"($name).dump"
+        let snapshot = (toh-cli backup-stream "database" $backup $file
+          [pg_dump --format=custom --dbname $connection.url]
           --environment $connection.environment)
-          | ignore
-      }
-
-      toh-cli backup "database" $directory {|opened|
-        for dump in (glob ($opened | path join "*.dump")) {
-          (toh-cli execute $"Reading the dump ($dump | path basename)"
-            [pg_restore --list $dump])
-            | ignore
-        }
+        (toh-cli restore-stream $"Reading the dump of ($name) again"
+          $snapshot $"/($file)" [pg_restore --file /dev/null])
       }
     }
+      | ignore
 
-    { snapshot: $snapshot, databases: $names }
+    { backup: $backup, databases: $names }
   }
 }
 
@@ -70,7 +64,7 @@ def "main backup database" [
 # written since; a database the backup holds that is gone is made again
 def "main restore database" [
   --repository: string # The repository, the one of the cluster by default
-  --snapshot: string = "latest" # The backup, the latest by default
+  --backup: string = "latest" # The backup, the latest by default
   --database: string # Only this database, every one of the backup by default
 ] {
   toh-cli action {
@@ -79,32 +73,33 @@ def "main restore database" [
     }
     let user = database-backup-user
     let which = $database | default "every database"
-    let what = $"Restoring ($which) from the backup ($snapshot)"
+    let what = $"Restoring ($which) from the backup ($backup)"
 
     let restored = toh-cli change --destructive $what {
-      let opened = toh-cli restore-backup "database" $snapshot
-      let dumps = glob ($opened | path join "*.dump")
-        | each {|dump| { name: ($dump | path parse | get stem), dump: $dump } }
-        | where {|found| $database == null or $found.name == $database }
+      let dumps = toh-cli backup-snapshots "database" $backup
+        | each {|snapshot|
+            let file = $snapshot.paths | first
+            { name: ($file | path parse | get stem), file: $file, id: $snapshot.id }
+          }
+        | where {|dump| $database == null or $dump.name == $database }
       if ($dumps | is-empty) {
-        error make { msg: $"The backup ($snapshot) holds no ($which)" }
+        error make { msg: $"The backup ($backup) holds no ($which)" }
       }
 
-      for found in $dumps {
-        database-create $user $found.name
-        let connection = database-connection $user $found.name
+      for dump in $dumps {
+        database-create $user $dump.name
+        let connection = database-connection $user $dump.name
         # NOTE: in one transaction, so that a restore that fails leaves the
         # database as it was
-        (toh-cli execute $"Restoring ($found.name)"
+        (toh-cli restore-stream $"Restoring ($dump.name)" $dump.id $dump.file
           [pg_restore --clean --if-exists --single-transaction --exit-on-error
-            --dbname $connection.url $found.dump]
+            --dbname $connection.url]
           --environment $connection.environment)
-          | ignore
       }
       $dumps | get name
     }
 
-    { snapshot: $snapshot, databases: $restored }
+    { backup: $backup, databases: $restored }
   }
 }
 

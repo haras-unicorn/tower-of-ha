@@ -72,6 +72,15 @@
               description = "Port of the admin API of Garage.";
             };
 
+            backupUser = lib.mkOption {
+              type = lib.types.str;
+              default = "admin";
+              description = ''
+                The user that backs up and restores the buckets through the
+                CLI, which may read and write every bucket of the cluster.
+              '';
+            };
+
             capacityInMB = lib.mkOption {
               type = lib.types.ints.unsigned;
               default = 1024;
@@ -107,6 +116,7 @@
               host = proxyAttrs.host;
               port = proxyAttrs.port;
               region = config.toh.meta.locality.region;
+              backup.user = cfg.backupUser;
             };
           })
           (lib.mkIf cfg.enable {

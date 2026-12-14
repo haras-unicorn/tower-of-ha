@@ -2,6 +2,7 @@ use toh *
 
 let keys = r#'{{{TOH_GARAGE_INIT_KEYS}}}'# | from json
 let buckets = r#'{{{TOH_GARAGE_INIT_BUCKETS}}}'# | from json
+let backup_key = r#'{{{TOH_GARAGE_INIT_BACKUP_KEY}}}'# | from json
 let layout_version = r#'{{{TOH_GARAGE_INIT_LAYOUT_VERSION}}}'#
 let capacity = r#'{{{TOH_GARAGE_INIT_CAPACITY}}}'#
 let retries = r#'{{{TOH_GARAGE_INIT_RETRIES}}}'# | from json
@@ -79,10 +80,12 @@ def "import keys" [] {
   }
 }
 
-# Creates every bucket that is not there already, and lets its key read and
-# write it
+# Creates every bucket that is not there already, and lets its key and the key
+# of the backups read and write it
 def "create buckets" [] {
   for entry in $buckets {
+    let keys = [$entry.keyId] | append $backup_key | compact | uniq
+
     retry $"Creating the bucket ($entry.bucket)" $retries {
       let found = (
         timeout $"($retries.timeout)s" garage bucket info $entry.bucket
@@ -96,15 +99,17 @@ def "create buckets" [] {
       }
     } | ignore
 
-    retry $"Letting the key ($entry.keyId) use the bucket ($entry.bucket)" $retries {
-      (
-        timeout $"($retries.timeout)s"
-          garage bucket allow
-            --read
-            --write
-            --key (open $entry.keyId | str trim)
-            $entry.bucket
-      ) | complete
-    } | ignore
+    for key in $keys {
+      retry $"Letting the key ($key) use the bucket ($entry.bucket)" $retries {
+        (
+          timeout $"($retries.timeout)s"
+            garage bucket allow
+              --read
+              --write
+              --key (open $key | str trim)
+              $entry.bucket
+        ) | complete
+      } | ignore
+    }
   }
 }

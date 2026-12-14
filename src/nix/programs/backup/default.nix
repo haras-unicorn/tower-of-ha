@@ -10,6 +10,10 @@
       }:
       let
         cfg = config.toh.programs.backup;
+
+        capabilities = builtins.map ({ name, ... }: name) (
+          builtins.sort (left: right: left.value.order < right.value.order) (lib.attrsToList cfg.capabilities)
+        );
       in
       {
         options.toh.programs.backup = {
@@ -33,17 +37,43 @@
               the cluster.
             '';
           };
+
+          capabilities = lib.mkOption {
+            default = { };
+            description = ''
+              The capabilities with backups, which each adds itself, so that
+              `toh backup` and `toh restore` run their own backup and restore
+              of each.
+            '';
+            type = lib.types.attrsOf (
+              lib.types.submodule {
+                options.order = lib.mkOption {
+                  type = lib.types.int;
+                  description = ''
+                    When it runs among the others, the lowest first. A
+                    capability that others point into runs after them, like S3
+                    after the database, so that the backup holds everything the
+                    database points to.
+                  '';
+                };
+              }
+            );
+          };
         };
 
         config = lib.mkMerge [
           {
             toh.programs.cli.parts.backup = {
-              runtimeInputs = [ pkgs.restic ];
+              runtimeInputs = [
+                pkgs.restic
+                pkgs.bash
+              ];
               textFile = ./cli.nu;
             };
 
             toh.programs.cli.environment.TOH_CLI_BACKUP = builtins.toJSON {
               inherit (cfg) repository;
+              inherit capabilities;
               password = cfg.passwordKey;
             };
 

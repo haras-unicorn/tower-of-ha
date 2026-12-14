@@ -3,6 +3,10 @@ use toh-cli
 # NOTE: the parts of the CLI are one script, so the name is its own
 let s3_capability = r#'{{{TOH_CLI_S3}}}'# | from json
 
+# NOTE: the name rclone knows the S3 store of the cluster by, from the
+# environment rclone gets, and not from a file of its own
+const s3_remote = "toh"
+
 # Run s3cmd against the S3 store of the cluster, logged in as one of its users
 def --wrapped "main s3" [
   --user: string # The user to log in as
@@ -32,4 +36,138 @@ def --wrapped "main s3" [
       ]
       --environment $keys)
   }
+}
+
+# Back up every bucket of the cluster into the repository of the backups,
+# straight from the S3 store, which rclone mounts, and read the backup again to
+# check that it opens
+def "main backup s3" [
+  --repository: string # The repository, the one of the cluster by default
+  --backup: string # The backup it is a part of, a new one by default
+] {
+  toh-cli action {
+    if $repository != null {
+      $env.TOH_CLI_BACKUP_REPOSITORY = $repository
+    }
+    let backup = $backup | default (toh-cli backup-id)
+    let environment = s3-rclone-environment
+    let buckets = s3-buckets $environment
+    let directory = toh-cli mount-directory "s3"
+
+    toh-cli change "Backing up the buckets" {
+      let snapshot = (toh-cli mounted "the buckets"
+        [rclone mount $"($s3_remote):" $directory --read-only]
+        $directory
+        --environment $environment
+        { toh-cli backup-directory "s3" $backup $directory })
+      toh-cli read-backup "the buckets" $snapshot
+    }
+      | ignore
+
+    { backup: $backup, buckets: $buckets }
+  }
+}
+
+# Restore the buckets of the cluster from a backup: every bucket of the backup,
+# or only one, which gets back the objects it held then and loses those written
+# since; the buckets have to be there, and every object goes from the backup
+# straight into its bucket
+def "main restore s3" [
+  --repository: string # The repository, the one of the cluster by default
+  --backup: string = "latest" # The backup, the latest by default
+  --bucket: string # Only this bucket, every one of the backup by default
+] {
+  toh-cli action {
+    if $repository != null {
+      $env.TOH_CLI_BACKUP_REPOSITORY = $repository
+    }
+    let environment = s3-rclone-environment
+    let which = $bucket | default "every bucket"
+    let what = $"Restoring ($which) from the backup ($backup)"
+
+    let restored = toh-cli change --destructive $what {
+      let snapshot = toh-cli backup-snapshots "s3" $backup | last
+      let held = toh-cli backup-files $snapshot
+        | each {|node|
+            let parts = $node.inside | split row "/"
+            $node | insert bucket ($parts | first) | insert key ($parts | skip 1 | str join "/")
+          }
+      let buckets = $held
+        | where {|node| $node.type == "dir" and $node.key == "" }
+        | get bucket
+        | where {|name| $bucket == null or $name == $bucket }
+      if ($buckets | is-empty) {
+        error make { msg: $"The backup ($backup) holds no ($which)" }
+      }
+
+      for name in $buckets {
+        let objects = $held | where {|node| $node.type == "file" and $node.bucket == $name }
+        for object in $objects {
+          (toh-cli restore-stream $"Restoring ($name)/($object.key)" $snapshot.id
+            $object.path [rclone rcat $"($s3_remote):($name)/($object.key)"]
+            --environment $environment)
+        }
+        s3-delete-others $environment $name ($objects | get key)
+      }
+      $buckets
+    }
+
+    { backup: $backup, buckets: $restored }
+  }
+}
+
+# The environment that tells rclone how to reach the S3 store as the user of
+# the backups
+def --env s3-rclone-environment []: nothing -> record {
+  let user = $s3_capability.backup.user
+  if $user == null {
+    error make { msg: "The S3 store of the cluster has no backups" }
+  }
+
+  let login = $s3_capability.logins | get $user
+  let prefix = $"RCLONE_CONFIG_($s3_remote | str uppercase)"
+  {
+    $"($prefix)_TYPE": "s3"
+    $"($prefix)_PROVIDER": "Other"
+    $"($prefix)_ENDPOINT": $"https://($s3_capability.host):($s3_capability.port)"
+    $"($prefix)_REGION": $s3_capability.region
+    $"($prefix)_FORCE_PATH_STYLE": "true"
+    $"($prefix)_ACCESS_KEY_ID": (toh-cli secret $login.accessKey)
+    $"($prefix)_SECRET_ACCESS_KEY": (toh-cli secret $login.secretKey)
+  }
+}
+
+# Deletes the objects of a bucket that a restore did not bring back, which came
+# after the backup
+def --env s3-delete-others [
+  environment: record
+  bucket: string
+  kept: list<string>
+] {
+  let others = (
+    toh-cli execute $"Listing the objects of ($bucket)"
+      [rclone lsf --recursive --files-only $"($s3_remote):($bucket)"]
+      --environment $environment
+  )
+    | lines
+    | where {|key| $key != "" and $key not-in $kept }
+  if ($others | is-empty) {
+    return
+  }
+
+  let list = toh-cli private-file $"s3-others-($bucket)" ($others | str join "\n")
+  (toh-cli execute $"Deleting the objects of ($bucket) that came after the backup"
+    [rclone delete $"($s3_remote):($bucket)" --files-from-raw $list]
+    --environment $environment)
+    | ignore
+}
+
+# The buckets the user of the backups reaches, which a backup holds
+def s3-buckets [environment: record]: nothing -> list<string> {
+  (toh-cli execute "Listing the buckets"
+    [rclone lsf --dirs-only $"($s3_remote):"]
+    --environment $environment)
+    | lines
+    | where {|line| $line != "" }
+    | each {|line| $line | str trim --right --char "/" }
 }

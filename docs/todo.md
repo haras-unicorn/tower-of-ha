@@ -118,6 +118,11 @@ From the human's read.
   the users and roles that people made themselves through the CLI, because the
   ones Nix declares are no part of it, and the dump of a database does not tell
   them apart.
+- `src/nix/capabilities/s3/cli.nu`: a restore uploads every object of a bucket
+  again, one `restic dump` each, even those that did not change, so a bucket of
+  many objects restores slowly. A backup holds only the buckets the user of the
+  backups may read, so a bucket that another user made through the CLI is left
+  out without a word.
 - **One backup on its own.** `toh backup export` copies one snapshot with
   `restic copy` into a repository of its own, with a password of its own, so
   that a person can get that backup without the rest. Asked for on 2026-12-14.

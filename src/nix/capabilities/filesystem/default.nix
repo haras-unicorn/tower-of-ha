@@ -10,8 +10,31 @@
   self.nixosModules.capabilities-filesystem = {
     flake = true;
     value =
-      { lib, ... }:
       {
+        lib,
+        config,
+        pkgs,
+        ...
+      }:
+      let
+        cfg = config.toh.capabilities.filesystem;
+      in
+      {
+        config = lib.mkIf (selfLib.implementing.provided config "filesystem" && cfg.backup != null) {
+          toh.programs.cli.parts.filesystem = {
+            # NOTE: ceph-client has no ceph-fuse
+            runtimeInputs = [ pkgs.ceph ];
+            textFile = ./cli.nu;
+            textVariables = {
+              TOH_CLI_FILESYSTEM = builtins.toJSON {
+                inherit (cfg) type backup;
+              };
+            };
+          };
+
+          toh.programs.backup.capabilities.filesystem.order = 200;
+        };
+
         options.toh.capabilities = {
           filesystem = {
             enable = lib.mkEnableOption "serving the filesystem capability from this machine";
@@ -28,6 +51,44 @@
             type = lib.mkOption {
               type = lib.types.enum selfLib.capabilities.filesystem.types;
               description = "Filesystem type";
+            };
+
+            backup = lib.mkOption {
+              default = null;
+              description = ''
+                How the CLI mounts the whole filesystem to back it up and to
+                restore it, which the implementation sets, or null for a
+                filesystem without backups.
+              '';
+              type = lib.types.nullOr (
+                lib.types.submodule {
+                  options = {
+                    name = lib.mkOption {
+                      type = lib.types.str;
+                      example = "ceph";
+                      description = "The name of the filesystem.";
+                    };
+
+                    monitors = lib.mkOption {
+                      type = lib.types.str;
+                      example = "[v2:10.0.0.1:3300,v1:10.0.0.1:6789]";
+                      description = "Where the client finds the cluster, as `mon host` takes it.";
+                    };
+
+                    user = lib.mkOption {
+                      type = lib.types.str;
+                      example = "admin";
+                      description = "The client the CLI mounts as, which may take snapshots.";
+                    };
+
+                    key = lib.mkOption {
+                      type = lib.types.str;
+                      example = "cephfs-admin-key";
+                      description = "The key in cryl of the secret of the client.";
+                    };
+                  };
+                }
+              );
             };
 
             mounts = lib.mkOption {

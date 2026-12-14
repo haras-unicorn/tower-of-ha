@@ -245,94 +245,266 @@ export def private-directory [
   $path
 }
 
-# Backs up a folder, which a capability filled with what it exported, as one
-# snapshot of the restic repository of the backups, tagged with the capability.
-# Then it opens the snapshot again and runs the check of the capability on what
-# it opened, so that a backup that does not open fails right away. It returns
-# the id of the snapshot.
-export def --env backup [
+# The id of a new backup, the time it began, which groups the snapshots of
+# every capability it backs up. A backup is one or more snapshots of the restic
+# repository of the backups, each tagged with its capability and its backup.
+export def backup-id []: nothing -> string {
+  date now | date to-timezone UTC | format date "%Y-%m-%dT%H-%M-%SZ"
+}
+
+# Backs up what a program prints as one file of a backup of a capability, like
+# the dump of a database, which goes straight into restic and nowhere else on
+# the way, and returns the id of its snapshot.
+export def --env backup-stream [
   capability: string # The capability, like "database"
-  directory: string # The folder of what it exported
-  check: closure # Checks the folder the snapshot opened into, like a dump
+  backup: string # The id of the backup
+  name: string # The name of the file in the backup, like "kept.dump"
+  command: list<string> # The program that prints it and its arguments
+  --environment: record = {} # More environment for the program
+]: nothing -> string {
+  (restic-backup $"Backing up ($name) of ($capability)" $capability $backup
+    [--stdin-from-command --stdin-filename $name "--" ...$command]
+    $environment)
+}
+
+# Backs up a folder as a backup of a capability, like a mount of its files,
+# and returns the id of its snapshot.
+#
+# NOTE: a mount gives its files other inode numbers each time, and restic would
+# read every file again for that, instead of only those that changed
+export def --env backup-directory [
+  capability: string # The capability, like "s3"
+  backup: string # The id of the backup
+  directory: string # The folder, the same each time, see `mount-directory`
+]: nothing -> string {
+  (restic-backup $"Backing up ($capability)" $capability $backup
+    [--ignore-inode $directory] {})
+}
+
+# The snapshots of one backup of a capability, of the latest by default, each
+# with its id, its time, the paths it backed up, its capability and its backup.
+export def --env backup-snapshots [
+  capability: string # The capability, like "database"
+  backup: string = "latest" # The id of the backup, the latest by default
+]: nothing -> list<record> {
+  let snapshots = restic-snapshots $capability
+  if ($snapshots | is-empty) {
+    error make { msg: $"There is no backup of ($capability)" }
+  }
+
+  let picked = if $backup == "latest" {
+    $snapshots | last | get backup
+  } else {
+    $backup
+  }
+  let found = $snapshots | where backup == $picked
+  if ($found | is-empty) {
+    error make { msg: $"There is no backup ($backup) of ($capability)" }
+  }
+  $found
+}
+
+# The backups in the repository, the newest last, each with its time and the
+# capabilities it holds.
+export def --env backups []: nothing -> list<record> {
+  let snapshots = restic-snapshots
+  $snapshots
+    | get backup
+    | uniq
+    | each {|backup|
+        let parts = $snapshots | where backup == $backup
+        {
+          backup: $backup
+          time: ($parts | first | get time)
+          capabilities: ($parts | get capability | uniq)
+        }
+      }
+}
+
+# Reads every file of a snapshot again, so that a backup that does not open
+# fails right away instead of on the day it is needed.
+export def --env read-backup [
+  what: string # What it reads, like "the buckets"
+  snapshot: string # The id of the snapshot
 ] {
-  let environment = restic-environment
-  let summary = (
-    execute $"Backing up ($capability)"
-      [restic backup --json --quiet --tag (backup-tag $capability) $directory]
-      --environment $environment
+  (execute $"Reading ($what) of the backup again"
+    [restic dump --archive tar --target /dev/null $snapshot "/"]
+    --environment (restic-environment))
+    | ignore
+}
+
+# Streams one file of a snapshot into a program, like a dump into pg_restore,
+# and fails when either fails.
+export def --env restore-stream [
+  what: string # What it restores, like "Restoring kept"
+  snapshot: string # The id of the snapshot
+  path: string # The file in the snapshot, like "/kept.dump"
+  command: list<string> # The program that reads it and its arguments
+  --environment: record = {} # More environment for the program
+] {
+  (pipe $what [restic dump $snapshot $path] $command
+    --environment (restic-environment | merge $environment))
+    | ignore
+}
+
+# Restores a folder of a snapshot into a folder, and deletes there what the
+# snapshot does not hold, apart from what it excludes.
+#
+# NOTE: restic deletes in a target only with an include or an exclude, against
+# a mistake that empties a whole system, so it takes at least one
+export def --env restore-directory [
+  what: string # What it restores, like "Restoring the files"
+  snapshot: string # The id of the snapshot
+  source: string # The folder in the snapshot
+  target: string # The folder it restores into
+  exclude: list<string> # What it leaves alone, relative to the source
+] {
+  if ($exclude | is-empty) {
+    error make { msg: $"($what): restic deletes only with an exclude" }
+  }
+  let excludes = $exclude | each {|pattern| [--exclude $pattern] } | flatten
+  (execute $what
+    [restic restore $"($snapshot):($source)" --target $target --delete --verify
+      ...$excludes]
+    --environment (restic-environment))
+    | ignore
+}
+
+# What a snapshot of a folder holds, the files and the folders in it, each with
+# its path in the snapshot, its path inside the folder it backed up, and its
+# type, `file` or `dir`.
+export def --env backup-files [
+  snapshot: record # The snapshot, as `backup-snapshots` lists it
+]: nothing -> list<record> {
+  let prefix = ($snapshot.paths | first) + "/"
+  (
+    execute "Listing what the backup holds" [restic ls --json $snapshot.id]
+      --environment (restic-environment)
   )
     | lines
     | each {|line| $line | from json }
-    | where message_type == "summary"
-    | last
-  let opened = restore-backup $capability $summary.snapshot_id
-  do --env $check $opened
-  $summary.snapshot_id
-}
-
-# Opens a snapshot of the backups of a capability into a folder only the user
-# can read, which `toh-cli action` removes when the command ends, and returns
-# that folder, with the files as the capability backed them up.
-export def --env restore-backup [
-  capability: string # The capability, like "database"
-  snapshot: string = "latest" # The id of the snapshot, the latest by default
-] {
-  let environment = restic-environment
-  let tag = backup-tag $capability
-  # NOTE: restic takes either the ids of snapshots or a filter, like a tag
-  let query = if $snapshot == "latest" {
-    [--tag $tag --latest "1"]
-  } else {
-    [$snapshot]
-  }
-  let found = (
-    execute $"Finding the snapshot ($snapshot) of ($capability)"
-      [restic snapshots --json ...$query]
-      --environment $environment
-  )
-    | from json
-    | where {|candidate| $tag in ($candidate.tags? | default []) }
-  if ($found | is-empty) {
-    error make { msg: $"There is no snapshot ($snapshot) of ($capability)" }
-  }
-
-  let picked = $found | last
-  let target = private-directory $"restore-($capability)-($picked.short_id)"
-  # NOTE: a snapshot keeps the absolute path of the folder it backed up, so
-  # only that folder of it is opened, into the target
-  (execute $"Opening the snapshot ($picked.short_id) of ($capability)"
-    [restic restore $"($picked.id):($picked.paths | first)" --target $target
-      --verify]
-    --environment $environment)
-    | ignore
-  $target
-}
-
-# The snapshots of the backups, the newest last, of one capability or of all.
-export def --env backups [
-  capability?: string # The capability, like "database", every one by default
-] {
-  let tags = if $capability == null { [] } else {
-    [--tag (backup-tag $capability)]
-  }
-  (
-    execute "Listing the backups" [restic snapshots --json ...$tags]
-      --environment (restic-environment)
-  )
-    | from json
-    | each {|snapshot|
+    | where {|node| $node.struct_type? == "node" and ($node.path starts-with $prefix) }
+    | each {|node|
         {
-          snapshot: $snapshot.short_id
-          capability: (
-            $snapshot.tags?
-              | default []
-              | where {|tag| $tag starts-with "toh-capability=" }
-              | each {|tag| $tag | str replace "toh-capability=" "" }
-              | first
-          )
-          time: $snapshot.time
+          path: $node.path
+          inside: ($node.path | str substring ($prefix | str length)..)
+          type: $node.type
         }
       }
+}
+
+# A folder to mount on, only the user can reach, which is the same in every
+# run, so that restic sees the same paths each time and reads only what
+# changed. It fails when something is mounted there already, like a mount of
+# another backup that runs.
+export def mount-directory [
+  name: string # Its name, like "s3"
+]: nothing -> string {
+  let parent = runtime-directory | path join "toh-mounts"
+  let path = $parent | path join $name
+  if (mounted-at $path) {
+    error make {
+      msg: $"Something is mounted at ($path) already, like another backup"
+    }
+  }
+
+  mkdir $path
+  ^chmod 700 $parent $path
+  $path
+}
+
+# Mounts with a program that serves a mount through FUSE in the foreground,
+# like rclone mount, runs the body while it is there, and unmounts it again,
+# also when the body fails.
+export def --env mounted [
+  what: string # What it mounts, like "the buckets"
+  command: list<string> # The program and its arguments
+  directory: string # Where it mounts, see `mount-directory`
+  body: closure # What runs while it is mounted, which returns the result
+  --environment: record = {} # More environment for the program
+] {
+  refuse-secret-arguments $what $command
+  let program = $command | first
+  let settings = settings "mount" { timeout: 60 }
+  let report = (
+    private-directory "mounts" | path join $"($directory | path basename).json"
+  )
+  rm --force $report
+
+  log $"Mounting ($what)..."
+  job spawn {
+    execute-once $command $environment "" null | to json | save --force $report
+  }
+    | ignore
+  let deadline = (date now) + ($settings.timeout * 1sec)
+  loop {
+    if (mounted-at $directory) {
+      break
+    }
+    if ($report | path exists) {
+      let output = open $report
+      log-output $program $output false
+      error make {
+        msg: $"Mounting ($what) failed: ($program) exited with ($output.exit_code)"
+      }
+    }
+    if (date now) > $deadline {
+      try { unmount $directory $report $settings.timeout }
+      error make {
+        msg: $"Mounting ($what) failed: it took more than ($settings.timeout) seconds"
+      }
+    }
+    sleep 200ms
+  }
+  log --quiet $"Mounting ($what): done"
+
+  let outcome = try {
+    { result: (do --env $body) }
+  } catch {|error|
+    { error: ($error.msg? | default "something went wrong") }
+  }
+  unmount $directory $report $settings.timeout
+  if "error" in $outcome {
+    error make { msg: $outcome.error }
+  }
+  $outcome.result
+}
+
+# Runs one program into another, like a dump into pg_restore, and returns what
+# the second printed. It fails when either fails, also when the first fails
+# half way, after the second read part of what it printed.
+#
+# NOTE: through bash, for its pipefail, which Nushell lacks; the programs and
+# their arguments reach it as arguments of its own, never as its code
+export def pipe [
+  what: string # What they do, like "Restoring kept"
+  from: list<string> # The program that prints and its arguments
+  to: list<string> # The program that reads and its arguments
+  --environment: record = {} # More environment for both
+] {
+  let script = 'set -o pipefail; count=$1; shift; "${@:1:count}" | "${@:count+1}"'
+  (execute $what
+    [bash -c $script bash ($from | length | into string) ...$from ...$to]
+    --environment $environment)
+}
+
+# Runs another command of the CLI as a step of this one, like `toh backup` runs
+# the backup of each capability, and returns its result. The step makes its
+# changes without asking, because this command asked already, and it gets the
+# tokens of OpenBao, which no other program does.
+export def --env step [
+  what: string # What it does, like "Backing up database"
+  script: string # The script of the CLI
+  arguments: list<string> # The command and its arguments, like [backup s3]
+] {
+  let environment = {
+    TOH_CLI_OUTPUT: "json"
+    TOH_CLI_INTERACTION: "script"
+    TOH_CLI_CHANGES: "yes"
+  }
+  (execute $what [$script ...$arguments]
+    --environment ($environment | merge (tokens)))
+    | from json
 }
 
 # Makes the restic repository of the backups, which needs its password.
@@ -648,13 +820,41 @@ def openbao-secret [key: string, machine: any] {
 # NOTE: named after the process and not kept in the environment, because the
 # catch of `toh-cli action` does not see what its try changed there
 def files-directory [] {
+  runtime-directory | path join $"toh-($nu.pid)"
+}
+
+def runtime-directory []: nothing -> string {
   let runtime = $env.XDG_RUNTIME_DIR?
   if $runtime == null {
     error make {
       msg: "XDG_RUNTIME_DIR is not set, so there is no private place for files"
     }
   }
-  $runtime | path join $"toh-($nu.pid)"
+  $runtime
+}
+
+def mounted-at [path: string]: nothing -> bool {
+  open --raw /proc/self/mountinfo
+    | lines
+    | any {|line| ($line | split row " " | get 4) == $path }
+}
+
+# NOTE: the program stops serving once its mount is gone, which writes its
+# report; a user that is not root unmounts through the fusermount3 of the
+# system, which may unmount what the user mounted, and root does not need it
+def unmount [directory: string, report: string, timeout: int] {
+  let command = if (is-admin) {
+    [umount $directory]
+  } else {
+    [fusermount3 -u $directory]
+  }
+  (execute $"Unmounting ($directory)" $command) | ignore
+  let deadline = (date now) + ($timeout * 1sec)
+  while not ($report | path exists) and (date now) < $deadline {
+    sleep 200ms
+  }
+  rm --force $report
+  ^rmdir $directory
 }
 
 # The repository of the backups and its password, for restic: the repository
@@ -677,8 +877,64 @@ def --env restic-environment [] {
   { RESTIC_REPOSITORY: $repository, RESTIC_PASSWORD: (secret $backup.password) }
 }
 
-def backup-tag [capability: string]: nothing -> string {
-  $"toh-capability=($capability)"
+# The snapshots of the backups, the oldest first, of one capability or of all
+def --env restic-snapshots [capability?: string]: nothing -> list<record> {
+  let filter = if $capability == null {
+    []
+  } else {
+    [--tag (backup-tag capability $capability)]
+  }
+  (
+    execute "Listing the backups" [restic snapshots --json ...$filter]
+      --environment (restic-environment)
+  )
+    | from json
+    | default []
+    | each {|snapshot|
+        let tags = $snapshot.tags? | default []
+        {
+          id: $snapshot.id
+          time: $snapshot.time
+          paths: $snapshot.paths
+          capability: (backup-tag-value $tags capability)
+          backup: (backup-tag-value $tags backup)
+        }
+      }
+    | where {|snapshot| $snapshot.capability != null and $snapshot.backup != null }
+}
+
+def --env restic-backup [
+  what: string
+  capability: string
+  backup: string
+  arguments: list<string>
+  environment: record
+]: nothing -> string {
+  (
+    execute $what
+      [restic backup --json --quiet
+        --tag (backup-tag capability $capability)
+        --tag (backup-tag backup $backup)
+        ...$arguments]
+      --environment (restic-environment | merge $environment)
+  )
+    | lines
+    | each {|line| $line | from json }
+    | where message_type == "summary"
+    | last
+    | get snapshot_id
+}
+
+def backup-tag [name: string, value: string]: nothing -> string {
+  $"toh-($name)=($value)"
+}
+
+def backup-tag-value [tags: list<string>, name: string] {
+  let prefix = $"toh-($name)="
+  $tags
+    | where {|tag| $tag starts-with $prefix }
+    | each {|tag| $tag | str substring ($prefix | str length).. }
+    | get -o 0
 }
 
 def remove-files [] {
@@ -745,7 +1001,7 @@ def execute-once [
   }
 
   do {
-    hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN BAO_TOKEN VAULT_TOKEN
+    hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
     with-env $environment {
       $stdin
         | run-external ($command | first) ...($command | skip 1)

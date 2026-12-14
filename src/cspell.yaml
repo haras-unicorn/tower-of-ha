@@ -299,12 +299,15 @@ ignoreWords:
   - sshopts
   - realise
   - restic
+  - asok
+  - mountinfo
   - datistemplate
   - debugfs
   - sfdisk
   - partitiontable
   - sectorsize
   - fsprogs
+  - rcat
   - cafile
   - hmac
   - changetype

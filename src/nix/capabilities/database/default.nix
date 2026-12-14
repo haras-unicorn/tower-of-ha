@@ -38,6 +38,10 @@
               };
             };
           };
+
+          toh.programs.backup.capabilities.database = lib.mkIf (cfg.backup.user != null) {
+            order = 100;
+          };
         };
 
         options.toh.capabilities = {

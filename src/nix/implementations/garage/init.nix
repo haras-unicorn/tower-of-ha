@@ -20,6 +20,7 @@
           textVariables = {
             TOH_GARAGE_INIT_KEYS = builtins.toJSON cfg.init.keys;
             TOH_GARAGE_INIT_BUCKETS = builtins.toJSON cfg.init.buckets;
+            TOH_GARAGE_INIT_BACKUP_KEY = builtins.toJSON cfg.init.backupKeyId;
             TOH_GARAGE_INIT_LAYOUT_VERSION = "1";
             TOH_GARAGE_INIT_CAPACITY = "${builtins.toString cfg.capacityInMB}MB";
             TOH_GARAGE_INIT_RETRIES = builtins.toJSON cfg.retries;
@@ -70,6 +71,15 @@
                 );
                 default = [ ];
                 description = "Buckets to create and authorize keys for";
+              };
+
+              backupKeyId = lib.mkOption {
+                type = lib.types.nullOr lib.types.path;
+                default = null;
+                description = ''
+                  Path to the key ID of the user that backs up the buckets,
+                  which may read and write every bucket, or null for none.
+                '';
               };
             };
           };

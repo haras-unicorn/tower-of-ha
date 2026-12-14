@@ -196,6 +196,14 @@
             ]
           );
 
+          toh.services.garage.init.backupKeyId =
+            let
+              backupUser = cfg.users.${cfg.backupUser} or null;
+            in
+            lib.mkIf (runsGarage && backupUser != null && backupUser.generateSecrets) (
+              initKeyId cfg.backupUser
+            );
+
           toh.services.garage.init.buckets = mergeByUser (
             {
               name,

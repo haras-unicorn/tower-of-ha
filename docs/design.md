@@ -969,20 +969,44 @@ should reach it.
   files of the services were dropped: a rolling backup takes each machine at
   another time, so the copies of a replicated service do not match, and the
   pieces of a sharded one, like Garage or CephFS, only restore all at once.
-  - The backups go into one restic repository, outside the cluster, one snapshot
-    per capability and backup, tagged with the capability. Restic encrypts and
-    deduplicates them, so a daily backup stays small.
-  - **A backup that opens:** right after it writes a backup, the CLI opens it
-    again and runs the check of its capability, like reading every dump.
+  - The backups go into one restic repository, outside the cluster. A backup is
+    one or more snapshots, each tagged with its capability and with the id of
+    the backup, the time it began, so that `toh backup` backs up every
+    capability as one backup and `toh restore` restores one backup. Restic
+    encrypts and deduplicates them, so a daily backup stays small.
+  - **Nothing goes to disk on the way** (decided on 2026-12-14). A dump of a
+    database streams into restic as a snapshot of its own; the buckets of S3 and
+    the whole filesystem are mounted through FUSE, rclone and ceph-fuse, and
+    restic reads them from there. A restore streams back the same way:
+    `restic dump` into `pg_restore`, into `rclone rcat` per object, and
+    `restic restore` into the mount of the filesystem. So the device of an admin
+    needs FUSE, the setuid `fusermount3` of the system for a user that is not
+    root, like `programs.fuse.enable` on NixOS. `restic mount` was dropped for
+    it: it needs the `fusermount` of FUSE 2, which NixOS no longer has.
+  - **The order is the database, the filesystem, then S3.** Garage has no
+    snapshots, so its objects are copied while apps write; a backup that takes
+    S3 last holds every object the database points to. Apps that point from one
+    store into another have to live with what was deleted on the way, as they
+    would anyway.
+  - The filesystem is backed up from a snapshot of CephFS, a `.snap` folder that
+    freezes every file at one moment, like a power cut would.
+  - **A backup that opens:** right after it writes a backup, the CLI reads it
+    again: every dump through `pg_restore`, every other file with `restic dump`.
   - **The password of the repository is a cryl secret of the cluster**, so
     backups can run without a person later. `toh backup init` tells the person
     to keep a copy where another person they trust can reach it. Restic encrypts
     every snapshot with one key of the repository, so a password per backup
     would need a repository per backup; handing out one backup alone is a later
     `restic copy` into a repository of its own, see the to-do list.
-  - A restore replaces the data of one capability, asks first, and does one
-    database in one transaction, so one that fails leaves it as it was. What Nix
-    declares, like the users of the database, is no part of a backup.
+  - A restore replaces the data of one capability, or of all, and asks first. It
+    does one database in one transaction, so one that fails leaves it as it was,
+    and deletes the objects and files that came after the backup. What Nix
+    declares, like the users of the database and the buckets, is no part of a
+    backup. The key-value store has no backups: Valkey keeps nothing on disk,
+    and what it holds, like sessions and caches, may be lost.
+  - Until the ACL of step 12, the CLI backs up as the admins of the
+    implementations: `postgres`, the `admin` of Garage, which may read and write
+    every bucket, and the `admin` of Ceph.
 - **What Nix declares stays out of reach.** People manage what they add
   themselves, like their own Postgres users or Samba shares, through the CLI.
   What Nix declares changes through the flake of the deployment, so the CLI

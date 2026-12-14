@@ -1279,6 +1279,12 @@ with the database first, like kv in chunk 2: `toh backup init`,
 draft of `backup.nix` is gone. The other capabilities follow one by one in this
 chunk, then a `toh backup` of all of them at once.
 
+Changed on 2026-12-14, the same day: nothing of a backup goes to disk on the
+way, so the database streams into restic, and S3 and the filesystem are mounted
+through FUSE. Then came `toh backup s3`, `toh backup filesystem`, `toh restore`
+of both, and `toh backup` and `toh restore` of every capability as one backup.
+The key-value store has none, since Valkey keeps nothing on disk.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

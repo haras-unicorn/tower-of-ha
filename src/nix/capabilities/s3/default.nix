@@ -22,13 +22,26 @@
       {
         config = lib.mkIf (selfLib.implementing.provided config "s3") {
           toh.programs.cli.parts.s3 = {
-            runtimeInputs = [ pkgs.s3cmd ];
+            runtimeInputs = [
+              pkgs.s3cmd
+              pkgs.rclone
+            ];
             textFile = ./cli.nu;
             textVariables = {
               TOH_CLI_S3 = builtins.toJSON {
-                inherit (cfg) host port logins;
+                inherit (cfg)
+                  host
+                  port
+                  region
+                  logins
+                  backup
+                  ;
               };
             };
+          };
+
+          toh.programs.backup.capabilities.s3 = lib.mkIf (cfg.backup.user != null) {
+            order = 300;
           };
         };
 
@@ -108,6 +121,16 @@
                   };
                 })
               );
+            };
+
+            backup.user = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = ''
+                The user of the logins that backs up and restores the buckets,
+                which the implementation sets and lets read and write every
+                bucket, or null for an S3 store without backups.
+              '';
             };
 
             logins = lib.mkOption {
