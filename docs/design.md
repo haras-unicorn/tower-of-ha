@@ -1034,7 +1034,20 @@ built in step 10 or go to the to-do list:
    `system.nu`, which the preview swaps for a fake that answers each call by its
    id and subject from `src/nix/programs/cli/preview/answers.toml`, with a
    scenario over it. So the results are the real ones of fake answers, and
-   `dev check` makes sure every call site has an answer.
+   `dev check` makes sure every call site has an answer. **Decided** on
+   2026-12-15, by looking at it: an opaque record cannot look good, so a command
+   shows what it finds with `toh-cli output "<tag>" --subject <x> $record`, as
+   soon as it has it, with a fixed tag like the id of a call site. In the text
+   mode, one mustache template per tag, `<tag>.mustache` in the `output/` folder
+   next to the `cli.nu` of its part, makes Markdown of the record, which glow
+   shows in a terminal and which goes as it is into a pipe. JSON shows one line
+   per output, YAML one document and TOML one entry of `output`, each with its
+   tag, subject and record, so a script reads them as they come. `dev check`
+   makes sure every tag has one template and every template a tag. `toh status`
+   is the first. On the way: Ctrl+C ends the whole CLI with 130, because every
+   catch of the CLI raises it again, and no command has a required positional,
+   because Nushell refuses one without them even for `--help`; what is missing
+   is picked or asked for with gum.
 
 ### Capabilities and contracts
 
