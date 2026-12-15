@@ -1299,18 +1299,18 @@ commands.
 
 Then, on 2026-12-15, what the preview showed: Ctrl+C stopped only the program
 that ran, and the command went on, because a catch takes it for a failure; now
-every catch raises it again, which `dev check` checks, and the CLI exits with
-130. `toh shell copy --help` failed on its required positionals, so no command
-has any; what is missing is asked for with gum. And how text looks is decided
-(see the [design](./design.md#cli)): tagged outputs, with a mustache template
-of Markdown per tag, shown by glow. `toh status` is the first; the other
-commands follow.
+every catch raises it again, which `dev check` checks, and the CLI exits
+with 130. `toh shell copy --help` failed on its required positionals, so no
+command has any; what is missing is asked for with gum. And how text looks is
+decided (see the [design](./design.md#cli)): tagged outputs, with a mustache
+template of Markdown per tag, shown by glow. `toh status` is the first; the
+other commands follow.
 
-Found on the way, for a later step: the answers of the preview and the
-templates of the outputs are not scoped to the capabilities and
-implementations. The answers are one `answers.toml` for every call site, and
-the preview takes every `cli.nu` and template of the repository, and not the
-parts a cluster has. And some capabilities have no commands of the CLI at all.
+Found on the way, for a later step: the answers of the preview and the templates
+of the outputs are not scoped to the capabilities and implementations. The
+answers are one `answers.toml` for every call site, and the preview takes every
+`cli.nu` and template of the repository, and not the parts a cluster has. And
+some capabilities have no commands of the CLI at all.
 
 ## Step 11: Kubernetes experiment
 
