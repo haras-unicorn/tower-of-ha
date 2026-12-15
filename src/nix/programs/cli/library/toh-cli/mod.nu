@@ -45,6 +45,13 @@ use system.nu
 # comes before its first use in Nushell
 const stopped = "Stopped by Ctrl+C"
 
+# NOTE: the description of the background job that draws the spinner, by
+# which the CLI finds it, and how it looks: the frames of the dots of gum, one
+# every tick
+const spinner_job = "toh-cli-spinner"
+const spinner_frames = ["⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏"]
+const spinner_tick = 100ms
+
 # Runs the body of a command as one action and prints its result in the output
 # mode, or in a dry run the changes it would make. When the body fails, it says
 # what went wrong and where the whole log is, and exits with 1.
@@ -53,6 +60,7 @@ export def action [
 ] {
   open-log
   remember ...(tokens | values)
+  start-spinner
   # NOTE: after Ctrl+C stopped a program, the first catch around it is stopped
   # too, before its body runs, so the outer catch takes what the inner one
   # could not
@@ -60,6 +68,7 @@ export def action [
     try {
       refuse-root
       let result = do --env $body
+      stop-spinner
       remove-files
       present $result
     } catch { |error|
@@ -95,6 +104,7 @@ def interrupted [error: record]: nothing -> bool {
 }
 
 def fail [error: record] {
+  stop-spinner
   remove-files
   report $error
   exit 1
@@ -103,6 +113,7 @@ def fail [error: record] {
 # The catch of `toh-cli action`, which no other catch is around, so it exits
 def exit-on-interrupt [error: record] {
   if (interrupted $error) {
+    stop-spinner
     remove-files
     print -e $stopped
     exit 130
@@ -156,18 +167,17 @@ export def output [
   log --quiet --fields $tagged ($record | to json --raw)
   let output = (mode).output
   if $output == "text" {
-    show-output $tag $record
+    above-spinner { show-output $tag $record }
     return
   }
 
   let shown = $tagged | insert record $record
-  print (
-    match $output {
-      "json" => ($shown | to json --raw)
-      "yaml" => $"---\n($shown | to yaml)"
-      _ => ({ output: [$shown] } | to toml)
-    }
-  )
+  let text = match $output {
+    "json" => ($shown | to json --raw)
+    "yaml" => $"---\n($shown | to yaml)"
+    _ => ({ output: [$shown] } | to toml)
+  }
+  above-spinner { print $text }
 }
 
 # Runs a program, logs everything it prints and returns its stdout. When it
@@ -246,7 +256,7 @@ export def --env "external interact" [
   let call = call-fields $id $subject
 
   log --fields $call $"($what)..."
-  let exit_code = do {
+  let exit_code = above-spinner {
     hide-state
     with-env $environment {
       system execute-attached $id $subject $command
@@ -715,7 +725,8 @@ export def pick [
     return ($options | first)
   }
   refuse-no-terminal $"the ($what)" "as an argument"
-  ^gum choose --header $"Pick the ($what):" ...$options | str trim
+  above-spinner { ^gum choose --header $"Pick the ($what):" ...$options }
+    | str trim
 }
 
 # Text, either what the person gave as an argument or typed into gum.
@@ -728,7 +739,7 @@ export def ask [
   }
 
   refuse-no-terminal $what "as an argument"
-  ^gum input --placeholder $what | str trim
+  above-spinner { ^gum input --placeholder $what } | str trim
 }
 
 # A secret the person gives, from an environment variable or typed into gum
@@ -743,15 +754,17 @@ export def --env ask-secret [
     $given
   } else {
     refuse-no-terminal $what $"in the environment variable ($variable)"
-    ^gum input --password --placeholder $what | str replace --regex '\n$' ''
+    above-spinner { ^gum input --password --placeholder $what }
+      | str replace --regex '\n$' ''
   }
   remember $value
   $value
 }
 
 # Writes one line to the log file of the run in logfmt, and tells the person in
-# the terminal; in script mode the line goes to stderr instead. Every secret the
-# run handed out is redacted from both.
+# the terminal, where a step that is info shows in the spinner until the next
+# one; in script mode the line goes to stderr instead. Every secret the run
+# handed out is redacted from both.
 export def log [
   message: string # What happened, for the person
   --quiet # Only for the log, not for the person in the terminal
@@ -775,7 +788,11 @@ export def log [
   if (script) {
     print -e $line
   } else if not $quiet {
-    print -e ($message | redact)
+    let text = $message | redact
+    let spun = $level == "info" and (spinner-step $text)
+    if not $spun {
+      above-spinner { print -e $text }
+    }
   }
 
   let file = $env.TOH_CLI_LOG?
@@ -1156,7 +1173,7 @@ def confirm [what: string] {
   }
 
   let confirmed = try {
-    ^gum confirm $"($what)? This cannot be undone."
+    above-spinner { ^gum confirm $"($what)? This cannot be undone." }
     true
   } catch {|error|
     stop-on-interrupt $error
@@ -1237,9 +1254,11 @@ def show-tail [program: string, output: record, secret: bool] {
     return
   }
 
-  print -e $"The last lines of ($program):"
-  for line in $tail {
-    print -e $"  ($line | redact)"
+  above-spinner {
+    print -e $"The last lines of ($program):"
+    for line in $tail {
+      print -e $"  ($line | redact)"
+    }
   }
 }
 
@@ -1315,6 +1334,143 @@ def show-output [tag: string, record: record] {
   } else {
     print $"($markdown)\n"
   }
+}
+
+# NOTE: in a terminal, the steps of a command show one at a time in a spinner
+# on the last line of stderr, which a background job draws, so that what the
+# command shows stays above it; everything else that writes to the terminal
+# hides it first, through `above-spinner`. A script, and a step that runs the
+# CLI again, has no terminal on stderr and so no spinner.
+def start-spinner [] {
+  if not (spins) or (spinner) != null {
+    return
+  }
+  job spawn --description $spinner_job { spin } | ignore
+}
+
+# Ends the spinner and waits for it, so that nothing it draws comes after what
+# the CLI prints next, and clears its line
+#
+# NOTE: after Ctrl+C the spinner ends on its own, maybe before it could clear
+# its line, so the line is cleared here too
+def stop-spinner [] {
+  if (tell-spinner { kind: stop }) {
+    wait-for-spinner
+  }
+  if (spins) {
+    print -e -n "\r\e[2K"
+  }
+}
+
+def spins []: nothing -> bool {
+  not (script) and (is-terminal --stderr)
+}
+
+# Runs what writes to the terminal, like gum or an output, with the spinner
+# hidden, and returns what it returns
+def above-spinner [body: closure] {
+  if not (tell-spinner { kind: hide }) {
+    return (do $body)
+  }
+  wait-for-spinner
+  let result = do $body
+  tell-spinner { kind: show } | ignore
+  $result
+}
+
+# Shows a step in the spinner, and whether there is one to show it
+def spinner-step [text: string]: nothing -> bool {
+  tell-spinner { kind: step, text: $text }
+}
+
+# NOTE: the spinner may have ended on its own, after Ctrl+C, between the time
+# the CLI found it and the time it tells it something
+def tell-spinner [message: record]: nothing -> bool {
+  let id = spinner
+  if $id == null {
+    return false
+  }
+  try {
+    $message | job send $id
+    true
+  } catch {|error|
+    stop-on-interrupt $error
+    false
+  }
+}
+
+# NOTE: the spinner answers on the mailbox of the main thread, whose id is 0
+def wait-for-spinner [] {
+  try {
+    job recv --timeout 1sec | ignore
+  } catch {|error|
+    stop-on-interrupt $error
+  }
+}
+
+def spinner []: nothing -> any {
+  job list | where description == $spinner_job | get -o 0.id
+}
+
+# The loop of the background job of the spinner, which draws a frame every
+# tick and takes the messages of the CLI in between; a step also shows it
+# again, in case what hid it failed before it could
+#
+# NOTE: an error of a job is printed to the terminal, so this one raises none,
+# and ends on Ctrl+C, which the main thread handles
+def spin [] {
+  mut text = ""
+  mut shown = true
+  loop {
+    let message = try {
+      job recv --timeout $spinner_tick
+    } catch {|error|
+      if (interrupted $error) {
+        print -e -n "\r\e[2K"
+        "stopped" | job send 0
+        return
+      }
+      null
+    }
+
+    match $message.kind? {
+      "step" => {
+        $text = $message.text
+        $shown = true
+      }
+      "show" => {
+        $shown = true
+      }
+      "hide" => {
+        print -e -n "\r\e[2K"
+        $shown = false
+        "hidden" | job send 0
+      }
+      "stop" => {
+        print -e -n "\r\e[2K"
+        "stopped" | job send 0
+        return
+      }
+    }
+
+    if $shown and $text != "" {
+      print -e -n $"\r\e[2K(spinner-line $text)"
+    }
+  }
+}
+
+# NOTE: a line longer than the terminal wraps, and then the spinner clears only
+# its last part, so it is cut to the width of the terminal
+def spinner-line [text: string]: nothing -> string {
+  let ticks = (date now | into int) // ($spinner_tick | into int)
+  let frame = $spinner_frames | get ($ticks mod ($spinner_frames | length))
+  let width = (term size).columns - 2
+  let cut = if ($text | str length) > $width {
+    $"($text | str substring 0..<($width - 1))…"
+  } else {
+    $text
+  }
+  $"(ansi magenta)($frame)(ansi reset) ($cut)"
 }
 
 # NOTE: TOML has only a table at its top, so a result that is no record goes

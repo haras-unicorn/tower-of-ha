@@ -1,8 +1,9 @@
 # Checks that Ctrl+C ends the whole CLI: in every part of the CLI and in its
 # core, every try has a catch, and every catch starts with
 # `stop-on-interrupt $error`, or `exit-on-interrupt $error` in the one of
-# `toh-cli action`, since Nushell raises Ctrl+C as an error that a catch would
-# otherwise take for a failure and go on. `dev check` runs it.
+# `toh-cli action`, or `if (interrupted $error)` in the background job of the
+# spinner, which ends on it, since Nushell raises Ctrl+C as an error that a
+# catch would otherwise take for a failure and go on. `dev check` runs it.
 #
 # NOTE: the `system.nu` of the core and its fake are left out: they only
 # report what happened to the core, which decides
@@ -25,7 +26,8 @@ def main [
           $text
             | parse --regex (
                 'catch\s*\{\s*\|\s*error\s*\|\s*'
-                + '(toh-cli )?(stop|exit)-on-interrupt \$error'
+                + '((toh-cli )?(stop|exit)-on-interrupt \$error'
+                + '|if \(interrupted \$error\))'
               )
             | length
         )
