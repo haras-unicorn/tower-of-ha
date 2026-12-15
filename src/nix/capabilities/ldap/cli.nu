@@ -24,8 +24,8 @@ def --wrapped "main ldap search" [
 # Add a person to the LDAP directory of the cluster. Their password comes from
 # TOH_CLI_LDAP_PASSWORD, or is typed in.
 def "main ldap user add" [
-  name: string # Their name to log in with
-  email: string # Their email address
+  name?: string # Their name to log in with, asked for when missing
+  email?: string # Their email address, asked for when missing
   --user: string # The user to bind as, who may add others
   --display-name: string # The name others see, by default their name
   --uid-number: int # Their number of a POSIX user
@@ -34,6 +34,8 @@ def "main ldap user add" [
   --unix-shell: string # Their login shell
 ] {
   toh-cli action {
+    let name = toh-cli ask "their name to log in with" --value $name
+    let email = toh-cli ask $"the email address of ($name)" --value $email
     let password = (
       toh-cli ask-secret $"the password of ($name)" TOH_CLI_LDAP_PASSWORD
     )

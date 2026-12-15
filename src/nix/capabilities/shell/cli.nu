@@ -37,18 +37,20 @@ def --wrapped "main shell command" [
 
 # Copy a file from or to a machine of the cluster with scp, as the user of the
 # cluster; a remote path is `<machine>:<path>`, like `node1:/etc/hostname`
-def --wrapped "main shell copy" [
-  from: string # What to copy
-  to: string # Where to copy it to
-  ...arguments: string # More for scp, like `-r`
+def "main shell copy" [
+  from?: string # What to copy, asked for when missing
+  to?: string # Where to copy it to, asked for when missing
+  --recursive # Copy a folder with everything in it
 ] {
   toh-cli action {
+    let from = toh-cli ask "what to copy, like node1:/etc/hostname" --value $from
+    let to = toh-cli ask "where to copy it to, like ./hostname" --value $to
     let source = shell-location $from
     let destination = shell-location $to
 
     (toh-cli external execute "shell-copy" $"Copying ($from) to ($to)"
-      [scp ...(toh-cli ssh-options $shell_capability.port --copy) ...$arguments
-        $source $destination])
+      [scp ...(toh-cli ssh-options $shell_capability.port --copy)
+        ...(if $recursive { [-r] } else { [] }) $source $destination])
       | ignore
   }
 }

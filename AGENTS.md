@@ -155,6 +155,10 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
   the same line, which no data makes. What differs between the calls of one
   site, like the machine, goes in `--subject`. `dev preview` fakes the calls by
   their id and subject.
+- A command of the CLI has no required positionals, because Nushell refuses a
+  command without them before it runs, even for `--help`. What is missing is
+  picked with `toh-cli pick` when there is a list to pick from, and asked for
+  with `toh-cli ask` otherwise, which says to pass it when nobody can answer.
 - Every service runs on more than one machine. A service that allows only one
   active process gets failover, for example through an etcd lease.
 - Only free software, in every closure.
