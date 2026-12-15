@@ -38,8 +38,8 @@ flake-parts module.
   runs that is no process of the cluster, like the `toh` CLI. Its `lib.nix`
   holds its values in `self.lib.programs.<name>`. The CLI keeps the Nushell
   module its commands build on, `toh-cli`, in its `library/`, which the dev
-  shell finds through `NU_LIB_DIRS` too, and fake results of its commands in
-  `preview/`, which `dev preview` shows without a cluster.
+  shell finds through `NU_LIB_DIRS` too, and a fake cluster in `preview/`, which
+  `dev preview` runs it against.
 - `src/nu/`: the shared Nushell library of the scripts, which they load with
   `use toh *`. Every built script finds it through the `libraries` of
   `writeNushellApplication`, and the dev shell through `NU_LIB_DIRS`. It is a
@@ -61,11 +61,13 @@ The dev shell loads through direnv. It provides one `dev` command:
 - `dev check` runs spelling, markdown, `nil`, `deadnix`, `ruff` and
   generated-file checks, and the tests of the Nushell libraries.
 - `dev test` runs the NixOS tests, see below.
-- `dev preview` shows a command of the CLI with fake data, from the CLI it puts
-  together from every `cli.nu` of the repository, so it needs no build:
-  `dev preview status`, `dev preview json backup list`, and
-  `dev preview backup list --help` for the help of the real command. Without
-  words it lists the previews and the commands.
+- `dev preview` runs the CLI of the repository, put together from every
+  `cli.nu`, so it needs no build, against a fake cluster: the data of its parts
+  is in `preview/cluster.toml`, and every call that reaches outside answers from
+  `preview/answers.toml`, by its id and subject, through a fake `system.nu`.
+  `--scenario <name>` changes some answers with a file of `preview/scenarios/`,
+  like `dev preview --scenario cedar-down status`. `dev check` fails when a call
+  site has no answer or an answer no call site.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS
 tests. Evaluating all of them in one process takes tens of GB of RAM, because
@@ -147,10 +149,10 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
   `toh.capabilities.kv.databases`, which fails to evaluate when two apps of the
   cluster take one database. In `toh.capabilities.kv.apps` the app gives the
   name it registered, not the number.
-- A command of the CLI reaches outside of it, to a program, a secret or a
-  mount, only through `toh-cli external <command>`, whose first argument is the
-  id of the call site: a fixed string in its own words, like `"status-systemd"`,
-  on the same line, which no data makes. What differs between the calls of one
+- A command of the CLI reaches outside of it, to a program, a secret or a mount,
+  only through `toh-cli external <command>`, whose first argument is the id of
+  the call site: a fixed string in its own words, like `"status-systemd"`, on
+  the same line, which no data makes. What differs between the calls of one
   site, like the machine, goes in `--subject`. `dev preview` fakes the calls by
   their id and subject.
 - Every service runs on more than one machine. A service that allows only one

@@ -1,0 +1,399 @@
+# What every call of the CLI that reaches outside answers in `dev preview`, by
+# the id of its call site, for the healthy cluster of `cluster.toml`; a
+# scenario in `scenarios/` changes some of them. `dev check` fails when a call
+# site has no answer here, or an answer here has no call site.
+#
+# An answer may say:
+#
+# - `stdout`, `stderr` and `exit_code`: what the program printed and how it
+#   ended, by default nothing and 0; `{{subject}}` in them is the subject of
+#   the call
+# - `delay`: how many seconds it takes, by default 0
+# - `mounted`: whether a mount is there, for `mount-directory` and `mounted`
+# - `real`: whether the program runs for real, for a step of the CLI, which
+#   runs the CLI again
+# - `like`: the shared answer under `shared` it starts from
+# - `on.<subject>`: what differs for one subject of the call
+
+[shared.openbao]
+stdout = '{"data": {"data": {"{{subject}}": "fake-{{subject}}"}}}'
+delay = 0.1
+
+[shared.nothing]
+delay = 0.2
+
+[shared.restic-summary]
+stdout = '{"message_type": "summary", "snapshot_id": "4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f"}'
+delay = 1
+
+[shared.restic-snapshots]
+delay = 0.5
+stdout = '''
+[
+  {"id": "a1b2c3d4", "time": "2026-12-13T02:00:05.1Z", "paths": ["/forgejo.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-13T02-00-04Z"]},
+  {"id": "b2c3d4e5", "time": "2026-12-13T02:00:09.4Z", "paths": ["/synapse.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-13T02-00-04Z"]},
+  {"id": "c3d4e5f6", "time": "2026-12-13T02:01:12.8Z", "paths": ["/run/user/1000/toh-mounts/filesystem/.snap/toh-backup"], "tags": ["toh-capability=filesystem", "toh-backup=2026-12-13T02-00-04Z"]},
+  {"id": "d4e5f6a7", "time": "2026-12-13T02:03:40.2Z", "paths": ["/run/user/1000/toh-mounts/s3"], "tags": ["toh-capability=s3", "toh-backup=2026-12-13T02-00-04Z"]},
+  {"id": "e5f6a7b8", "time": "2026-12-14T02:00:04.9Z", "paths": ["/forgejo.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]},
+  {"id": "f6a7b8c9", "time": "2026-12-14T02:00:08.7Z", "paths": ["/synapse.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]},
+  {"id": "a7b8c9d0", "time": "2026-12-14T02:01:15.3Z", "paths": ["/run/user/1000/toh-mounts/filesystem/.snap/toh-backup"], "tags": ["toh-capability=filesystem", "toh-backup=2026-12-14T02-00-03Z"]},
+  {"id": "b8c9d0e1", "time": "2026-12-14T02:03:51.6Z", "paths": ["/run/user/1000/toh-mounts/s3"], "tags": ["toh-capability=s3", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+# The core
+
+[toh-cli-unmount]
+like = "nothing"
+
+[toh-cli-backup-password]
+like = "openbao"
+
+# toh status
+
+[status-authority]
+like = "openbao"
+
+[status-certificate]
+like = "openbao"
+
+[status-key]
+like = "openbao"
+
+[status-systemd]
+stdout = "running\n"
+delay = 0.4
+
+[status-check-http]
+stdout = "200"
+delay = 0.1
+
+[status-check-tcp]
+stdout = "+PONG\r\n"
+delay = 0.1
+
+[status-alerts]
+stdout = "[]"
+delay = 0.2
+
+# toh backup, toh restore and toh backup list
+
+[backup-capability]
+real = true
+
+[restore-capability]
+real = true
+
+[backup-init]
+like = "nothing"
+
+[backup-list]
+like = "restic-snapshots"
+
+[restore-backups]
+like = "restic-snapshots"
+
+# toh database
+
+[database-authority]
+like = "openbao"
+
+[database-certificate]
+like = "openbao"
+
+[database-key]
+like = "openbao"
+
+[database-password]
+like = "openbao"
+
+[database-session]
+like = "nothing"
+
+[database-command]
+delay = 0.3
+stdout = """
+ ?column?
+----------
+ toh-42
+(1 row)
+"""
+
+[database-names]
+stdout = "postgres\n__toh_initialization\nforgejo\nsynapse\n"
+delay = 0.2
+
+[database-create]
+like = "nothing"
+
+[database-backup-dump]
+like = "restic-summary"
+
+[database-backup-check]
+delay = 0.8
+
+[database-restore-dump]
+delay = 1.5
+
+[database-restore-backup]
+delay = 0.5
+stdout = '''
+[
+  {"id": "e5f6a7b8", "time": "2026-12-14T02:00:04.9Z", "paths": ["/forgejo.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]},
+  {"id": "f6a7b8c9", "time": "2026-12-14T02:00:08.7Z", "paths": ["/synapse.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+# toh kv
+
+[kv-authority]
+like = "openbao"
+
+[kv-certificate]
+like = "openbao"
+
+[kv-key]
+like = "openbao"
+
+[kv-password]
+like = "openbao"
+
+[kv-session]
+like = "nothing"
+
+[kv-command]
+stdout = "PONG\n"
+delay = 0.1
+
+# toh s3
+
+[s3-access-key]
+like = "openbao"
+
+[s3-secret-key]
+like = "openbao"
+
+[s3-backup-access-key]
+like = "openbao"
+
+[s3-backup-secret-key]
+like = "openbao"
+
+[s3-command]
+delay = 0.3
+stdout = """
+                          DIR  s3://forgejo/
+                          DIR  s3://synapse-media/
+"""
+
+[s3-buckets]
+stdout = "forgejo/\nsynapse-media/\n"
+delay = 0.3
+
+[s3-backup-directory]
+mounted = false
+
+[s3-backup-mount]
+mounted = true
+delay = 0.5
+
+[s3-backup-buckets]
+like = "restic-summary"
+
+[s3-backup-read]
+delay = 1
+
+[s3-restore-snapshots]
+delay = 0.5
+stdout = '''
+[
+  {"id": "b8c9d0e1", "time": "2026-12-14T02:03:51.6Z", "paths": ["/run/user/1000/toh-mounts/s3"], "tags": ["toh-capability=s3", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+[s3-restore-files]
+delay = 0.3
+stdout = '''
+{"time": "2026-12-14T02:03:51.6Z", "paths": ["/run/user/1000/toh-mounts/s3"], "id": "b8c9d0e1", "struct_type": "snapshot"}
+{"name": "s3", "type": "dir", "path": "/run/user/1000/toh-mounts/s3", "struct_type": "node"}
+{"name": "forgejo", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/forgejo", "struct_type": "node"}
+{"name": "avatars", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/forgejo/avatars", "struct_type": "node"}
+{"name": "1.png", "type": "file", "path": "/run/user/1000/toh-mounts/s3/forgejo/avatars/1.png", "struct_type": "node"}
+{"name": "synapse-media", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/synapse-media", "struct_type": "node"}
+{"name": "local_content", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/synapse-media/local_content", "struct_type": "node"}
+{"name": "kitten.jpg", "type": "file", "path": "/run/user/1000/toh-mounts/s3/synapse-media/local_content/kitten.jpg", "struct_type": "node"}
+'''
+
+[s3-restore-object]
+delay = 0.3
+
+[s3-restore-objects]
+delay = 0.2
+stdout = "avatars/1.png\n"
+
+[s3-restore-objects.on.synapse-media]
+stdout = "local_content/kitten.jpg\nlocal_content/written-after.jpg\n"
+
+[s3-restore-delete]
+like = "nothing"
+
+# toh backup filesystem and toh restore filesystem
+
+[filesystem-key]
+like = "openbao"
+
+[filesystem-backup-directory]
+mounted = false
+
+[filesystem-restore-directory]
+mounted = false
+
+[filesystem-mount]
+mounted = true
+delay = 1
+
+[filesystem-snapshot-take]
+like = "nothing"
+
+[filesystem-snapshot-drop]
+like = "nothing"
+
+[filesystem-backup]
+like = "restic-summary"
+
+[filesystem-backup-read]
+delay = 1.5
+
+[filesystem-restore]
+delay = 0.5
+stdout = '''
+[
+  {"id": "a7b8c9d0", "time": "2026-12-14T02:01:15.3Z", "paths": ["/run/user/1000/toh-mounts/filesystem/.snap/toh-backup"], "tags": ["toh-capability=filesystem", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+[filesystem-restore-files]
+delay = 3
+
+# toh email
+
+[email-password]
+like = "openbao"
+
+[email-command]
+delay = 0.6
+stdout = """
+| ID | FLAGS | SUBJECT                 | FROM          | DATE             |
+|----|-------|-------------------------|---------------|------------------|
+| 2  | *     | The backups of tonight  | toh@toh.example | 2026-12-15 02:04 |
+| 1  |       | Welcome to the cluster  | bob@toh.example | 2026-12-14 18:30 |
+"""
+
+# toh ldap
+
+[ldap-password]
+like = "openbao"
+
+[ldap-search]
+delay = 0.3
+stdout = """
+dn: uid=alice,ou=people,dc=toh,dc=example
+uid: alice
+cn: Alice
+mail: alice@toh.example
+
+dn: uid=bob,ou=people,dc=toh,dc=example
+uid: bob
+cn: Bob
+mail: bob@toh.example
+"""
+
+[ldap-user-add]
+like = "nothing"
+
+[ldap-user-password]
+like = "nothing"
+
+# toh shell
+
+[shell-session]
+like = "nothing"
+
+[shell-command]
+stdout = "{{subject}}\n"
+delay = 0.3
+
+[shell-copy]
+like = "nothing"
+
+# toh login and toh secrets generate
+
+[login-ldap]
+delay = 0.5
+stdout = '{"auth": {"client_token": "fake-token", "policies": ["default", "admins"], "lease_duration": 43200}}'
+
+[login-token]
+like = "nothing"
+
+[secrets-checkout]
+stdout = "/home/alice/deployment\n"
+
+[secrets-evaluate]
+delay = 2
+stdout = '{"toh-backup": {"generations": []}}'
+
+[secrets-evaluate.on."cryl.sandboxed"]
+stdout = "true"
+
+[secrets-evaluate.on."cryl.extraArgs"]
+stdout = "[]"
+
+[secrets-cryl]
+delay = 3
+
+# toh deploy and toh install
+
+[deploy-password]
+like = "openbao"
+
+[deploy-age-key]
+like = "openbao"
+
+[deploy-signing-key]
+like = "openbao"
+
+[install-age-key]
+like = "openbao"
+
+[deploy-as-root]
+delay = 0.5
+
+[deploy-build]
+delay = 4
+stdout = "/nix/store/0vq3mxqz1kl7d2f3w9h8a5r6c4n2b1yx-nixos-system-26.11\n"
+
+[deploy-build.on.image]
+stdout = "/nix/store/7c2k9w4x1m8n3b5v6z0q2r4t6y8u0i1o-nixos-image-26.11\n"
+
+[deploy-sign]
+delay = 1
+
+[deploy-copy]
+delay = 3
+
+[install-find-image]
+stdout = "/nix/store/7c2k9w4x1m8n3b5v6z0q2r4t6y8u0i1o-nixos-image-26.11/nixos.img\n"
+
+[install-copy-image]
+delay = 2
+
+[install-partitions]
+stdout = '''
+{"partitiontable": {"label": "gpt", "sectorsize": 512, "partitions": [
+  {"node": "nixos.img1", "start": 2048, "size": 1048576, "type": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"},
+  {"node": "nixos.img2", "start": 1050624, "size": 8388608, "type": "0FC63DAF-8483-4772-8E79-3D69D8477DE4"}
+]}}
+'''
+
+[install-write-age-key]
+like = "nothing"

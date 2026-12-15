@@ -1287,11 +1287,15 @@ The key-value store has none, since Valkey keeps nothing on disk.
 
 Chunk 4 so far, on 2026-12-15: the interactive commands are decided and built,
 `toh shell`, and `toh database` and `toh kv` without arguments, through
-`toh-cli interact`. For how text looks, `dev preview` shows the commands with
-fake data, straight from the repository, so that it is decided by looking at it.
-On the way, the commands `toh name` and `toh file` of every script became
-`application name` and `application file` of the CLI, the only script that used
-them, because its help listed them as commands.
+`toh-cli interact`, now `toh-cli external interact`. For how text looks,
+`dev preview` runs the real CLI of the repository against a fake cluster, so
+that it is decided by looking at it: every call that reaches outside is
+`toh-cli external <command>` with the id of its call site, the core reaches the
+system only through `system.nu`, and the preview swaps that for answers by id
+and subject, with scenarios over them. On the way, the commands `toh name` and
+`toh file` of every script became `application name` and `application file` of
+the CLI, the only script that used them, because its help listed them as
+commands.
 
 ## Step 11: Kubernetes experiment
 

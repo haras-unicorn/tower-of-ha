@@ -1,0 +1,45 @@
+# cedar does not answer at all, and birch lost its copy of the database: what
+# `toh status` shows then, and what `toh deploy --machine cedar` fails with.
+# Changes the answers of `answers.toml`, in the same shape.
+
+[status-systemd.on.cedar]
+exit_code = 255
+stderr = "ssh: connect to host 10.0.0.3 port 22: Connection timed out\n"
+delay = 5
+
+[status-systemd.on.birch]
+stdout = """
+degraded
+patroni.service loaded failed failed Patroni
+"""
+
+[status-check-http.on.birch-database]
+stdout = "503"
+
+[status-check-http.on.cedar-database]
+exit_code = 7
+stderr = "curl: (7) Failed to connect to 10.0.0.3 port 8008 after 5001 ms: Timeout was reached\n"
+delay = 5
+
+[status-check-http.on.cedar-s3]
+exit_code = 7
+stderr = "curl: (7) Failed to connect to 10.0.0.3 port 3903 after 5001 ms: Timeout was reached\n"
+delay = 5
+
+[status-check-tcp.on.cedar-kv]
+exit_code = 1
+stderr = "socat[1234] E connect(5, AF=2 10.0.0.3:6379, 16): Connection timed out\n"
+delay = 5
+
+[status-alerts]
+stdout = '''
+[
+  {"labels": {"alertname": "MachineDown", "severity": "critical", "instance": "cedar"}, "annotations": {"summary": "cedar has not answered for 5 minutes"}, "startsAt": "2026-12-15T08:12:03.512Z"},
+  {"labels": {"alertname": "ServiceFailed", "severity": "warning", "instance": "birch"}, "annotations": {"summary": "patroni.service failed on birch"}, "startsAt": "2026-12-15T08:14:41.020Z"}
+]
+'''
+
+[deploy-as-root.on.cedar]
+exit_code = 255
+stderr = "ssh: connect to host 10.0.0.3 port 22: Connection timed out\n"
+delay = 5

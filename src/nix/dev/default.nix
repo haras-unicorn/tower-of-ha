@@ -128,11 +128,14 @@
           text = builtins.readFile ./profile.nu;
         };
 
+        # NOTE: gum, because the preview runs the pickers of the CLI for real
         previewRunner = pkgs.harasPackages.writeNushellApplication {
           name = "dev-preview";
           runtimeInputs = [
             pkgs.git
             pkgs.nushell
+            pkgs.mustache-go
+            pkgs.gum
           ];
           text = builtins.readFile ./preview.nu;
         };
@@ -351,7 +354,7 @@
           };
 
           preview = {
-            description = "Show a command of the CLI with fake data, from the repository (the words of a preview, or --help of a command).";
+            description = "Run the CLI of the repository against a fake cluster (--scenario, --check).";
             packages = [ previewRunner ];
             commands = ''dev-preview "$@"'';
           };
@@ -438,6 +441,13 @@
               nu --include-path="$PWD/src/nu" src/nu/toh/test.nu
               nu --include-path="$PWD/src/nix/programs/cli/library" \
                 src/nix/programs/cli/library/toh-cli/test.nu
+            '';
+          };
+
+          preview = {
+            packages = [ pkgs.nushell ];
+            commands = ''
+              nu src/nix/dev/preview.nu --check --root "$PWD"
             '';
           };
 

@@ -143,8 +143,7 @@ def deploy-copy-image [built: string, image: string] {
     error make { msg: $"($built) holds no image to write to a disk" }
   }
   (toh-cli external execute "install-copy-image" "Copying the image"
-    [cp --force ($files | first) $image])
-  ^chmod 600 $image
+    [install -m 600 ($files | first) $image])
 }
 
 # Runs a script of sh as root on a machine, through sudo, which reads the
