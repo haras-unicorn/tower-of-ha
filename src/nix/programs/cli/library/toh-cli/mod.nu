@@ -28,6 +28,11 @@
 # collects (its log file, the secrets it handed out and the plan of a dry run)
 # lives in the environment, which `def --env` carries back to the caller; the
 # programs the CLI runs never see it
+#
+# Everything that reaches outside of the CLI goes through `external.nu`, which
+# `dev preview` swaps for fake data.
+
+use external.nu
 
 # Runs the body of a command as one action and prints its result in the output
 # mode, or in a dry run the changes it would make. When the body fails, it says
@@ -146,17 +151,10 @@ export def --env interact [
   let program = $command | first
 
   log $"($what)..."
-  # NOTE: a program that is no last statement and whose output goes into no
-  # pipe gets the terminal of the CLI, its stdin, stdout and stderr
   let exit_code = do {
     hide-state
     with-env $environment {
-      try {
-        run-external $program ...($command | skip 1)
-        0
-      } catch {
-        $env.LAST_EXIT_CODE
-      }
+      external execute-attached $command
     }
   }
 
@@ -229,7 +227,7 @@ export def --env secret [
   --machine: string # Its machine, when it is no secret of the cluster
 ] {
   let value = match (secret-source) {
-    "sops" => (open --raw (sops-path $key $machine))
+    "sops" => (external read-file (sops-path $key $machine))
     _ => (openbao-secret $key $machine)
   }
   remember $value
@@ -246,7 +244,7 @@ export def --env secret-file [
 ] {
   if (secret-source) == "sops" {
     let path = sops-path $key $machine
-    remember (open --raw $path)
+    remember (external read-file $path)
     return $path
   }
 
@@ -442,7 +440,7 @@ export def mount-directory [
 ]: nothing -> string {
   let parent = runtime-directory | path join "toh-mounts"
   let path = $parent | path join $name
-  if (mounted-at $path) {
+  if (external mounted-at $path) {
     error make {
       msg: $"Something is mounted at ($path) already, like another backup"
     }
@@ -478,7 +476,7 @@ export def --env mounted [
     | ignore
   let deadline = (date now) + ($settings.timeout * 1sec)
   loop {
-    if (mounted-at $directory) {
+    if (external mounted-at $directory) {
       break
     }
     if ($report | path exists) {
@@ -873,12 +871,6 @@ def runtime-directory []: nothing -> string {
   $runtime
 }
 
-def mounted-at [path: string]: nothing -> bool {
-  open --raw /proc/self/mountinfo
-    | lines
-    | any {|line| ($line | split row " " | get 4) == $path }
-}
-
 # NOTE: the program stops serving once its mount is gone, which writes its
 # report; a user that is not root unmounts through the fusermount3 of the
 # system, which may unmount what the user mounted, and root does not need it
@@ -1041,9 +1033,7 @@ def execute-once [
   do {
     hide-state
     with-env $environment {
-      $stdin
-        | run-external ($command | first) ...($command | skip 1)
-        | complete
+      external execute $command $stdin
     }
   }
 }
