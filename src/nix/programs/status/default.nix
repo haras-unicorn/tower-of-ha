@@ -132,6 +132,7 @@
                 pkgs.socat
               ];
               textFile = ./cli.nu;
+              outputDir = ./output;
               textVariables = {
                 TOH_CLI_STATUS = builtins.toJSON {
                   inherit (config.toh.capabilities.shell) port;

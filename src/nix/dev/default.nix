@@ -128,7 +128,8 @@
           text = builtins.readFile ./profile.nu;
         };
 
-        # NOTE: gum, because the preview runs the pickers of the CLI for real
+        # NOTE: gum and glow, because the preview runs the pickers and shows the
+        # outputs of the CLI for real
         previewRunner = pkgs.harasPackages.writeNushellApplication {
           name = "dev-preview";
           runtimeInputs = [
@@ -136,6 +137,7 @@
             pkgs.nushell
             pkgs.mustache-go
             pkgs.gum
+            pkgs.glow
           ];
           text = builtins.readFile ./preview.nu;
         };

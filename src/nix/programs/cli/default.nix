@@ -76,6 +76,16 @@
                       default = null;
                       description = "Mustache variables the text of the part is rendered with.";
                     };
+
+                    outputDir = lib.mkOption {
+                      type = lib.types.nullOr lib.types.path;
+                      default = null;
+                      description = ''
+                        Directory of the templates of the outputs of the part,
+                        one `<tag>.mustache` for every tag it gives
+                        `toh-cli output`, which makes Markdown of the record.
+                      '';
+                    };
                   };
                 }
               );

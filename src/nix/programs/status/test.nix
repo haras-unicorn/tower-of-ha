@@ -3,6 +3,15 @@
 let
   statusTlsPort = 8999;
 
+  # NOTE: `toh json status` shows one line per output, which jq gathers into
+  # one document of the machines and the alerts, for the checks to read
+  statusJson =
+    user:
+    "su - ${user} -c 'toh json status' | jq -s '"
+    + ''{machines: map(select(.tag == "status-machine") | .record), ''
+    + ''alerts: (map(select(.tag == "status-alerts") | .record) | first)}''
+    + "' > /root/status.json";
+
   # NOTE: openssl answers every request with a page of its own, and only to a
   # client that shows a certificate the CA of the cluster signed
   statusTlsServer =
@@ -127,7 +136,7 @@ in
         machine.wait_until_succeeds(
           'test "$(systemctl is-system-running)" = degraded', timeout=WAIT_UNIT
         )
-        machine.succeed("su - ${user} -c 'toh json status' > /root/status.json")
+        machine.succeed("""${statusJson user}""")
         machine.succeed("jq -e '.machines[0].reachable' /root/status.json")
         machine.succeed("jq -e '.machines[0].state == \"degraded\"' /root/status.json")
         machine.succeed(
@@ -173,7 +182,7 @@ in
         server3.succeed("systemctl stop sshd.service")
 
         client.wait_until_succeeds(
-          "su - ${user} -c 'toh json status' > /root/status.json"
+          """${statusJson user}"""
           """ && jq -e '.alerts.firing | any(.name == "TohContract")'"""
           " /root/status.json",
           timeout=WAIT_STACK,
@@ -189,7 +198,7 @@ in
         # says what is wrong with the alerts instead of failing
         for server in [server1, server2, server3]:
           server.succeed("systemctl stop alertmanager.service")
-        client.succeed("su - ${user} -c 'toh json status' > /root/status.json")
+        client.succeed("""${statusJson user}""")
         client.succeed("jq -e '.alerts.problem != null' /root/status.json")
         client.succeed("jq -e '.alerts.firing == []' /root/status.json")
         client.succeed("""jq -e '${server "server1"} | .reachable' /root/status.json""")

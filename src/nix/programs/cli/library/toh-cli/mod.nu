@@ -137,6 +137,39 @@ export def --env change [
   $result
 }
 
+# Shows one thing a command found, like the state of one machine, as soon as it
+# has it. In the text mode, the template of its tag makes Markdown of the
+# record, which glow shows in the terminal; elsewhere, like in a pipe, the
+# Markdown is shown as it is. The other output modes show the record with its
+# tag and its subject: JSON one line each, YAML one document each and TOML one
+# entry of `output` each, so that a script reads them as they come.
+#
+# The tag is a fixed string like the id of a call site, and its template is
+# `<tag>.mustache` in TOH_CLI_TEMPLATES, which `dev check` checks is there;
+# the templates use triple braces, which leave the values as they are.
+export def output [
+  tag: string # The tag of the output, like "status-machine"
+  record: record # What it shows
+  --subject: string # What it is about, like a machine
+] {
+  let tagged = { tag: $tag } | merge (call-fields $tag $subject | reject call)
+  log --quiet --fields $tagged ($record | to json --raw)
+  let output = (mode).output
+  if $output == "text" {
+    show-output $tag $record
+    return
+  }
+
+  let shown = $tagged | insert record $record
+  print (
+    match $output {
+      "json" => ($shown | to json --raw)
+      "yaml" => $"---\n($shown | to yaml)"
+      _ => ({ output: [$shown] } | to toml)
+    }
+  )
+}
+
 # Runs a program, logs everything it prints and returns its stdout. When it
 # fails, the terminal shows the last lines it printed, and after the last
 # attempt the error says what failed. Secrets reach the program through
@@ -1262,6 +1295,25 @@ def text []: any -> string {
     $value
   } else {
     $value | table --expand
+  }
+}
+
+# NOTE: glow styles only what goes to a terminal, so it gets the terminal
+# itself, as a program that is no last statement and whose output goes into no
+# pipe
+def show-output [tag: string, record: record] {
+  let directory = $env.TOH_CLI_TEMPLATES? | default ""
+  let template = $directory | path join $"($tag).mustache"
+  if $directory == "" or not ($template | path exists) {
+    error make { msg: $"There is no template for the output ($tag)" }
+  }
+
+  let markdown = $record | to json | ^mustache $template | str trim
+  if (is-terminal --stdout) {
+    $markdown | ^glow --style auto -
+    null
+  } else {
+    print $"($markdown)\n"
   }
 }
 

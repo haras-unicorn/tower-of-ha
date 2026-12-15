@@ -6,7 +6,8 @@
 # fake one in `src/nix/programs/cli/preview/`, which answers every call that
 # reaches outside from `answers.toml` and the scenario. Nothing is built, so a
 # change of the CLI shows right away. With `--check`, it checks instead that
-# every call site has an answer and every answer a call site.
+# every call site has an answer and every answer a call site, and that every
+# tag of an output has a template and every template a tag.
 #
 # NOTE: the CLI of a deployment gets its parts and their data from the modules
 # of a machine; here the parts are every `cli.nu` of the repository and the
@@ -30,6 +31,7 @@ def --wrapped main [
   $answers | to json | save --force $answers_file
   let cluster = open ($preview | path join cluster.toml)
   let script = assemble $root $preview $directory $cluster
+  let templates = templates $root $directory
 
   let environment = $cluster.environment
     | items {|name, value| { name: $name, value: ($value | to json --raw) } }
@@ -39,6 +41,7 @@ def --wrapped main [
   with-env ($environment | merge {
     TOH_CLI_PREVIEW_ANSWERS: $answers_file
     TOH_CLI_PREVIEW_DIRECTORY: $directory
+    TOH_CLI_TEMPLATES: $templates
     XDG_STATE_HOME: ($directory | path join state)
   }) {
     exec $script ...$arguments
@@ -82,6 +85,16 @@ def assemble [
   $"($shebang)\n\n($text)" | save --force $script
   ^chmod 700 $script
   $script
+}
+
+# The templates of the outputs of every part, in one folder, like the package
+# of the CLI has them
+def templates [root: string, directory: string]: nothing -> string {
+  let templates = $directory | path join templates
+  rm --recursive --force $templates
+  mkdir $templates
+  template-files $root | each {|file| cp $file $templates } | ignore
+  $templates
 }
 
 # The answers, with the ones of the scenario over them
@@ -130,23 +143,60 @@ def check [root: string, preview: string] {
     ...($unused | each {|id| $"No call site for the answer ($id)" })
     ...($unknown_shared | each {|line| $"No shared answer: ($line)" })
     ...($stale | each {|line| $"No call site for ($line)" })
+    ...(check-templates $root)
   ]
   if ($problems | is-not-empty) {
     $problems | each {|problem| print -e $problem } | ignore
-    error make { msg: "The answers of the preview do not match the call sites" }
+    error make {
+      msg: "The answers and templates of the preview do not match the CLI"
+    }
   }
   print $"Every one of the (($sites | length)) call sites of the CLI has an answer"
+  print "Every tag of an output of the CLI has a template"
 }
 
-# The ids of every call site of the CLI, from its parts and its core
-def call-sites [root: string]: nothing -> list<string> {
+# What is wrong with the templates of the outputs: a tag without a template, a
+# template without a tag, or two templates of one tag
+def check-templates [root: string]: nothing -> list<string> {
+  let tags = cli-files $root
+    | each {|file|
+        open --raw $file
+          | parse --regex 'toh-cli output "(?<tag>[a-z0-9-]+)"'
+          | get tag
+      }
+    | flatten
+    | uniq
+  let templates = template-files $root
+    | each {|file| $file | path parse | get stem }
+  let doubled = $templates | uniq --repeated
+  [
+    ...($tags | where {|tag| $tag not-in $templates }
+      | each {|tag| $"No template for the output ($tag)" })
+    ...($templates | uniq | where {|tag| $tag not-in $tags }
+      | each {|tag| $"No output for the template ($tag)" })
+    ...($doubled | each {|tag| $"More than one template for the output ($tag)" })
+  ]
+}
+
+# NOTE: a template sits in the `output/` folder next to the `cli.nu` of its
+# part
+def template-files [root: string]: nothing -> list<string> {
+  glob ($root | path join src nix "**" output "*.mustache") | sort
+}
+
+# The files of the parts of the CLI and of its core
+def cli-files [root: string]: nothing -> list<string> {
   let cli = $root | path join src nix programs cli
-  let files = (
+  (
     (glob ($cli | path join toh "*.nu"))
     ++ (glob ($root | path join src nix "**" cli.nu))
     ++ [($cli | path join library toh-cli mod.nu)]
   )
-  $files
+}
+
+# The ids of every call site of the CLI, from its parts and its core
+def call-sites [root: string]: nothing -> list<string> {
+  cli-files $root
     | each {|file|
         open --raw $file
           | parse --regex 'external [a-z-]+ "(?<id>[a-z0-9-]+)"'

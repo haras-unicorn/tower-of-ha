@@ -1,0 +1,20 @@
+{{#reachable}}
+## {{{name}}} · {{{state}}}
+{{/reachable}}
+{{^reachable}}
+## {{{name}}} · unreachable
+
+ssh does not answer, so nothing more is known about it.
+{{/reachable}}
+
+{{#services}}
+{{#healthy}}
+- ✓ **{{{name}}}**
+{{/healthy}}
+{{^healthy}}
+- ✗ **{{{name}}}**: {{{problem}}}
+{{/healthy}}
+{{/services}}
+{{#failed}}
+- ✗ failed unit `{{{.}}}`
+{{/failed}}

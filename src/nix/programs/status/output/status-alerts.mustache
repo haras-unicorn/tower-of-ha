@@ -1,0 +1,14 @@
+## Alerts
+
+{{#problem}}
+The alerts do not answer: {{{problem}}}
+{{/problem}}
+{{#firing}}
+- **{{{name}}}** ({{{severity}}}, {{{instance}}}): {{{summary}}}, since
+  {{{since}}}
+{{/firing}}
+{{^firing}}
+{{^problem}}
+No alert fires.
+{{/problem}}
+{{/firing}}

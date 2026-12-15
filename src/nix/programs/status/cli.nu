@@ -3,10 +3,10 @@ use toh-cli
 # NOTE: the parts of the CLI are one script, so the name is its own
 let status_program = r#'{{{TOH_CLI_STATUS}}}'# | from json
 
-# Show how the cluster is: for every machine, whether it answers over ssh, the
-# state of systemd and its failed units, and whether each copy of a service on
-# it passes its health check; and the alerts that fire, when the cluster has
-# alerts
+# Show how the cluster is: for every machine, as soon as it is checked, whether
+# it answers over ssh, the state of systemd and its failed units, and whether
+# each copy of a service on it passes its health check; then the alerts that
+# fire, when the cluster has alerts
 def "main status" [
   --machine: string # Only this machine, every machine by default
 ] {
@@ -34,9 +34,13 @@ def "main status" [
       }
     }
 
-    {
-      machines: ($machines | each { |machine| status-machine $machine $tls })
-      alerts: (status-alerts $ca)
+    for machine in $machines {
+      (toh-cli output "status-machine" (status-machine $machine $tls)
+        --subject $machine.name)
+    }
+    let alerts = status-alerts $ca
+    if $alerts != null {
+      toh-cli output "status-alerts" $alerts
     }
   }
 }
