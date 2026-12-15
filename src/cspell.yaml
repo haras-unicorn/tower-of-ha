@@ -301,6 +301,7 @@ ignoreWords:
   - restic
   - asok
   - mountinfo
+  - findutils
   - datistemplate
   - debugfs
   - sfdisk

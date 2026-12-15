@@ -19,7 +19,9 @@ def "main backup filesystem" [
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
     let backup = $backup | default (toh-cli backup-id)
-    let directory = toh-cli mount-directory "filesystem"
+    let directory = (
+      toh-cli external mount-directory "filesystem-backup-directory" "filesystem"
+    )
 
     toh-cli change "Backing up the filesystem" {
       let snapshot = filesystem-mounted $directory {
@@ -27,12 +29,14 @@ def "main backup filesystem" [
         if ($frozen | path exists) {
           filesystem-forget $frozen
         }
-        (toh-cli execute "Taking a snapshot of the filesystem"
-          [mkdir $frozen])
+        (toh-cli external execute "filesystem-snapshot-take"
+          "Taking a snapshot of the filesystem" [mkdir $frozen])
           | ignore
 
         let outcome = try {
-          { snapshot: (toh-cli backup-directory "filesystem" $backup $frozen) }
+          let snapshot = (toh-cli external backup-directory "filesystem-backup"
+            "filesystem" $backup $frozen)
+          { snapshot: $snapshot }
         } catch {|error|
           { error: ($error.msg? | default "something went wrong") }
         }
@@ -42,7 +46,8 @@ def "main backup filesystem" [
         }
         $outcome.snapshot
       }
-      toh-cli read-backup "the files" $snapshot
+      (toh-cli external read-backup "filesystem-backup-read" "the files"
+        $snapshot)
     }
       | ignore
 
@@ -67,12 +72,18 @@ def "main restore filesystem" [
     let inside = $directory | default "/" | path split | skip 1
 
     toh-cli change --destructive $what {
-      let snapshot = toh-cli backup-snapshots "filesystem" $backup | last
-      let mount = toh-cli mount-directory "filesystem"
+      let snapshots = (toh-cli external backup-snapshots "filesystem-restore"
+        "filesystem" $backup)
+      let snapshot = $snapshots | last
+      let mount = (
+        toh-cli external mount-directory "filesystem-restore-directory"
+          "filesystem"
+      )
       filesystem-mounted $mount {
         # NOTE: the snapshots of CephFS are in `.snap`, which a restore leaves
         # alone; restic also deletes nothing without an exclude
-        (toh-cli restore-directory $"Restoring ($which)" $snapshot.id
+        (toh-cli external restore-directory "filesystem-restore-files"
+          $"Restoring ($which)" $snapshot.id
           ([($snapshot.paths | first) ...$inside] | path join)
           ([$mount ...$inside] | path join)
           ["/.snap"])
@@ -92,8 +103,9 @@ def "main restore filesystem" [
 # of the client allows it anyway
 def --env filesystem-mounted [directory: string, body: closure] {
   let backup = $filesystem_capability.backup
+  let key = toh-cli external secret "filesystem-key" $backup.key
   let keyring = (toh-cli private-file "ceph.keyring"
-    $"[client.($backup.user)]\n\tkey = (toh-cli secret $backup.key)\n")
+    $"[client.($backup.user)]\n\tkey = ($key)\n")
   let sockets = toh-cli private-directory "ceph"
   let settings = [
     "[global]"
@@ -108,13 +120,14 @@ def --env filesystem-mounted [directory: string, body: closure] {
   ]
   let conf = toh-cli private-file "ceph.conf" ($settings | str join "\n" | $in + "\n")
 
-  (toh-cli mounted "the filesystem"
+  (toh-cli external mounted "filesystem-mount" "the filesystem"
     [ceph-fuse --foreground --conf $conf --id $backup.user $directory]
     $directory
     $body)
 }
 
 def filesystem-forget [frozen: string] {
-  (toh-cli execute "Dropping the snapshot of the filesystem" [rmdir $frozen])
+  (toh-cli external execute "filesystem-snapshot-drop"
+    "Dropping the snapshot of the filesystem" [rmdir $frozen])
     | ignore
 }

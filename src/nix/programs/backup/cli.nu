@@ -13,8 +13,10 @@ def "main backup" [
 
     let capabilities = toh-cli change "Backing up every capability" {
       backup-capabilities | each {|capability|
-        let result = (toh-cli step $"Backing up ($capability)" (application file)
-          [backup $capability --backup $backup])
+        let result = (toh-cli external step "backup-capability"
+          $"Backing up ($capability)" (application file)
+          [backup $capability --backup $backup]
+          --subject $capability)
         { capability: $capability, result: $result }
       }
     }
@@ -33,7 +35,7 @@ def "main restore" [
     if $repository != null {
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
-    let backups = toh-cli backups
+    let backups = toh-cli external backups "restore-backups"
     let picked = if $backup == "latest" {
       $backups | last
     } else {
@@ -48,8 +50,10 @@ def "main restore" [
       backup-capabilities
         | where {|capability| $capability in $picked.capabilities }
         | each {|capability|
-            let result = (toh-cli step $"Restoring ($capability)" (application file)
-              [restore $capability --backup $picked.backup])
+            let result = (toh-cli external step "restore-capability"
+              $"Restoring ($capability)" (application file)
+              [restore $capability --backup $picked.backup]
+              --subject $capability)
             { capability: $capability, result: $result }
           }
     }
@@ -68,7 +72,7 @@ def "main backup init" [
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
     let made = toh-cli change "Making the repository of the backups" {
-      toh-cli backup-init
+      toh-cli external backup-init "backup-init"
     }
 
     {
@@ -93,7 +97,7 @@ def "main backup list" [
     if $repository != null {
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
-    toh-cli backups
+    toh-cli external backups "backup-list"
       | where {|backup|
           $capability == null or $capability in $backup.capabilities
         }

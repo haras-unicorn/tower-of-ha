@@ -108,18 +108,32 @@ def main [] {
     }
 
     "execute returns the stdout": {
-      let stdout = toh-cli execute "Printing" [nu -c "print out"]
+      let stdout = (toh-cli external execute "test-print" "Printing"
+        [nu -c "print out"])
       assert equal ($stdout | str trim) "out"
     }
 
+    "execute logs the id and the subject of its call": {
+      let file = $env.PWD | path join "result-toh-cli-test-call.log"
+      with-env { TOH_CLI_LOG: $file } {
+        (toh-cli external execute "test-call" "Printing" [nu -c "print out"]
+          --subject "node1")
+      }
+      let logged = open --raw $file
+      rm --force $file
+      assert str contains $logged "call=test-call subject=node1"
+    }
+
     "execute fails with what failed and how": {
-      let error = failure { toh-cli execute "Failing" [nu -c "exit 3"] }
+      let error = failure {
+        toh-cli external execute "test-fail" "Failing" [nu -c "exit 3"]
+      }
       assert str contains $error "Failing failed: nu exited with 3"
     }
 
     "execute says how many times it tried": {
       let error = failure {
-        (toh-cli execute "Failing" [nu -c "exit 1"]
+        (toh-cli external execute "test-fail" "Failing" [nu -c "exit 1"]
           --settings { attempts: 2, delay: 0 })
       }
       assert str contains $error "after 2 attempts"
@@ -127,7 +141,7 @@ def main [] {
 
     "execute stops a program that takes too long": {
       let error = failure {
-        (toh-cli execute "Sleeping" [nu -c "sleep 5sec"]
+        (toh-cli external execute "test-sleep" "Sleeping" [nu -c "sleep 5sec"]
           --settings { timeout: 1 })
       }
       assert str contains $error "nu took longer than 1 seconds"
@@ -135,7 +149,10 @@ def main [] {
 
     "execute refuses a secret on the command line": {
       let error = with-env { TOH_CLI_SECRETS: ["hunter2"] } {
-        failure { toh-cli execute "Leaking" [nu -c "print hunter2"] }
+        failure {
+          (toh-cli external execute "test-leak" "Leaking"
+            [nu -c "print hunter2"])
+        }
       }
       assert str contains $error "a secret would go on the command line"
     }
@@ -143,10 +160,10 @@ def main [] {
     "execute gives a program the tokens only when asked": {
       let print_token = [nu -c 'print ($env.BAO_TOKEN? | default "none")']
       let hidden = with-env { BAO_TOKEN: "token" } {
-        toh-cli execute "Printing the token" $print_token
+        toh-cli external execute "test-token" "Printing the token" $print_token
       }
       let given = (
-        toh-cli execute "Printing the token" $print_token
+        toh-cli external execute "test-token" "Printing the token" $print_token
           --environment { BAO_TOKEN: "given" }
       )
       assert equal ($hidden | str trim) "none"
@@ -193,8 +210,8 @@ def main [] {
         TOH_CLI_SECRET_SOURCE: "sops"
         TOH_CLI_SOPS: ({ test-pass: $file } | to json)
       } {
-        let secret = toh-cli secret "test-pass"
-        let path = toh-cli secret-file "test-pass"
+        let secret = toh-cli external secret "test-secret" "test-pass"
+        let path = toh-cli external secret-file "test-secret" "test-pass"
         assert equal $path $file
         assert equal ("before" + $secret | toh-cli redact) "before[redacted]"
         $secret
@@ -207,7 +224,10 @@ def main [] {
         TOH_CLI_SECRET_SOURCE: "sops"
         TOH_CLI_SOPS: ({ test-pass: $env.CURRENT_FILE } | to json)
       } {
-        failure { toh-cli secret "test-pass" --machine "some-other-machine" }
+        failure {
+          (toh-cli external secret "test-secret" "test-pass"
+            --machine "some-other-machine")
+        }
       }
       assert str contains $error "has only its own"
     }
@@ -217,7 +237,7 @@ def main [] {
         TOH_CLI_SECRET_SOURCE: "sops"
         TOH_CLI_SOPS: "{}"
       } {
-        failure { toh-cli secret "missing-pass" }
+        failure { toh-cli external secret "test-secret" "missing-pass" }
       }
       assert str contains $error "Sops installed no missing-pass"
     }

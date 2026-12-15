@@ -195,6 +195,7 @@
                 pkgs.openssh
                 pkgs.e2fsprogs
                 pkgs.util-linux
+                pkgs.findutils
               ];
               textFile = ./cli.nu;
               textVariables = {

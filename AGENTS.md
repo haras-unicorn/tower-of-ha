@@ -147,6 +147,12 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
   `toh.capabilities.kv.databases`, which fails to evaluate when two apps of the
   cluster take one database. In `toh.capabilities.kv.apps` the app gives the
   name it registered, not the number.
+- A command of the CLI reaches outside of it, to a program, a secret or a
+  mount, only through `toh-cli external <command>`, whose first argument is the
+  id of the call site: a fixed string in its own words, like `"status-systemd"`,
+  on the same line, which no data makes. What differs between the calls of one
+  site, like the machine, goes in `--subject`. `dev preview` fakes the calls by
+  their id and subject.
 - Every service runs on more than one machine. A service that allows only one
   active process gets failover, for example through an etcd lease.
 - Only free software, in every closure.

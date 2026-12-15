@@ -21,12 +21,14 @@ def --wrapped "main s3" [
     }
 
     let keys = {
-      AWS_ACCESS_KEY_ID: (toh-cli secret $login.accessKey)
-      AWS_SECRET_ACCESS_KEY: (toh-cli secret $login.secretKey)
+      AWS_ACCESS_KEY_ID: (toh-cli external secret "s3-access-key"
+        $login.accessKey)
+      AWS_SECRET_ACCESS_KEY: (toh-cli external secret "s3-secret-key"
+        $login.secretKey)
     }
     let endpoint = $"($s3_capability.host):($s3_capability.port)"
 
-    (toh-cli execute $"Running s3cmd as ($user)"
+    (toh-cli external execute "s3-command" $"Running s3cmd as ($user)"
       [
         s3cmd
         "--ssl"
@@ -52,15 +54,18 @@ def "main backup s3" [
     let backup = $backup | default (toh-cli backup-id)
     let environment = s3-rclone-environment
     let buckets = s3-buckets $environment
-    let directory = toh-cli mount-directory "s3"
+    let directory = toh-cli external mount-directory "s3-backup-directory" "s3"
 
     toh-cli change "Backing up the buckets" {
-      let snapshot = (toh-cli mounted "the buckets"
+      let snapshot = (toh-cli external mounted "s3-backup-mount" "the buckets"
         [rclone mount $"($s3_remote):" $directory --read-only]
         $directory
         --environment $environment
-        { toh-cli backup-directory "s3" $backup $directory })
-      toh-cli read-backup "the buckets" $snapshot
+        {
+          (toh-cli external backup-directory "s3-backup-buckets"
+            "s3" $backup $directory)
+        })
+      toh-cli external read-backup "s3-backup-read" "the buckets" $snapshot
     }
       | ignore
 
@@ -86,8 +91,10 @@ def "main restore s3" [
     let what = $"Restoring ($which) from the backup ($backup)"
 
     let restored = toh-cli change --destructive $what {
-      let snapshot = toh-cli backup-snapshots "s3" $backup | last
-      let held = toh-cli backup-files $snapshot
+      let snapshot = (toh-cli external backup-snapshots "s3-restore-snapshots"
+        "s3" $backup)
+        | last
+      let held = toh-cli external backup-files "s3-restore-files" $snapshot
         | each {|node|
             let parts = $node.inside | split row "/"
             $node | insert bucket ($parts | first) | insert key ($parts | skip 1 | str join "/")
@@ -103,8 +110,10 @@ def "main restore s3" [
       for name in $buckets {
         let objects = $held | where {|node| $node.type == "file" and $node.bucket == $name }
         for object in $objects {
-          (toh-cli restore-stream $"Restoring ($name)/($object.key)" $snapshot.id
+          (toh-cli external restore-stream "s3-restore-object"
+            $"Restoring ($name)/($object.key)" $snapshot.id
             $object.path [rclone rcat $"($s3_remote):($name)/($object.key)"]
+            --subject $"($name)/($object.key)"
             --environment $environment)
         }
         s3-delete-others $environment $name ($objects | get key)
@@ -125,6 +134,8 @@ def --env s3-rclone-environment []: nothing -> record {
   }
 
   let login = $s3_capability.logins | get $user
+  let access = toh-cli external secret "s3-backup-access-key" $login.accessKey
+  let secret = toh-cli external secret "s3-backup-secret-key" $login.secretKey
   let prefix = $"RCLONE_CONFIG_($s3_remote | str uppercase)"
   {
     $"($prefix)_TYPE": "s3"
@@ -132,8 +143,8 @@ def --env s3-rclone-environment []: nothing -> record {
     $"($prefix)_ENDPOINT": $"https://($s3_capability.host):($s3_capability.port)"
     $"($prefix)_REGION": $s3_capability.region
     $"($prefix)_FORCE_PATH_STYLE": "true"
-    $"($prefix)_ACCESS_KEY_ID": (toh-cli secret $login.accessKey)
-    $"($prefix)_SECRET_ACCESS_KEY": (toh-cli secret $login.secretKey)
+    $"($prefix)_ACCESS_KEY_ID": $access
+    $"($prefix)_SECRET_ACCESS_KEY": $secret
   }
 }
 
@@ -145,8 +156,10 @@ def --env s3-delete-others [
   kept: list<string>
 ] {
   let others = (
-    toh-cli execute $"Listing the objects of ($bucket)"
+    toh-cli external execute "s3-restore-objects"
+      $"Listing the objects of ($bucket)"
       [rclone lsf --recursive --files-only $"($s3_remote):($bucket)"]
+      --subject $bucket
       --environment $environment
   )
     | lines
@@ -156,15 +169,17 @@ def --env s3-delete-others [
   }
 
   let list = toh-cli private-file $"s3-others-($bucket)" ($others | str join "\n")
-  (toh-cli execute $"Deleting the objects of ($bucket) that came after the backup"
+  (toh-cli external execute "s3-restore-delete"
+    $"Deleting the objects of ($bucket) that came after the backup"
     [rclone delete $"($s3_remote):($bucket)" --files-from-raw $list]
+    --subject $bucket
     --environment $environment)
     | ignore
 }
 
 # The buckets the user of the backups reaches, which a backup holds
 def s3-buckets [environment: record]: nothing -> list<string> {
-  (toh-cli execute "Listing the buckets"
+  (toh-cli external execute "s3-buckets" "Listing the buckets"
     [rclone lsf --dirs-only $"($s3_remote):"]
     --environment $environment)
     | lines

@@ -1,9 +1,10 @@
 # The core of the `toh` CLI, which its commands build on with `use toh-cli`. A
 # command is one action, whose body runs through `toh-cli action`: it reads
-# with `toh-cli execute` and `toh-cli secret`, changes with `toh-cli change`,
-# which a dry run skips, and asks for what is missing with `toh-cli pick`,
-# `toh-cli ask` and `toh-cli ask-secret`. `toh-cli action` then shows the
-# result in the output mode, or what went wrong in a way a person can read.
+# with `toh-cli external execute` and `toh-cli external secret`, changes with
+# `toh-cli change`, which a dry run skips, and asks for what is missing with
+# `toh-cli pick`, `toh-cli ask` and `toh-cli ask-secret`. `toh-cli action` then
+# shows the result in the output mode, or what went wrong in a way a person can
+# read.
 # Everything goes to one log file of the run, in logfmt, with every secret
 # redacted.
 #
@@ -29,10 +30,15 @@
 # lives in the environment, which `def --env` carries back to the caller; the
 # programs the CLI runs never see it
 #
-# Everything that reaches outside of the CLI goes through `external.nu`, which
-# `dev preview` swaps for fake data.
+# Every command of the core that reaches outside of the CLI, to a program, a
+# secret or a mount, is named `external <command>` and takes the id of its call
+# site first, a fixed string like "status-systemd" that no data makes, and the
+# subject of the call, like the machine it is about, in `--subject`. Both go
+# into the log, and `dev preview` picks its fake answer by them: it swaps
+# `system.nu`, through which all of them reach the system, for fake data, and
+# `dev check` checks that it has an answer for every id.
 
-use external.nu
+use system.nu
 
 # Runs the body of a command as one action and prints its result in the output
 # mode, or in a dry run the changes it would make. When the body fails, it says
@@ -88,9 +94,11 @@ export def --env change [
 # `--environment` or `--stdin` and never through its arguments, which it checks.
 # The settings say how many times to try (`attempts`), how many seconds apart
 # (`delay`) and how many seconds each try may take (`timeout`, none when null).
-export def execute [
+export def "external execute" [
+  id: string # The id of the call site, like "database-names"
   what: string # What the program does, like "Listing the users"
   command: list<string> # The program and its arguments
+  --subject: string # What the call is about, like a machine
   --environment: record = {} # More environment for the program, like a token
   --stdin: string = "" # What the program reads
   --secret # Whether its stdout is a secret, which the log leaves out
@@ -102,14 +110,16 @@ export def execute [
   let program = $command | first
   refuse-secret-arguments $what $command
   let settings = { attempts: 1, delay: 0, timeout: null } | merge $settings
+  let call = call-fields $id $subject
 
-  log $"($what)..."
+  log --fields $call $"($what)..."
   for attempt in 1..$settings.attempts {
-    let output = execute-once $command $environment $stdin $settings.timeout
-    log-output $program $output $secret
+    let output = (execute-once $id $subject $command $environment $stdin
+      $settings.timeout)
+    log-output $call $program $output $secret
 
     if $output.exit_code == 0 {
-      log --quiet $"($what): done"
+      log --quiet --fields $call $"($what): done"
       return $output.stdout
     }
 
@@ -124,7 +134,7 @@ export def execute [
       error make { msg: $"($what) failed: ($failure)($attempts)" }
     }
 
-    log (
+    log --fields $call (
       $"($what): ($failure), trying again"
       + $" in ($settings.delay) seconds"
     )
@@ -137,9 +147,11 @@ export def execute [
 # captured or logged. Secrets reach it through `--environment` or a private
 # file, which `toh-cli action` removes after it ends, and never through its
 # arguments. Without a terminal, it fails and says to pass a command instead.
-export def --env interact [
+export def --env "external interact" [
+  id: string # The id of the call site, like "shell-session"
   what: string # What the program does, like "Opening a shell on node1"
   command: list<string> # The program and its arguments
+  --subject: string # What the call is about, like a machine
   --environment: record = {} # More environment for the program
 ] {
   refuse-secret-arguments $what $command
@@ -149,41 +161,47 @@ export def --env interact [
     }
   }
   let program = $command | first
+  let call = call-fields $id $subject
 
-  log $"($what)..."
+  log --fields $call $"($what)..."
   let exit_code = do {
     hide-state
     with-env $environment {
-      external execute-attached $command
+      system execute-attached $id $subject $command
     }
   }
 
   if $exit_code != 0 {
     error make { msg: $"($what) failed: ($program) exited with ($exit_code)" }
   }
-  log --quiet $"($what): done"
+  log --quiet --fields $call $"($what): done"
   null
 }
 
 # Runs a program on a machine of the cluster through ssh, as the user of the
 # cluster, with the key and the known hosts that user has in ~/.ssh, and
-# returns its stdout, like `toh-cli execute` does for a program here.
-export def remote [
+# returns its stdout, like `toh-cli external execute` does for a program here.
+# Its subject is the machine, unless it says another.
+export def "external remote" [
+  id: string # The id of the call site, like "status-systemd"
   what: string # What the program does, like "Asking systemd on node1"
   machine: record # The machine, with its name, address and user
   port: int # The port of the shell of the cluster
   command: list<string> # The program and its arguments, on the machine
+  --subject: string # What the call is about, the machine by default
   --stdin: string = "" # What the program reads
   --secret # Whether its stdout is a secret, which the log leaves out
   --settings: record = {} # The attempts, delay and timeout
   --options: list<string> = [] # More options of ssh, like ConnectTimeout=5
 ] {
-  (execute $what (ssh-command $machine $port $command --options $options)
+  (external execute $id $what
+    (ssh-command $machine $port $command --options $options)
+    --subject ($subject | default $machine.name)
     --stdin $stdin --secret=$secret --settings $settings)
 }
 
 # The command of ssh that runs a program on a machine of the cluster, which
-# `toh-cli remote` runs.
+# `toh-cli external remote` runs.
 #
 # NOTE: ssh joins the program and its arguments into one line for the shell of
 # the machine, so each of them is quoted for that shell, to arrive as it was
@@ -221,14 +239,15 @@ export def ssh-login [
 }
 
 # Reads a secret, the one way the CLI gets its secrets, and remembers it, so
-# that the log redacts it from then on.
-export def --env secret [
+# that the log redacts it from then on. Its subject is its key.
+export def --env "external secret" [
+  id: string # The id of the call site, like "kv-password"
   key: string # Its key in cryl, like "valkey-admin-pass"
   --machine: string # Its machine, when it is no secret of the cluster
 ] {
   let value = match (secret-source) {
-    "sops" => (external read-file (sops-path $key $machine))
-    _ => (openbao-secret $key $machine)
+    "sops" => (system read-file $id $key (sops-path $key $machine))
+    _ => (openbao-secret $id $key $machine)
   }
   remember $value
   $value
@@ -237,18 +256,19 @@ export def --env secret [
 # A file that holds a secret, for a program that reads it only from a file,
 # like a key of TLS. From sops, it is the file sops installed; from OpenBao, a
 # file only the user can read in `XDG_RUNTIME_DIR`, which `toh-cli action`
-# removes when the command ends.
-export def --env secret-file [
+# removes when the command ends. Its subject is its key.
+export def --env "external secret-file" [
+  id: string # The id of the call site, like "kv-authority"
   key: string # Its key in cryl, like "valkey-admin-private"
   --machine: string # Its machine, when it is no secret of the cluster
 ] {
   if (secret-source) == "sops" {
     let path = sops-path $key $machine
-    remember (external read-file $path)
+    remember (system read-file $id $key $path)
     return $path
   }
 
-  private-file $key (secret $key --machine $machine)
+  private-file $key (external secret $id $key --machine $machine)
 }
 
 # A file only the user can read, in `XDG_RUNTIME_DIR`, for a program that takes
@@ -292,16 +312,17 @@ export def backup-id []: nothing -> string {
 
 # Backs up what a program prints as one file of a backup of a capability, like
 # the dump of a database, which goes straight into restic and nowhere else on
-# the way, and returns the id of its snapshot.
-export def --env backup-stream [
+# the way, and returns the id of its snapshot. Its subject is the name.
+export def --env "external backup-stream" [
+  id: string # The id of the call site, like "database-backup-dump"
   capability: string # The capability, like "database"
   backup: string # The id of the backup
   name: string # The name of the file in the backup, like "kept.dump"
   command: list<string> # The program that prints it and its arguments
   --environment: record = {} # More environment for the program
 ]: nothing -> string {
-  (restic-backup $"Backing up ($name) of ($capability)" $capability $backup
-    [--stdin-from-command --stdin-filename $name "--" ...$command]
+  (restic-backup $id $name $"Backing up ($name) of ($capability)" $capability
+    $backup [--stdin-from-command --stdin-filename $name "--" ...$command]
     $environment)
 }
 
@@ -310,22 +331,25 @@ export def --env backup-stream [
 #
 # NOTE: a mount gives its files other inode numbers each time, and restic would
 # read every file again for that, instead of only those that changed
-export def --env backup-directory [
+export def --env "external backup-directory" [
+  id: string # The id of the call site, like "s3-backup-buckets"
   capability: string # The capability, like "s3"
   backup: string # The id of the backup
   directory: string # The folder, the same each time, see `mount-directory`
 ]: nothing -> string {
-  (restic-backup $"Backing up ($capability)" $capability $backup
-    [--ignore-inode $directory] {})
+  (restic-backup $id $capability $"Backing up ($capability)" $capability
+    $backup [--ignore-inode $directory] {})
 }
 
 # The snapshots of one backup of a capability, of the latest by default, each
 # with its id, its time, the paths it backed up, its capability and its backup.
-export def --env backup-snapshots [
+# Its subject is the capability.
+export def --env "external backup-snapshots" [
+  id: string # The id of the call site, like "database-restore-snapshots"
   capability: string # The capability, like "database"
   backup: string = "latest" # The id of the backup, the latest by default
 ]: nothing -> list<record> {
-  let snapshots = restic-snapshots $capability
+  let snapshots = restic-snapshots $id $capability
   if ($snapshots | is-empty) {
     error make { msg: $"There is no backup of ($capability)" }
   }
@@ -344,8 +368,10 @@ export def --env backup-snapshots [
 
 # The backups in the repository, the newest last, each with its time and the
 # capabilities it holds.
-export def --env backups []: nothing -> list<record> {
-  let snapshots = restic-snapshots
+export def --env "external backups" [
+  id: string # The id of the call site, like "backup-list"
+]: nothing -> list<record> {
+  let snapshots = restic-snapshots $id
   $snapshots
     | get backup
     | uniq
@@ -361,11 +387,12 @@ export def --env backups []: nothing -> list<record> {
 
 # Reads every file of a snapshot again, so that a backup that does not open
 # fails right away instead of on the day it is needed.
-export def --env read-backup [
+export def --env "external read-backup" [
+  id: string # The id of the call site, like "s3-backup-read"
   what: string # What it reads, like "the buckets"
   snapshot: string # The id of the snapshot
 ] {
-  (execute $"Reading ($what) of the backup again"
+  (external execute $id $"Reading ($what) of the backup again"
     [restic dump --archive tar --target /dev/null $snapshot "/"]
     --environment (restic-environment))
     | ignore
@@ -373,14 +400,17 @@ export def --env read-backup [
 
 # Streams one file of a snapshot into a program, like a dump into pg_restore,
 # and fails when either fails.
-export def --env restore-stream [
+export def --env "external restore-stream" [
+  id: string # The id of the call site, like "database-restore-dump"
   what: string # What it restores, like "Restoring kept"
   snapshot: string # The id of the snapshot
   path: string # The file in the snapshot, like "/kept.dump"
   command: list<string> # The program that reads it and its arguments
+  --subject: string # What the call is about, like a database
   --environment: record = {} # More environment for the program
 ] {
-  (pipe $what [restic dump $snapshot $path] $command
+  (external pipe $id $what [restic dump $snapshot $path] $command
+    --subject $subject
     --environment (restic-environment | merge $environment))
     | ignore
 }
@@ -390,7 +420,8 @@ export def --env restore-stream [
 #
 # NOTE: restic deletes in a target only with an include or an exclude, against
 # a mistake that empties a whole system, so it takes at least one
-export def --env restore-directory [
+export def --env "external restore-directory" [
+  id: string # The id of the call site, like "filesystem-restore"
   what: string # What it restores, like "Restoring the files"
   snapshot: string # The id of the snapshot
   source: string # The folder in the snapshot
@@ -401,7 +432,7 @@ export def --env restore-directory [
     error make { msg: $"($what): restic deletes only with an exclude" }
   }
   let excludes = $exclude | each {|pattern| [--exclude $pattern] } | flatten
-  (execute $what
+  (external execute $id $what
     [restic restore $"($snapshot):($source)" --target $target --delete --verify
       ...$excludes]
     --environment (restic-environment))
@@ -411,12 +442,14 @@ export def --env restore-directory [
 # What a snapshot of a folder holds, the files and the folders in it, each with
 # its path in the snapshot, its path inside the folder it backed up, and its
 # type, `file` or `dir`.
-export def --env backup-files [
+export def --env "external backup-files" [
+  id: string # The id of the call site, like "s3-restore-files"
   snapshot: record # The snapshot, as `backup-snapshots` lists it
 ]: nothing -> list<record> {
   let prefix = ($snapshot.paths | first) + "/"
   (
-    execute "Listing what the backup holds" [restic ls --json $snapshot.id]
+    external execute $id "Listing what the backup holds"
+      [restic ls --json $snapshot.id]
       --environment (restic-environment)
   )
     | lines
@@ -434,13 +467,14 @@ export def --env backup-files [
 # A folder to mount on, only the user can reach, which is the same in every
 # run, so that restic sees the same paths each time and reads only what
 # changed. It fails when something is mounted there already, like a mount of
-# another backup that runs.
-export def mount-directory [
+# another backup that runs. Its subject is its name.
+export def "external mount-directory" [
+  id: string # The id of the call site, like "s3-backup-directory"
   name: string # Its name, like "s3"
 ]: nothing -> string {
   let parent = runtime-directory | path join "toh-mounts"
   let path = $parent | path join $name
-  if (external mounted-at $path) {
+  if (system mounted-at $id $name $path) {
     error make {
       msg: $"Something is mounted at ($path) already, like another backup"
     }
@@ -454,34 +488,39 @@ export def mount-directory [
 # Mounts with a program that serves a mount through FUSE in the foreground,
 # like rclone mount, runs the body while it is there, and unmounts it again,
 # also when the body fails.
-export def --env mounted [
+export def --env "external mounted" [
+  id: string # The id of the call site, like "s3-backup-mount"
   what: string # What it mounts, like "the buckets"
   command: list<string> # The program and its arguments
   directory: string # Where it mounts, see `mount-directory`
   body: closure # What runs while it is mounted, which returns the result
+  --subject: string # What the call is about, like a filesystem
   --environment: record = {} # More environment for the program
 ] {
   refuse-secret-arguments $what $command
   let program = $command | first
   let settings = settings "mount" { timeout: 60 }
+  let call = call-fields $id $subject
   let report = (
     private-directory "mounts" | path join $"($directory | path basename).json"
   )
   rm --force $report
 
-  log $"Mounting ($what)..."
+  log --fields $call $"Mounting ($what)..."
   job spawn {
-    execute-once $command $environment "" null | to json | save --force $report
+    (execute-once $id $subject $command $environment "" null
+      | to json
+      | save --force $report)
   }
     | ignore
   let deadline = (date now) + ($settings.timeout * 1sec)
   loop {
-    if (external mounted-at $directory) {
+    if (system mounted-at $id $subject $directory) {
       break
     }
     if ($report | path exists) {
       let output = open $report
-      log-output $program $output false
+      log-output $call $program $output false
       error make {
         msg: $"Mounting ($what) failed: ($program) exited with ($output.exit_code)"
       }
@@ -494,7 +533,7 @@ export def --env mounted [
     }
     sleep 200ms
   }
-  log --quiet $"Mounting ($what): done"
+  log --quiet --fields $call $"Mounting ($what): done"
 
   let outcome = try {
     { result: (do --env $body) }
@@ -514,15 +553,18 @@ export def --env mounted [
 #
 # NOTE: through bash, for its pipefail, which Nushell lacks; the programs and
 # their arguments reach it as arguments of its own, never as its code
-export def pipe [
+export def "external pipe" [
+  id: string # The id of the call site, like "database-restore-dump"
   what: string # What they do, like "Restoring kept"
   from: list<string> # The program that prints and its arguments
   to: list<string> # The program that reads and its arguments
+  --subject: string # What the call is about, like a database
   --environment: record = {} # More environment for both
 ] {
   let script = 'set -o pipefail; count=$1; shift; "${@:1:count}" | "${@:count+1}"'
-  (execute $what
+  (external execute $id $what
     [bash -c $script bash ($from | length | into string) ...$from ...$to]
+    --subject $subject
     --environment $environment)
 }
 
@@ -530,25 +572,31 @@ export def pipe [
 # the backup of each capability, and returns its result. The step makes its
 # changes without asking, because this command asked already, and it gets the
 # tokens of OpenBao, which no other program does.
-export def --env step [
+export def --env "external step" [
+  id: string # The id of the call site, like "backup-capability"
   what: string # What it does, like "Backing up database"
   script: string # The script of the CLI
   arguments: list<string> # The command and its arguments, like [backup s3]
+  --subject: string # What the call is about, like a capability
 ] {
   let environment = {
     TOH_CLI_OUTPUT: "json"
     TOH_CLI_INTERACTION: "script"
     TOH_CLI_CHANGES: "yes"
   }
-  (execute $what [$script ...$arguments]
+  (external execute $id $what [$script ...$arguments]
+    --subject $subject
     --environment ($environment | merge (tokens)))
     | from json
 }
 
 # Makes the restic repository of the backups, which needs its password.
-export def --env backup-init [] {
+export def --env "external backup-init" [
+  id: string # The id of the call site, like "backup-init"
+] {
   let environment = restic-environment
-  (execute $"Making the repository ($environment.RESTIC_REPOSITORY)"
+  (external execute $id
+    $"Making the repository ($environment.RESTIC_REPOSITORY)"
     [restic init] --environment $environment)
     | ignore
   $environment.RESTIC_REPOSITORY
@@ -826,7 +874,7 @@ def sops-path [key: string, machine: any] {
   $path
 }
 
-def openbao-secret [key: string, machine: any] {
+def openbao-secret [id: string, key: string, machine: any] {
   let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
   let path = if $machine == null {
     $openbao.cluster
@@ -835,8 +883,9 @@ def openbao-secret [key: string, machine: any] {
   }
 
   let output = (
-    execute $"Reading ($key) of ($path) from OpenBao"
+    external execute $id $"Reading ($key) of ($path) from OpenBao"
       [bao kv get $"-mount=($openbao.mount)" "-format=json" $path]
+      --subject $key
       --environment ({ BAO_ADDR: (openbao-address) } | merge (tokens))
       --secret
   )
@@ -880,7 +929,9 @@ def unmount [directory: string, report: string, timeout: int] {
   } else {
     [fusermount3 -u $directory]
   }
-  (execute $"Unmounting ($directory)" $command) | ignore
+  (external execute "toh-cli-unmount" $"Unmounting ($directory)" $command
+    --subject ($directory | path basename))
+    | ignore
   let deadline = (date now) + ($timeout * 1sec)
   while not ($report | path exists) and (date now) < $deadline {
     sleep 200ms
@@ -906,18 +957,24 @@ def --env restic-environment [] {
   if $backup.password? == null {
     error make { msg: "The cluster has no password for its backups" }
   }
-  { RESTIC_REPOSITORY: $repository, RESTIC_PASSWORD: (secret $backup.password) }
+  let password = external secret "toh-cli-backup-password" $backup.password
+  { RESTIC_REPOSITORY: $repository, RESTIC_PASSWORD: $password }
 }
 
 # The snapshots of the backups, the oldest first, of one capability or of all
-def --env restic-snapshots [capability?: string]: nothing -> list<record> {
+def --env restic-snapshots [
+  id: string
+  capability?: string
+]: nothing -> list<record> {
   let filter = if $capability == null {
     []
   } else {
     [--tag (backup-tag capability $capability)]
   }
   (
-    execute "Listing the backups" [restic snapshots --json ...$filter]
+    external execute $id "Listing the backups"
+      [restic snapshots --json ...$filter]
+      --subject $capability
       --environment (restic-environment)
   )
     | from json
@@ -936,6 +993,8 @@ def --env restic-snapshots [capability?: string]: nothing -> list<record> {
 }
 
 def --env restic-backup [
+  id: string
+  subject: string
   what: string
   capability: string
   backup: string
@@ -943,11 +1002,12 @@ def --env restic-backup [
   environment: record
 ]: nothing -> string {
   (
-    execute $what
+    external execute $id $what
       [restic backup --json --quiet
         --tag (backup-tag capability $capability)
         --tag (backup-tag backup $backup)
         ...$arguments]
+      --subject $subject
       --environment (restic-environment | merge $environment)
   )
     | lines
@@ -1019,6 +1079,8 @@ def confirm [what: string] {
 }
 
 def execute-once [
+  id: string
+  subject: any
   command: list<string>
   environment: record
   stdin: string
@@ -1033,7 +1095,7 @@ def execute-once [
   do {
     hide-state
     with-env $environment {
-      external execute $command $stdin
+      system execute $id $subject $command $stdin
     }
   }
 }
@@ -1044,13 +1106,28 @@ def --env hide-state [] {
   hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
 }
 
-def log-output [program: string, output: record, secret: bool] {
+def log-output [
+  call: record
+  program: string
+  output: record
+  secret: bool
+] {
   let stdout = if $secret { [] } else { $output.stdout | lines }
+  let fields = $call | merge { program: $program }
   for line in $stdout {
-    log --quiet --fields { program: $program, stream: stdout } $line
+    log --quiet --fields ($fields | insert stream stdout) $line
   }
   for line in ($output.stderr | lines) {
-    log --quiet --fields { program: $program, stream: stderr } $line
+    log --quiet --fields ($fields | insert stream stderr) $line
+  }
+}
+
+# The fields of the log of a call site, its id and its subject when it has one
+def call-fields [id: string, subject: any]: nothing -> record {
+  if $subject == null {
+    { call: $id }
+  } else {
+    { call: $id, subject: $subject }
   }
 }
 

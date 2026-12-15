@@ -20,10 +20,14 @@ def --wrapped "main email" [
 
     let settings = himalaya-settings $user $login.address
     let path = toh-cli private-file "himalaya.toml" ($settings | to toml)
-    let password = { TOH_CLI_EMAIL_PASSWORD: (toh-cli secret $login.password) }
+    let password = {
+      TOH_CLI_EMAIL_PASSWORD: (toh-cli external secret "email-password"
+        $login.password)
+    }
 
-    (toh-cli execute $"Running Himalaya as ($user)"
+    (toh-cli external execute "email-command" $"Running Himalaya as ($user)"
       [himalaya --config $path ...$arguments]
+      --subject $user
       --environment $password)
   }
 }

@@ -17,9 +17,11 @@ def --wrapped "main kv" [
     let tls = if $kv_capability.protocol == "rediss" {
       [
         "--tls"
-        "--cacert" (toh-cli secret-file $login.authority)
-        "--cert" (toh-cli secret-file $login.certificate)
-        "--key" (toh-cli secret-file $login.key)
+        "--cacert" (toh-cli external secret-file "kv-authority"
+          $login.authority)
+        "--cert" (toh-cli external secret-file "kv-certificate"
+          $login.certificate)
+        "--key" (toh-cli external secret-file "kv-key" $login.key)
       ]
     } else {
       []
@@ -27,7 +29,9 @@ def --wrapped "main kv" [
     let password = if $login.password == null {
       {}
     } else {
-      { VALKEYCLI_AUTH: (toh-cli secret $login.password) }
+      {
+        VALKEYCLI_AUTH: (toh-cli external secret "kv-password" $login.password)
+      }
     }
 
     let command = [
@@ -39,11 +43,14 @@ def --wrapped "main kv" [
     ]
 
     if ($arguments | is-empty) {
-      (toh-cli interact $"Opening a session of valkey-cli as ($user)" $command
+      (toh-cli external interact "kv-session"
+        $"Opening a session of valkey-cli as ($user)" $command
+        --subject $user
         --environment $password)
     } else {
-      (toh-cli execute $"Running valkey-cli as ($user)"
+      (toh-cli external execute "kv-command" $"Running valkey-cli as ($user)"
         [...$command ...$arguments]
+        --subject $user
         --environment $password)
     }
   }

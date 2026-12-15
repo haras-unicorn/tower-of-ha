@@ -23,8 +23,9 @@ def "main secrets generate" [
         $flake $"cryl.specifications.($name)")
 
       toh-cli change $"Generating the secrets of ($name)" {
-        (toh-cli execute $"Running cryl on ($name)"
+        (toh-cli external execute "secrets-cryl" $"Running cryl on ($name)"
           [cryl stdin json ...$arguments]
+          --subject $name
           --stdin $specification
           --environment { out: $checkout }
           --secret)
@@ -50,7 +51,8 @@ def "main login" [
     let password = (toh-cli ask-secret $"the password of ($user)"
       TOH_CLI_LOGIN_PASSWORD)
 
-    let answer = (toh-cli execute $"Logging in to OpenBao as ($user)"
+    let answer = (toh-cli external execute "login-ldap"
+      $"Logging in to OpenBao as ($user)"
       [curl --silent --show-error --fail-with-body --json "@-"
         $"($address)/v1/auth/ldap/login/($user | url encode)"]
       --stdin ({ password: $password } | to json)
@@ -64,7 +66,7 @@ def "main login" [
     }
 
     toh-cli change "Keeping the token on this device" {
-      (toh-cli execute "Handing the token to bao"
+      (toh-cli external execute "login-token" "Handing the token to bao"
         [bao login -no-print -]
         --environment { BAO_ADDR: $address }
         --stdin $login.client_token)
@@ -77,7 +79,8 @@ def "main login" [
 
 def secrets-checkout []: nothing -> string {
   try {
-    (toh-cli execute "Finding the checkout of the deployment"
+    (toh-cli external execute "secrets-checkout"
+      "Finding the checkout of the deployment"
       [git rev-parse --show-toplevel])
       | str trim
   } catch {
@@ -110,13 +113,14 @@ def secrets-cryl-arguments [
 
 # NOTE: the flake is a git+file one, so that the files git ignores, like a key
 # of a person, stay out of the store, and the lock file stays as it is, so that
-# only the person changes it
+# only the person changes it; the subject of an evaluation is its attribute
 def secrets-evaluate [
   what: string
   flake: string
   attribute: string
 ]: nothing -> string {
-  (toh-cli execute $what
+  (toh-cli external execute "secrets-evaluate" $what
     [nix --extra-experimental-features "nix-command flakes"
-      eval --json --no-write-lock-file $"($flake)#($attribute)"])
+      eval --json --no-write-lock-file $"($flake)#($attribute)"]
+    --subject $attribute)
 }

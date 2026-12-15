@@ -24,13 +24,13 @@ def "main status" [
     let keys = $status_program.keys
 
     let ca = if $needs_tls or $status_program.alerts != null {
-      toh-cli secret-file $keys.ca
+      toh-cli external secret-file "status-authority" $keys.ca
     }
     let tls = if $needs_tls {
       {
         ca: $ca
-        public: (toh-cli secret-file $keys.public)
-        private: (toh-cli secret-file $keys.private)
+        public: (toh-cli external secret-file "status-certificate" $keys.public)
+        private: (toh-cli external secret-file "status-key" $keys.private)
       }
     }
 
@@ -48,7 +48,9 @@ def status-machine [machine: record, tls: any]: nothing -> record {
     reachable: ($systemd != null)
     state: (if $systemd == null { null } else { $systemd.state })
     failed: (if $systemd == null { [] } else { $systemd.failed })
-    services: ($machine.checks | each { |check| status-check $check $tls })
+    services: (
+      $machine.checks | each { |check| status-check $machine $check $tls }
+    )
   }
 }
 
@@ -64,7 +66,8 @@ def status-systemd [machine: record]: nothing -> any {
     + " true"
   )
   let output = try {
-    (toh-cli remote $"Asking systemd on ($machine.name)"
+    (toh-cli external remote "status-systemd"
+      $"Asking systemd on ($machine.name)"
       $machine $status_program.port [sh -c $script]
       --options [$"ConnectTimeout=($status_program.timeout)"]
       --settings { timeout: ($status_program.timeout * 2) })
@@ -82,12 +85,15 @@ def status-systemd [machine: record]: nothing -> any {
   }
 }
 
-def status-check [check: record, tls: any]: nothing -> record {
+# NOTE: the subject of a check is its machine and its backend, like
+# `node1-database`
+def status-check [machine: record, check: record, tls: any]: nothing -> record {
+  let subject = $"($machine.name)-($check.backend)"
   let problem = try {
     if $check.protocol in [http https] {
-      status-http $check $tls
+      status-http $subject $check $tls
     } else {
-      status-tcp $check $tls
+      status-tcp $subject $check $tls
     }
   } catch { |error|
     $error.msg
@@ -97,7 +103,7 @@ def status-check [check: record, tls: any]: nothing -> record {
 
 # Null when the copy answers with the status its check expects, or what went
 # wrong
-def status-http [check: record, tls: any]: nothing -> any {
+def status-http [subject: string, check: record, tls: any]: nothing -> any {
   let scheme = if $check.tls { "https" } else { "http" }
   let url = $"($scheme)://($check.host):($check.port)($check.path)"
   let certificates = if $check.tls {
@@ -105,10 +111,12 @@ def status-http [check: record, tls: any]: nothing -> any {
   } else {
     []
   }
-  let code = (toh-cli execute $"Checking ($check.backend) at ($url)"
+  let code = (toh-cli external execute "status-check-http"
+    $"Checking ($check.backend) at ($url)"
     [curl --silent --show-error --output /dev/null --write-out "%{http_code}"
       --max-time ($status_program.timeout | into string)
-      --request $check.method ...$certificates $url])
+      --request $check.method ...$certificates $url]
+    --subject $subject)
     | into int
   if $code == $check.status {
     null
@@ -123,7 +131,7 @@ def status-http [check: record, tls: any]: nothing -> any {
 # NOTE: like the proxy, it sends every packet at once and then looks for the
 # expected answers in order; socat waits that long for the answer after it
 # sent everything
-def status-tcp [check: record, tls: any]: nothing -> any {
+def status-tcp [subject: string, check: record, tls: any]: nothing -> any {
   let target = $"($check.host):($check.port)"
   let timeout = $status_program.timeout | into string
   let address = if $check.tls {
@@ -134,8 +142,10 @@ def status-tcp [check: record, tls: any]: nothing -> any {
   } else {
     $"TCP:($target)"
   }
-  let answer = (toh-cli execute $"Checking ($check.backend) at ($target)"
+  let answer = (toh-cli external execute "status-check-tcp"
+    $"Checking ($check.backend) at ($target)"
     [socat -T $timeout -t $timeout - $"($address),connect-timeout=($timeout)"]
+    --subject $subject
     --stdin $check.send
     --settings { timeout: ($status_program.timeout * 2) })
 
@@ -163,7 +173,8 @@ def status-alerts [ca: any]: nothing -> any {
     + "?active=true&silenced=false&inhibited=false"
   )
   try {
-    let firing = (toh-cli execute "Listing the alerts that fire"
+    let firing = (toh-cli external execute "status-alerts"
+      "Listing the alerts that fire"
       [curl --silent --show-error --fail-with-body
         --max-time ($status_program.timeout | into string)
         --cacert $ca $url])

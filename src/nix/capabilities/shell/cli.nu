@@ -10,9 +10,11 @@ def "main shell" [
 ] {
   toh-cli action {
     let machine = shell-machine $machine
-    (toh-cli interact $"Opening a shell on ($machine.name)"
+    (toh-cli external interact "shell-session"
+      $"Opening a shell on ($machine.name)"
       [ssh ...(toh-cli ssh-options $shell_capability.port)
-        (toh-cli ssh-login $machine)])
+        (toh-cli ssh-login $machine)]
+      --subject $machine.name)
   }
 }
 
@@ -27,7 +29,8 @@ def --wrapped "main shell command" [
       error make { msg: "Pass a command to run, like cat /etc/hostname" }
     }
     let machine = shell-machine $machine
-    (toh-cli remote $"Running ($command | first) on ($machine.name)"
+    (toh-cli external remote "shell-command"
+      $"Running ($command | first) on ($machine.name)"
       $machine $shell_capability.port $command)
   }
 }
@@ -43,7 +46,7 @@ def --wrapped "main shell copy" [
     let source = shell-location $from
     let destination = shell-location $to
 
-    (toh-cli execute $"Copying ($from) to ($to)"
+    (toh-cli external execute "shell-copy" $"Copying ($from) to ($to)"
       [scp ...(toh-cli ssh-options $shell_capability.port --copy) ...$arguments
         $source $destination])
       | ignore

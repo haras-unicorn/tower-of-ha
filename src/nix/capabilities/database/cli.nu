@@ -17,12 +17,16 @@ def --wrapped "main database" [
     let connection = database-connection $user $name
 
     if ($arguments | is-empty) {
-      (toh-cli interact $"Opening a session of usql as ($user) on ($name)"
+      (toh-cli external interact "database-session"
+        $"Opening a session of usql as ($user) on ($name)"
         [usql $connection.url]
+        --subject $name
         --environment $connection.environment)
     } else {
-      (toh-cli execute $"Running usql as ($user) on ($name)"
+      (toh-cli external execute "database-command"
+        $"Running usql as ($user) on ($name)"
         [usql $connection.url ...$arguments]
+        --subject $name
         --environment $connection.environment)
     }
   }
@@ -47,11 +51,14 @@ def "main backup database" [
       for name in $names {
         let connection = database-connection $user $name
         let file = $"($name).dump"
-        let snapshot = (toh-cli backup-stream "database" $backup $file
+        let snapshot = (toh-cli external backup-stream "database-backup-dump"
+          "database" $backup $file
           [pg_dump --format=custom --dbname $connection.url]
           --environment $connection.environment)
-        (toh-cli restore-stream $"Reading the dump of ($name) again"
-          $snapshot $"/($file)" [pg_restore --file /dev/null])
+        (toh-cli external restore-stream "database-backup-check"
+          $"Reading the dump of ($name) again"
+          $snapshot $"/($file)" [pg_restore --file /dev/null]
+          --subject $name)
       }
     }
       | ignore
@@ -77,7 +84,8 @@ def "main restore database" [
     let what = $"Restoring ($which) from the backup ($backup)"
 
     let restored = toh-cli change --destructive $what {
-      let dumps = toh-cli backup-snapshots "database" $backup
+      let dumps = (toh-cli external backup-snapshots "database-restore-backup"
+        "database" $backup)
         | each {|snapshot|
             let file = $snapshot.paths | first
             { name: ($file | path parse | get stem), file: $file, id: $snapshot.id }
@@ -92,9 +100,11 @@ def "main restore database" [
         let connection = database-connection $user $dump.name
         # NOTE: in one transaction, so that a restore that fails leaves the
         # database as it was
-        (toh-cli restore-stream $"Restoring ($dump.name)" $dump.id $dump.file
+        (toh-cli external restore-stream "database-restore-dump"
+          $"Restoring ($dump.name)" $dump.id $dump.file
           [pg_restore --clean --if-exists --single-transaction --exit-on-error
             --dbname $connection.url]
+          --subject $dump.name
           --environment $connection.environment)
       }
       $dumps | get name
@@ -110,9 +120,11 @@ def --env database-connection [user: string, name: string]: nothing -> record {
   let login = $database_capability.logins | get $user
   let parameters = {
     sslmode: "verify-full"
-    sslrootcert: (toh-cli secret-file $login.authority)
-    sslcert: (toh-cli secret-file $login.certificate)
-    sslkey: (toh-cli secret-file $login.key)
+    sslrootcert: (toh-cli external secret-file "database-authority"
+      $login.authority)
+    sslcert: (toh-cli external secret-file "database-certificate"
+      $login.certificate)
+    sslkey: (toh-cli external secret-file "database-key" $login.key)
   }
   let server = $database_capability
   let address = $"($server.host):($server.port)"
@@ -121,7 +133,9 @@ def --env database-connection [user: string, name: string]: nothing -> record {
       $"($server.protocol)://($user)@($address)/($name)"
       + $"?($parameters | url build-query)"
     )
-    environment: { PGPASSWORD: (toh-cli secret $login.password) }
+    environment: {
+      PGPASSWORD: (toh-cli external secret "database-password" $login.password)
+    }
   }
 }
 
@@ -137,7 +151,7 @@ def database-backup-user []: nothing -> string {
 # implementation itself
 def --env database-names [user: string]: nothing -> list<string> {
   let connection = database-connection $user ($database_capability.logins | get $user | get database)
-  (toh-cli execute "Listing the databases"
+  (toh-cli external execute "database-names" "Listing the databases"
     [psql --no-psqlrc --tuples-only --no-align
       --command "select datname from pg_database where not datistemplate"
       $connection.url]
@@ -155,8 +169,10 @@ def --env database-create [user: string, name: string] {
     + $" where not exists \(select from pg_database where datname = '($literal)'\)"
     + "\\gexec\n"
   )
-  (toh-cli execute $"Making ($name) if it is not there"
+  (toh-cli external execute "database-create"
+    $"Making ($name) if it is not there"
     [psql --no-psqlrc --set ON_ERROR_STOP=1 $connection.url]
+    --subject $name
     --stdin $statement
     --environment $connection.environment)
     | ignore

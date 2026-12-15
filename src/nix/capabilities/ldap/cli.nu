@@ -16,7 +16,7 @@ def --wrapped "main ldap search" [
       [-b $ldap_capability.baseDistinguishedName]
     }
 
-    (toh-cli execute "Searching the directory"
+    (toh-cli external execute "ldap-search" "Searching the directory"
       [ldapsearch -LLL ...$bind ...$base ...$arguments])
   }
 }
@@ -67,13 +67,15 @@ def "main ldap user add" [
     ]
 
     toh-cli change $"Adding the user ($name)" {
-      (toh-cli execute $"Adding ($name)"
-        [ldapadd ...$bind] --stdin ($entry | str join "\n")
+      (toh-cli external execute "ldap-user-add" $"Adding ($name)"
+        [ldapadd ...$bind] --subject $name --stdin ($entry | str join "\n")
         | ignore)
     }
     toh-cli change $"Setting the password of ($name)" {
-      (toh-cli execute $"Setting the password of ($name)"
-        [ldapmodify ...$bind] --stdin ($modification | str join "\n")
+      (toh-cli external execute "ldap-user-password"
+        $"Setting the password of ($name)"
+        [ldapmodify ...$bind] --subject $name
+        --stdin ($modification | str join "\n")
         | ignore)
     }
   }
@@ -84,7 +86,7 @@ def --env ldap-bind [user?: string] {
   let logins = $ldap_capability.logins
   let user = toh-cli pick "ldap user" ($logins | columns) --value $user
   let login = $logins | get $user
-  let password = toh-cli secret-file $login.password
+  let password = toh-cli external secret-file "ldap-password" $login.password
   [-H $ldap_capability.url -x -D $login.distinguishedName -y $password]
 }
 
