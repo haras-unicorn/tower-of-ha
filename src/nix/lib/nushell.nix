@@ -81,8 +81,8 @@ in
       };
 
     /**
-      A Nushell application of ToH, with the commands `toh name` and `toh
-      file` and then the text of every part in order. A part has
+      A Nushell application of ToH, with the text of every part in order. A
+      part has
       runtimeInputs, and its text is text, the file textFile and every `.nu`
       file in textDir, rendered with mustache from textVariables when that is
       not null. Every attribute of a part may be left out. Besides the shared
@@ -122,17 +122,7 @@ in
         inherit name defaultEnvironment;
         libraries = [ selfLib.nushell.library ] ++ libraries;
         runtimeInputs = [ pkgs.nushell ] ++ builtins.concatMap (part: part.runtimeInputs or [ ]) parts;
-        text = ''
-          def "toh name" [] {
-            "${name}"
-          }
-
-          def "toh file" [] {
-            $"($env.FILE_PWD)/(toh name)"
-          }
-
-          ${partsText}
-        '';
+        text = partsText;
       };
   };
 }

@@ -158,7 +158,7 @@ def deploy-root-offset [image: string]: nothing -> int {
     | get partitiontable
   let linux = ["83" "0FC63DAF-8483-4772-8E79-3D69D8477DE4"]
   let roots = $table.partitions
-    | where { |partition| ($partition.type | str upcase) in $linux }
+    | where { |partition| ($partition.type | str uppercase) in $linux }
   if ($roots | is-empty) {
     error make { msg: $"The image ($image) has no partition of Linux" }
   }

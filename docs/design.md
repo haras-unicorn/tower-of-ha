@@ -1027,7 +1027,15 @@ built in step 10 or go to the to-do list:
    `toh database` and `toh kv`. Himalaya and s3cmd have no session of their own,
    so `toh email` and `toh s3` still need a command.
 2. **How text looks.** How tables and records show in the terminal, and whether
-   gum has helpers for it.
+   gum has helpers for it. To look at it without a cluster, `dev preview` puts
+   the CLI together straight from the repository, with every `cli.nu` and one
+   more command, `toh preview`, which shows a command with fake data: what it
+   shows on the way, then its result in the output mode, or the error it fails
+   with. The fake data of each preview is a TOML file in
+   `src/nix/programs/cli/preview/data/`, where a key a record leaves out is
+   null, since TOML has none. Nothing checks that it keeps the shape of the real
+   result, because that needs either a schema of every result or a cluster,
+   which the tests are; a change of a result changes its preview too.
 
 ### Capabilities and contracts
 

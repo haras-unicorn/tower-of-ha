@@ -13,7 +13,7 @@ def "main backup" [
 
     let capabilities = toh-cli change "Backing up every capability" {
       backup-capabilities | each {|capability|
-        let result = (toh-cli step $"Backing up ($capability)" (toh file)
+        let result = (toh-cli step $"Backing up ($capability)" (application file)
           [backup $capability --backup $backup])
         { capability: $capability, result: $result }
       }
@@ -48,7 +48,7 @@ def "main restore" [
       backup-capabilities
         | where {|capability| $capability in $picked.capabilities }
         | each {|capability|
-            let result = (toh-cli step $"Restoring ($capability)" (toh file)
+            let result = (toh-cli step $"Restoring ($capability)" (application file)
               [restore $capability --backup $picked.backup])
             { capability: $capability, result: $result }
           }

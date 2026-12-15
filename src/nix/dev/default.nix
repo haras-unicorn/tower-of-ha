@@ -128,6 +128,15 @@
           text = builtins.readFile ./profile.nu;
         };
 
+        previewRunner = pkgs.harasPackages.writeNushellApplication {
+          name = "dev-preview";
+          runtimeInputs = [
+            pkgs.git
+            pkgs.nushell
+          ];
+          text = builtins.readFile ./preview.nu;
+        };
+
         external = [
           pkgs.nil
           pkgs.nix
@@ -339,6 +348,12 @@
             description = "Measure how long the NixOS tests take to evaluate (a regex of their names).";
             packages = [ profileRunner ];
             commands = ''dev-profile "$@"'';
+          };
+
+          preview = {
+            description = "Show a command of the CLI with fake data, from the repository (the words of a preview, or --help of a command).";
+            packages = [ previewRunner ];
+            commands = ''dev-preview "$@"'';
           };
         };
 

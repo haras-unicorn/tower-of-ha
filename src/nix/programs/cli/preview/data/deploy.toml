@@ -1,0 +1,20 @@
+# toh deploy --machine birch
+
+log = [
+  "Reading toh-birch-pass of machines/birch from OpenBao...",
+  "Reading toh-birch-age of machines/birch from OpenBao...",
+  "Putting the age key on birch...",
+  "Running as root on birch...",
+  "Building the system of birch...",
+  "Building nixosConfigurations.birch.config.system.build.toplevel...",
+  "Signing the system of birch...",
+  "Reading toh-signing-private of cluster from OpenBao...",
+  "Signing the system...",
+  "Copying the system to birch...",
+  "Switching birch to its new system...",
+  "Running as root on birch...",
+]
+
+[result]
+machine = "birch"
+system = "/nix/store/0vq3mxqz1kl7d2f3w9h8a5r6c4n2b1yx-nixos-system-birch-26.11"

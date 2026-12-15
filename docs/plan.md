@@ -1285,6 +1285,14 @@ through FUSE. Then came `toh backup s3`, `toh backup filesystem`, `toh restore`
 of both, and `toh backup` and `toh restore` of every capability as one backup.
 The key-value store has none, since Valkey keeps nothing on disk.
 
+Chunk 4 so far, on 2026-12-15: the interactive commands are decided and built,
+`toh shell`, and `toh database` and `toh kv` without arguments, through
+`toh-cli interact`. For how text looks, `dev preview` shows the commands with
+fake data, straight from the repository, so that it is decided by looking at it.
+On the way, the commands `toh name` and `toh file` of every script became
+`application name` and `application file` of the CLI, the only script that used
+them, because its help listed them as commands.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

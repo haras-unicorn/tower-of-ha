@@ -1,0 +1,30 @@
+# toh backup: every capability with backups, one after the other
+
+log = [
+  "Backing up every capability...",
+  "Backing up database...",
+  "Backing up s3...",
+  "Backing up filesystem...",
+]
+
+[result]
+backup = "2026-12-15T02-00-04Z"
+
+[[result.capabilities]]
+capability = "database"
+result = { backup = "2026-12-15T02-00-04Z", databases = [
+  "forgejo",
+  "synapse",
+  "vaultwarden",
+] }
+
+[[result.capabilities]]
+capability = "s3"
+result = { backup = "2026-12-15T02-00-04Z", buckets = [
+  "forgejo",
+  "synapse-media",
+] }
+
+[[result.capabilities]]
+capability = "filesystem"
+result = { backup = "2026-12-15T02-00-04Z" }

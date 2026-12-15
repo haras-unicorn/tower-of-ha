@@ -2,10 +2,10 @@ let version = r#'{{{TOH_CLI_VERSION}}}'#
 
 # Get ToH CLI name and version
 def "main version" []: nothing -> nothing {
-  print (toh name)
-  print (toh version)
+  print (application name)
+  print (application version)
 }
 
-def "toh version" [] {
+def "application version" [] {
   $version
 }
