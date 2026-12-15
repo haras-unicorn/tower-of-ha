@@ -40,6 +40,11 @@
 
 use system.nu
 
+# NOTE: the message of the error that stops the CLI, by which every catch
+# finds it again, also inside the error of a closure that wraps it; a const
+# comes before its first use in Nushell
+const stopped = "Stopped by Ctrl+C"
+
 # Runs the body of a command as one action and prints its result in the output
 # mode, or in a dry run the changes it would make. When the body fails, it says
 # what went wrong and where the whole log is, and exits with 1.
@@ -48,15 +53,59 @@ export def action [
 ] {
   open-log
   remember ...(tokens | values)
+  # NOTE: after Ctrl+C stopped a program, the first catch around it is stopped
+  # too, before its body runs, so the outer catch takes what the inner one
+  # could not
   try {
-    refuse-root
-    let result = do --env $body
-    remove-files
-    present $result
+    try {
+      refuse-root
+      let result = do --env $body
+      remove-files
+      present $result
+    } catch { |error|
+      exit-on-interrupt $error
+      fail $error
+    }
   } catch { |error|
+    exit-on-interrupt $error
+    fail $error
+  }
+}
+
+# Raises the error that ends the CLI when the person pressed Ctrl+C, which
+# every catch of the CLI raises again, up to the one of `toh-cli action`, which
+# exits. Every catch of the CLI starts with it, which `dev check` checks,
+# because Nushell raises Ctrl+C as an error that a catch would take for a
+# failure of what it tried, and go on.
+#
+# NOTE: after Ctrl+C stopped a program, the first catch around it is stopped
+# too, before its body runs, so the error reaches the catch around that one;
+# and Nushell cannot exit inside a closure of each, where a catch may be
+export def stop-on-interrupt [
+  error: record # The error a catch got
+] {
+  if (interrupted $error) {
+    error make { msg: $stopped }
+  }
+}
+
+def interrupted [error: record]: nothing -> bool {
+  let debug = $error.debug? | default ""
+  ($debug | str contains "Interrupted {") or ($debug | str contains $stopped)
+}
+
+def fail [error: record] {
+  remove-files
+  report $error
+  exit 1
+}
+
+# The catch of `toh-cli action`, which no other catch is around, so it exits
+def exit-on-interrupt [error: record] {
+  if (interrupted $error) {
     remove-files
-    report $error
-    exit 1
+    print -e $stopped
+    exit 130
   }
 }
 
@@ -526,7 +575,11 @@ export def --env "external mounted" [
       }
     }
     if (date now) > $deadline {
-      try { unmount $directory $report $settings.timeout }
+      try {
+        unmount $directory $report $settings.timeout
+      } catch {|error|
+        stop-on-interrupt $error
+      }
       error make {
         msg: $"Mounting ($what) failed: it took more than ($settings.timeout) seconds"
       }
@@ -538,6 +591,7 @@ export def --env "external mounted" [
   let outcome = try {
     { result: (do --env $body) }
   } catch {|error|
+    stop-on-interrupt $error
     { error: ($error.msg? | default "something went wrong") }
   }
   unmount $directory $report $settings.timeout
@@ -893,7 +947,8 @@ def openbao-secret [id: string, key: string, machine: any] {
   # the secret, so it gets an error of its own
   let read = try {
     $output | from json
-  } catch {
+  } catch {|error|
+    stop-on-interrupt $error
     error make { msg: $"OpenBao answered with no JSON for ($path)" }
   }
 
@@ -1070,7 +1125,8 @@ def confirm [what: string] {
   let confirmed = try {
     ^gum confirm $"($what)? This cannot be undone."
     true
-  } catch {
+  } catch {|error|
+    stop-on-interrupt $error
     false
   }
   if not $confirmed {

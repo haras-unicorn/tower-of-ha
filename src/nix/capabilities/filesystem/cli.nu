@@ -38,6 +38,7 @@ def "main backup filesystem" [
             "filesystem" $backup $frozen)
           { snapshot: $snapshot }
         } catch {|error|
+          toh-cli stop-on-interrupt $error
           { error: ($error.msg? | default "something went wrong") }
         }
         filesystem-forget $frozen

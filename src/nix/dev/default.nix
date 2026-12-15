@@ -451,6 +451,13 @@
             '';
           };
 
+          interrupts = {
+            packages = [ pkgs.nushell ];
+            commands = ''
+              nu src/nix/dev/interrupts.nu --root "$PWD"
+            '';
+          };
+
           cspell = {
             packages = [ cspellWrapped ];
             commands = "cspell lint . --no-progress";

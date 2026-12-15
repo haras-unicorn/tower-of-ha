@@ -61,7 +61,8 @@ def "main login" [
     # holds the token, so it gets an error of its own
     let login = try {
       $answer | from json | get auth
-    } catch {
+    } catch {|error|
+      toh-cli stop-on-interrupt $error
       error make { msg: "OpenBao answered the login with no token" }
     }
 
@@ -83,7 +84,8 @@ def secrets-checkout []: nothing -> string {
       "Finding the checkout of the deployment"
       [git rev-parse --show-toplevel])
       | str trim
-  } catch {
+  } catch {|error|
+    toh-cli stop-on-interrupt $error
     error make {
       msg: "Run this in a checkout of the repository of the deployment"
     }

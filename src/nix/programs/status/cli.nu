@@ -71,7 +71,8 @@ def status-systemd [machine: record]: nothing -> any {
       $machine $status_program.port [sh -c $script]
       --options [$"ConnectTimeout=($status_program.timeout)"]
       --settings { timeout: ($status_program.timeout * 2) })
-  } catch {
+  } catch {|error|
+    toh-cli stop-on-interrupt $error
     null
   }
   if $output == null {
@@ -96,6 +97,7 @@ def status-check [machine: record, check: record, tls: any]: nothing -> record {
       status-tcp $subject $check $tls
     }
   } catch { |error|
+    toh-cli stop-on-interrupt $error
     $error.msg
   }
   { name: $check.backend, healthy: ($problem == null), problem: $problem }
@@ -190,6 +192,7 @@ def status-alerts [ca: any]: nothing -> any {
         }
     { firing: $firing, problem: null }
   } catch { |error|
+    toh-cli stop-on-interrupt $error
     { firing: [], problem: $error.msg }
   }
 }
