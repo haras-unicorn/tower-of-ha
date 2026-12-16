@@ -50,7 +50,7 @@ def "main restore" [
     let what = $"Restoring every capability from the backup ($picked.backup)"
     let capabilities = backup-capabilities
       | where {|capability| $capability in $picked.capabilities }
-    toh-cli change --destructive $what {
+    toh-cli change --destructive "everything" $what {
       for capability in $capabilities {
         (toh-cli external step "restore-capability"
           $"Restoring ($capability)" (application file)

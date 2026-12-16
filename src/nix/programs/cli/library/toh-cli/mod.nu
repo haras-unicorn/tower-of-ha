@@ -120,23 +120,24 @@ def exit-on-interrupt [error: record] {
 }
 
 # Makes one change, which a dry run only shows, as the output `dry-run`. A
-# destructive change asks first in the terminal, and without a terminal it
-# needs yes or dry run. An output that says what the change did goes in its
-# closure, so that a dry run does not show it.
+# destructive change goes on in the terminal only once the person typed the
+# name of what it overwrites, so that they know which thing they lose, and
+# without a terminal it needs yes or dry run. An output that says what the
+# change did goes in its closure, so that a dry run does not show it.
 export def --env change [
   what: string # The change, like "Deleting the user alice"
   make: closure # What makes it, which returns what the command needs of it
-  --destructive # Whether it cannot be undone
+  --destructive: string # What it overwrites, when it cannot be undone
 ] {
   let mode = mode
   if $mode.changes == "dry-run" {
     log --quiet $"Dry run, skipped: ($what)"
-    output "dry-run" { change: $what, destructive: $destructive }
+    output "dry-run" { change: $what, destructive: ($destructive != null) }
     return null
   }
 
-  if $destructive and $mode.changes == "ask" {
-    confirm $what
+  if $destructive != null and $mode.changes == "ask" {
+    confirm $what $destructive
   }
 
   log $"($what)..."
@@ -1137,7 +1138,7 @@ def refuse-secret-arguments [what: string, command: list<string>] {
   }
 }
 
-def confirm [what: string] {
+def confirm [what: string, name: string] {
   if not (interactive) {
     error make {
       msg: (
@@ -1147,15 +1148,19 @@ def confirm [what: string] {
     }
   }
 
-  let confirmed = try {
-    above-spinner { ^gum confirm $"($what)? This cannot be undone." }
-    true
+  let header = (
+    $"($what) cannot be undone. To go on, type ($name), the name of what it"
+    + " overwrites:"
+  )
+  let typed = try {
+    above-spinner { ^gum input --header $header --placeholder $name }
+      | str trim
   } catch {|error|
     stop-on-interrupt $error
-    false
+    ""
   }
-  if not $confirmed {
-    error make { msg: $"($what): cancelled" }
+  if $typed != $name {
+    error make { msg: $"($what): cancelled, since ($name) was not typed" }
   }
 }
 

@@ -92,7 +92,7 @@ def "main restore s3" [
     let which = $bucket | default "every bucket"
     let what = $"Restoring ($which) from the backup ($backup)"
 
-    toh-cli change --destructive $what {
+    toh-cli change --destructive ($bucket | default "s3") $what {
       let snapshot = (toh-cli external backup-snapshots "s3-restore-snapshots"
         "s3" $backup)
         | last

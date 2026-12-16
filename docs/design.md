@@ -863,10 +863,12 @@ should reach it.
   the rest of the arguments:
   - The output: text, JSON, YAML or TOML.
   - The changes: ask, yes or dry run. A destructive change asks first in the
-    terminal and other changes do not ask; `--yes` skips the question. A dry run
-    reads all it needs and changes nothing, and its result is the list of
-    changes it would make. Yes and dry run together make no sense, so they are
-    one setting.
+    terminal, by having the person type the name of what it overwrites, like
+    `forgejo` for a restore of that database, so that a quick yes does not lose
+    the wrong thing; other changes do not ask, and `--yes` skips the question. A
+    dry run reads all it needs and changes nothing, and its result is the list
+    of changes it would make. Yes and dry run together make no sense, so they
+    are one setting.
   - The interaction: terminal, or script for no prompts and no log file, the log
     lines on stderr, and a short, specific message when something fails.
 - **Stdout holds only the result**, in the format of the output mode. Messages

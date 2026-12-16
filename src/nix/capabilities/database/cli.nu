@@ -85,7 +85,7 @@ def "main restore database" [
     let which = $database | default "every database"
     let what = $"Restoring ($which) from the backup ($backup)"
 
-    toh-cli change --destructive $what {
+    toh-cli change --destructive ($database | default "database") $what {
       let dumps = (toh-cli external backup-snapshots "database-restore-backup"
         "database" $backup)
         | each {|snapshot|

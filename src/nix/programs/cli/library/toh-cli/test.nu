@@ -88,7 +88,7 @@ def main [] {
 
     "a dry run shows a change and makes none": {
       let script = (
-        "use toh-cli; toh-cli change 'Deleting it' --destructive"
+        "use toh-cli; toh-cli change 'Deleting it' --destructive it"
         + " { error make { msg: 'the change ran' } }"
       )
       let shown = with-env {
@@ -105,14 +105,14 @@ def main [] {
 
     "a destructive change with nobody to ask needs yes or dry run": {
       let error = with-env { TOH_CLI_CHANGES: "ask" } {
-        failure { toh-cli change "Deleting it" --destructive { "deleted" } }
+        failure { toh-cli change "Deleting it" --destructive it { "deleted" } }
       }
       assert str contains $error "needs yes or dry run"
     }
 
     "yes makes a destructive change": {
       let result = with-env { TOH_CLI_CHANGES: "yes" } {
-        toh-cli change "Deleting it" --destructive { "deleted" }
+        toh-cli change "Deleting it" --destructive it { "deleted" }
       }
       assert equal $result "deleted"
     }

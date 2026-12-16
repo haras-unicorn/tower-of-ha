@@ -71,7 +71,7 @@ def "main restore filesystem" [
     let what = $"Restoring ($which) from the backup ($backup)"
     let inside = $directory | default "/" | path split | skip 1
 
-    toh-cli change --destructive $what {
+    toh-cli change --destructive ($directory | default "filesystem") $what {
       let snapshots = (toh-cli external backup-snapshots "filesystem-restore"
         "filesystem" $backup)
       let snapshot = $snapshots | last

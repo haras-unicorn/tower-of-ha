@@ -1305,7 +1305,12 @@ command has any; what is missing is asked for with gum. And how text looks is
 decided (see the [design](./design.md#cli)): tagged outputs, with a mustache
 template of Markdown per tag, shown by glow. `toh status` came first, then on
 2026-12-16 every other command, and the steps of a command in a spinner. A dry
-run shows each change it skips as it goes, instead of a plan at the end.
+run shows each change it skips as it goes, instead of a plan at the end. Then,
+the same day, the polish of the terminal: what a passed-through program printed
+shows in a code block, and a pipe gets it as it is; times read as how long ago
+or from now they are; what went wrong shows as Markdown on stderr; and a
+destructive change asks the person to type the name of what it overwrites,
+instead of a yes.
 
 Found on the way, for a later step: the answers of the preview and the templates
 of the outputs are not scoped to the capabilities and implementations. The
