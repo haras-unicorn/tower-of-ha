@@ -85,3 +85,5 @@ ignoreWords:
   - etcdutl
   - fetchpatch
   - subtest
+  - amtool
+  - userinfo

@@ -1,0 +1,21 @@
+## {{{issuer}}}
+
+{{#problem}}
+✗ Its discovery document is wrong: {{{problem}}}
+{{/problem}}
+{{^problem}}
+✓ It answers with its discovery document.
+
+- Authorization: <{{{authorization}}}>
+- Token: <{{{token}}}>
+- User info: <{{{userinfo}}}>
+{{/problem}}
+
+### Clients
+
+{{#clients}}
+- **{{{name}}}**, back to {{#redirects}}<{{{.}}}> {{/redirects}}{{^redirects}}nowhere{{/redirects}}
+{{/clients}}
+{{^clients}}
+No app is a client.
+{{/clients}}

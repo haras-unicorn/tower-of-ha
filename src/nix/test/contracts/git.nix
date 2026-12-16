@@ -20,6 +20,8 @@
 
       clientMeta = machines.client.toh.meta;
       clientCapabilities = machines.client.toh.capabilities;
+      clientGit = clientCapabilities.git;
+      clientRepository = "${clientGit.url}:${builtins.toString clientGit.http.port}/${clientGit.users.${app}.name}/${app}.git";
 
       # NOTE: every value is a branch of its own, pushed from a new repository
       failover = selfLib.test.contract.failover {
@@ -106,6 +108,8 @@
 
                 toh.programs.pki.installCa = true;
 
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [ contract ];
               };
           })
@@ -113,6 +117,13 @@
             toh.test.commands.suffix = ''
               client.wait_until_succeeds("contract-git push", timeout=WAIT_STACK)
               client.wait_until_succeeds("contract-git clone | grep -qx ${value}", timeout=WAIT_UP)
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "git";
+                arguments = "ls-remote ${clientRepository}";
+                server = "client";
+              }}
 
               ${failover}
             '';

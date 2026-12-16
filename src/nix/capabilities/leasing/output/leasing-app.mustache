@@ -1,0 +1,19 @@
+## {{{app}}}
+
+{{#held}}
+✓ {{#holders}}**{{{.}}}**{{/holders}} holds the lease and runs
+{{#services}}`{{{.}}}` {{/services}}
+{{/held}}
+{{#free}}
+✗ No machine runs {{#services}}`{{{.}}}` {{/services}}
+{{/free}}
+{{^held}}
+{{^free}}
+✗ More than one machine runs {{#services}}`{{{.}}}` {{/services}}:
+{{#holders}}**{{{.}}}** {{/holders}}
+{{/free}}
+{{/held}}
+
+{{#unasked}}
+- **{{{machine}}}** does not answer: {{{problem}}}
+{{/unasked}}

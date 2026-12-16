@@ -1318,6 +1318,20 @@ answers are one `answers.toml` for every call site, and the preview takes every
 `cli.nu` and template of the repository, and not the parts a cluster has. And
 some capabilities have no commands of the CLI at all.
 
+Then, on 2026-12-16, every capability got commands (see the
+[design](./design.md#cli)): `toh git`, `toh share` and `toh chat` as the users
+of the apps, `toh actions` with the runs of a repository, `toh alerts` through
+amtool, `toh alerts-chat test`, `toh metrics`, `toh webchat` and `toh oidc`, and
+the read-only `toh time`, `toh vpn`, `toh proxy`, `toh dns` and `toh leasing`,
+which ask every machine that serves them. Changed on the way: the secret of an
+app on its machines has the key it has in the cluster, like
+`forgejo-website-pass` and not `forgejo-user-website-pass`, so that the CLI
+reads it by one key from OpenBao and from sops; and `toh.programs.cli.timeout`
+is the timeout of every command that asks machines, which `toh status` takes by
+default. The contract tests run the new commands, except those of the vpn, whose
+layouts of networks have no machine with the CLI, and of leasing, whose test has
+no shell to ask systemd through.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

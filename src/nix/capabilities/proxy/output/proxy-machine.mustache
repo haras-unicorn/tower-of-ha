@@ -1,0 +1,13 @@
+## {{{machine}}} ({{{address}}})
+
+{{#ports}}
+{{#problem}}
+- ✗ **{{{port}}}** ({{{services}}}): {{{problem}}}
+{{/problem}}
+{{^problem}}
+- ✓ **{{{port}}}** ({{{services}}})
+{{/problem}}
+{{/ports}}
+{{^ports}}
+No service of the cluster has a port on the proxies.
+{{/ports}}

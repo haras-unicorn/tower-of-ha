@@ -49,6 +49,8 @@
 
                 toh.programs.pki.installCa = true;
 
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [
                   (pkgs.writeShellApplication {
                     name = "contract-alerts-chat";
@@ -103,6 +105,10 @@
               client.wait_until_succeeds("contract-alerts-chat login", timeout=WAIT_STACK)
               client.wait_until_succeeds(
                 "contract-alerts-chat read | grep -F ${alert} > /dev/null", timeout=WAIT_ALERT
+              )
+              client.succeed("toh alerts-chat test")
+              client.wait_until_succeeds(
+                "contract-alerts-chat read | grep -F TohCliTest > /dev/null", timeout=WAIT_UP
               )
             '';
           }

@@ -89,6 +89,8 @@
         {
           toh.capabilities.share.apps.${app} = { };
 
+          toh.programs.cli.enable = true;
+
           environment.systemPackages = [ contract ];
         };
     in
@@ -108,6 +110,13 @@
             toh.test.commands.suffix = ''
               client.wait_until_succeeds("contract-share write", timeout=WAIT_STACK)
               reader.wait_until_succeeds("contract-share read | grep -qx ${value}", timeout=WAIT_UP)
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "share";
+                arguments = "ls";
+                server = "client";
+              }}
 
               ${failover}
             '';

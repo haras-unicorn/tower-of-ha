@@ -1,0 +1,9 @@
+## Runs of {{{repository}}}
+
+{{#runs}}
+- **#{{{number}}} {{{workflow}}}**: {{{status}}}, queued {{{queued}}} on
+  `{{{branch}}}` by {{{event}}}{{#title}}: {{{title}}}{{/title}}
+{{/runs}}
+{{^runs}}
+No action ran in this repository yet.
+{{/runs}}

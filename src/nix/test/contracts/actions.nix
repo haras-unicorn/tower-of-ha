@@ -105,6 +105,8 @@
 
                 toh.programs.pki.installCa = true;
 
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [ contract ];
               };
           })
@@ -115,6 +117,14 @@
                 "contract-actions status | grep -x -E 'success|failure'", timeout=WAIT_STACK
               )
               assert contract_status.strip() == "success", contract_status
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "git";
+                command = "actions";
+                arguments = "--repository ${git.users.${app}.name}/${app}";
+                server = "client";
+              }}
             '';
           }
         ]

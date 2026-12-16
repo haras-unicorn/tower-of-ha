@@ -266,11 +266,16 @@ in
 
               toh.programs.pki.installCa = true;
 
+              toh.programs.cli.enable = true;
+
               environment.systemPackages = [ contract ];
             };
 
+          # NOTE: grep counts the ports that take no connection, and prints
+          # 0 when there are none
           commands = ''
             client.wait_until_succeeds("contract-proxy / | grep -qx ${builtins.toString defaultPort}", timeout=WAIT_STACK)
+            client.wait_until_succeeds("toh proxy | grep -c '✗' | grep -qx 0", timeout=WAIT_UP)
             ${reaches {
               path = "${routedPath}/anything";
               port = routePorts.prefix;

@@ -326,6 +326,172 @@ delay = 0.3
 [shell-copy]
 like = "nothing"
 
+# toh git and toh actions
+
+[git-password]
+like = "openbao"
+
+[git-authority]
+like = "openbao"
+
+[git-command]
+delay = 0.4
+stdout = """
+3f9c2e1 Publish the notes of the meeting
+8a7b6c5 Add the page about the cluster
+"""
+
+[actions-password]
+like = "openbao"
+
+[actions-authority]
+like = "openbao"
+
+[actions-repositories]
+delay = 0.2
+stdout = '[{"full_name": "website/site"}, {"full_name": "website/notes"}]'
+
+[actions-runs]
+delay = 0.3
+stdout = '''
+{"total_count": 2, "workflow_runs": [
+  {"run_number": 12, "name": "build.yaml", "display_title": "Publish the notes of the meeting", "head_branch": "main", "event": "push", "status": "success", "created_at": "2026-12-16T09:12:40Z"},
+  {"run_number": 11, "name": "build.yaml", "display_title": "Add the page about the cluster", "head_branch": "main", "event": "push", "status": "failure", "created_at": "2026-12-15T17:03:12Z"}
+]}
+'''
+
+# toh share
+
+[share-password]
+like = "openbao"
+
+[share-session]
+like = "nothing"
+
+[share-command]
+delay = 0.3
+stdout = """
+  .                                   D        0  Tue Dec 15 18:30:02 2026
+  ..                                  D        0  Tue Dec 15 18:30:02 2026
+  scan-0042.pdf                       N   482311  Wed Dec 16 08:14:55 2026
+"""
+
+# toh chat
+
+[chat-password]
+like = "openbao"
+
+[chat-authority]
+like = "openbao"
+
+[chat-login]
+delay = 0.3
+stdout = '{"user_id": "@toh-alerts:chat.toh.example", "access_token": "fake-token", "device_id": "PREVIEW"}'
+
+[chat-room]
+delay = 0.1
+stdout = '{"room_id": "!alerts:chat.toh.example", "servers": ["chat.toh.example"]}'
+
+[chat-messages]
+delay = 0.2
+stdout = '''
+{"chunk": [
+  {"type": "m.room.message", "sender": "@toh-alerts:chat.toh.example", "origin_server_ts": 1797415200000, "content": {"msgtype": "m.text", "body": "Resolved: DiskFull on cedar"}},
+  {"type": "m.room.member", "sender": "@alice:chat.toh.example", "origin_server_ts": 1797411600000, "content": {"membership": "join"}},
+  {"type": "m.room.message", "sender": "@toh-alerts:chat.toh.example", "origin_server_ts": 1797408000000, "content": {"msgtype": "m.text", "body": "Firing: DiskFull on cedar"}}
+]}
+'''
+
+[chat-send]
+delay = 0.2
+stdout = '{"event_id": "$fake"}'
+
+[chat-logout]
+like = "nothing"
+
+# toh webchat
+
+[webchat-authority]
+like = "openbao"
+
+[webchat-check]
+stdout = "200"
+delay = 0.2
+
+# toh alerts and toh alerts-chat
+
+[alerts-authority]
+like = "openbao"
+
+[alerts-command]
+delay = 0.3
+stdout = """
+Alertname  Starts At                Summary                  State
+DiskFull   2026-12-16 08:00:00 UTC  cedar has 3% disk left   active
+"""
+
+[alerts-chat-authority]
+like = "openbao"
+
+[alerts-chat-test]
+like = "nothing"
+
+# toh metrics
+
+[metrics-authority]
+like = "openbao"
+
+[metrics-query]
+delay = 0.3
+stdout = '''
+{"status": "success", "data": {"resultType": "vector", "result": [
+  {"metric": {"__name__": "up", "job": "node", "machine": "ash"}, "value": [1797415200, "1"]},
+  {"metric": {"__name__": "up", "job": "node", "machine": "birch"}, "value": [1797415200, "1"]},
+  {"metric": {"__name__": "up", "job": "node", "machine": "cedar"}, "value": [1797415200, "1"]}
+]}}
+'''
+
+# toh dns, toh time, toh vpn, toh proxy and toh leasing
+
+[dns-query]
+stdout = "10.0.0.1\n10.0.0.2\n10.0.0.3\n"
+delay = 0.1
+
+[time-query]
+stdout = "server {{subject}}, stratum 3, offset +0.000412, delay 0.00183\n"
+delay = 0.2
+
+[vpn-ping]
+delay = 0.1
+stdout = """
+PING {{subject}} 56(84) bytes of data.
+64 bytes from {{subject}}: icmp_seq=1 ttl=64 time=0.84 ms
+"""
+
+[proxy-connect]
+like = "nothing"
+
+[leasing-services]
+delay = 0.3
+stdout = "inactive\ninactive\ninactive\n"
+
+[leasing-services.on.ash]
+stdout = "active\nactive\ninactive\n"
+
+[leasing-services.on.birch]
+stdout = "inactive\ninactive\nactive\n"
+
+# toh oidc
+
+[oidc-authority]
+like = "openbao"
+
+[oidc-discovery]
+delay = 0.2
+stdout = '''
+{"issuer": "https://auth.toh.example", "authorization_endpoint": "https://auth.toh.example/api/oidc/authorization", "token_endpoint": "https://auth.toh.example/api/oidc/token", "userinfo_endpoint": "https://auth.toh.example/api/oidc/userinfo"}
+'''
+
 # toh login and toh secrets generate
 
 [login-ldap]

@@ -1,0 +1,17 @@
+## {{{name}}} ({{{type}}})
+
+{{#servers}}
+{{#problem}}
+- ✗ **{{{machine}}}** ({{{address}}}) does not answer: {{{problem}}}
+{{/problem}}
+{{^problem}}
+- **{{{machine}}}** ({{{address}}}): {{#answers}}`{{{.}}}` {{/answers}}{{^answers}}no record{{/answers}}
+{{/problem}}
+{{/servers}}
+
+{{#agree}}
+✓ Every machine that answers says the same.
+{{/agree}}
+{{^agree}}
+✗ The machines disagree.
+{{/agree}}

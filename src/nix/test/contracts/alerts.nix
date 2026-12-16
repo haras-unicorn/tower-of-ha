@@ -40,6 +40,8 @@
 
                 toh.programs.pki.installCa = true;
 
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [
                   pkgs.curl
                   pkgs.jq
@@ -54,6 +56,7 @@
                 " | jq --exit-status 'length == 1'",
                 timeout=WAIT_STACK,
               )
+              client.wait_until_succeeds("toh alerts | grep -F ${alert}", timeout=WAIT_UP)
             '';
           }
         ]

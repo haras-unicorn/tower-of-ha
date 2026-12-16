@@ -78,6 +78,12 @@ in
 {
   self.lib.programs.pki = {
     inherit tlsLeaf sopsSecrets;
+
+    /**
+      The key in cryl of the certificate of the CA of the cluster, which a
+      client of a service behind the proxy, like the CLI, checks it with.
+    */
+    authority = "openssl-ca-public";
   };
 
   self.unitTests.pki = {

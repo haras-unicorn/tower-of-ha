@@ -38,6 +38,8 @@
             names.${webchat.host} = clientMeta.relays;
             client = {
               toh.programs.pki.installCa = true;
+
+              toh.programs.cli.enable = true;
             };
           })
           {
@@ -50,6 +52,8 @@
               contract_config = contract_json.loads(client.succeed("curl -sf ${webchat.url}/config.json"))
               contract_server = contract_config["default_server_config"]["m.homeserver"]["base_url"]
               assert contract_server == "${capabilities.chat.url}", contract_server
+
+              client.wait_until_succeeds("toh webchat | grep -F 'It opens'", timeout=WAIT_UP)
             '';
           }
         ]

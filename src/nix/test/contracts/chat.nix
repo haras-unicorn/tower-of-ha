@@ -118,6 +118,8 @@
 
           toh.programs.pki.installCa = true;
 
+          toh.programs.cli.enable = true;
+
           systemd.tmpfiles.rules = [ "d ${stateDirectory} 0700 ${app} ${app} -" ];
 
           environment.systemPackages = [ contract ];
@@ -141,6 +143,13 @@
               client.wait_until_succeeds("contract-chat write", timeout=WAIT_STACK)
               reader.wait_until_succeeds("contract-chat login", timeout=WAIT_SETTLE)
               reader.wait_until_succeeds("contract-chat read | grep -x ${value} > /dev/null", timeout=WAIT_UP)
+
+              ${selfLib.test.contract.cli {
+                inherit machines;
+                capability = "chat";
+                arguments = "| grep -F ${value}";
+                server = "client";
+              }}
 
               ${failover}
             '';

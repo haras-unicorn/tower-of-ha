@@ -841,6 +841,17 @@ should reach it.
   only where data is not enough. A command is there when an implementation
   provides its capability to the cluster; the ACL of step 12 narrows that to
   what the machine and its person can reach.
+- **Every capability has commands** (decided on 2026-12-16). They reach the
+  capability through the protocol it speaks, not through a tool of one of its
+  implementations, unless the API of the software is the protocol, like the API
+  of Alertmanager for `alerts` or of Forgejo for `actions`. A capability that
+  people use gets a command that reaches and administers it as one of the users
+  of its apps, picked with `--user` like every login, until the ACL of step 12
+  has people of their own: git with the login, smbclient on a share, the client
+  API of Matrix, amtool, a query of the metrics. A capability that serves
+  machines and has nothing to administer, like time, the vpn, the proxy, DNS or
+  leasing, gets a read-only command that asks every machine that serves it, like
+  the time of each over NTP or a ping of each member of the vpn.
 - **Nix declares what the cluster needs, the CLI adds the rest.** The users and
   everything else that the cluster cannot work without are declared in Nix and
   stay for good. A deployment adds everything else for its own purposes through

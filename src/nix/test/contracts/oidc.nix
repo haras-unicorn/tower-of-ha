@@ -98,6 +98,8 @@
 
                 toh.programs.pki.installCa = true;
 
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [ contract ];
               };
           })
@@ -106,6 +108,7 @@
               client.wait_until_succeeds("contract-oidc", timeout=WAIT_STACK)
               output = client.succeed("contract-oidc wrong-secret 2>&1 || true")
               assert "error: 401" in output, output
+              client.wait_until_succeeds("toh oidc | grep -F 'It answers'", timeout=WAIT_UP)
 
               ${failover}
             '';

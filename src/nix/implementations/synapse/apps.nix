@@ -18,6 +18,8 @@
 
         chatName = app: "toh-${app}";
 
+        roomOf = app: "#${chatName app}:${config.toh.capabilities.chat.serverName}";
+
         inherit
           (selfLib.apps.ofCapability config {
             service = "synapse";
@@ -71,10 +73,29 @@
             {
               ${name} = {
                 name = chatName name;
-                password = config.toh.meta.sops.secrets."synapse-user-${name}-pass".path;
-                room = "#${chatName name}:${config.toh.capabilities.chat.serverName}";
+                password = config.toh.meta.sops.secrets."synapse-${name}-pass".path;
+                room = roomOf name;
               };
             }
+          );
+
+          # NOTE: the secret of an app has the key it has in the cluster on
+          # the machines of the app, so the CLI reads it by one key from
+          # OpenBao and from sops
+          toh.capabilities.chat.logins = lib.mkIf (selfLib.implementing.provides config "chat" "synapse") (
+            builtins.listToAttrs (
+              builtins.map (
+                { name, ... }:
+                {
+                  inherit name;
+                  value = {
+                    name = chatName name;
+                    room = roomOf name;
+                    password = "synapse-${name}-pass";
+                  };
+                }
+              ) clusterApps
+            )
           );
 
           # NOTE: users and rooms are made through the main process, so the
@@ -113,7 +134,7 @@
             (mergeByMachineApps (
               { name, ... }@app:
               {
-                "synapse-user-${name}-pass" = {
+                "synapse-${name}-pass" = {
                   owner = app.user;
                   group = app.group;
                   mode = "0400";
@@ -145,13 +166,13 @@
               { name, ... }:
               [
                 {
-                  "synapse-user-${name}-pass" = {
+                  "synapse-${name}-pass" = {
                     generations = [
                       {
                         generator = "copy";
                         arguments = {
                           from = "cluster/synapse-${name}-pass";
-                          to = "synapse-user-${name}-pass";
+                          to = "synapse-${name}-pass";
                         };
                       }
                     ];

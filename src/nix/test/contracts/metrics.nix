@@ -49,6 +49,8 @@
 
                 toh.programs.pki.installCa = true;
 
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [
                   pkgs.curl
                   pkgs.jq
@@ -62,6 +64,7 @@
                 " | jq --exit-status '.data.result[0].value[1] == \"${value}\"'",
                 timeout=WAIT_STACK,
               )
+              client.wait_until_succeeds("toh metrics ${metric} | grep -F ': ${value}'", timeout=WAIT_UP)
             '';
           }
         ]

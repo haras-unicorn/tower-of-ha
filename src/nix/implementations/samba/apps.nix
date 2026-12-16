@@ -68,9 +68,27 @@
               ${name} = {
                 inherit name;
                 user = name;
-                password = config.toh.meta.sops.secrets."samba-user-${name}-pass".path;
+                password = config.toh.meta.sops.secrets."samba-${name}-pass".path;
               };
             }
+          );
+
+          # NOTE: the secret of an app has the key it has in the cluster on
+          # the machines of the app, so the CLI reads it by one key from
+          # OpenBao and from sops
+          toh.capabilities.share.logins = lib.mkIf (selfLib.implementing.provides config "share" "samba") (
+            builtins.listToAttrs (
+              builtins.map (
+                { name, ... }:
+                {
+                  inherit name;
+                  value = {
+                    share = name;
+                    password = "samba-${name}-pass";
+                  };
+                }
+              ) clusterApps
+            )
           );
 
           users.groups = mergeByClusterApps ({ name, ... }: { ${name} = { }; });
@@ -124,7 +142,7 @@
             (mergeByMachineApps (
               { name, ... }@app:
               {
-                "samba-user-${name}-pass" = {
+                "samba-${name}-pass" = {
                   owner = app.user;
                   group = app.group;
                   mode = "0400";
@@ -156,13 +174,13 @@
               { name, ... }:
               [
                 {
-                  "samba-user-${name}-pass" = {
+                  "samba-${name}-pass" = {
                     generations = [
                       {
                         generator = "copy";
                         arguments = {
                           from = "cluster/samba-${name}-pass";
-                          to = "samba-user-${name}-pass";
+                          to = "samba-${name}-pass";
                         };
                       }
                     ];

@@ -189,3 +189,113 @@ userShell = "loginShell"
 [variables.TOH_CLI_LDAP.logins.admin]
 distinguishedName = "uid=admin,ou=people,dc=toh,dc=example"
 password = "lldap-admin-pass"
+
+[variables.TOH_CLI_GIT]
+url = "https://git.toh.example"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_GIT.logins]
+website = { password = "forgejo-website-pass" }
+builder = { password = "forgejo-builder-pass" }
+
+[variables.TOH_CLI_ACTIONS]
+url = "https://git.toh.example"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_ACTIONS.logins]
+website = { password = "forgejo-website-pass" }
+builder = { password = "forgejo-builder-pass" }
+
+[variables.TOH_CLI_SHARE]
+host = "share.service.toh"
+port = 10445
+
+[variables.TOH_CLI_SHARE.logins]
+scanner = { share = "scanner", password = "samba-scanner-pass" }
+
+[variables.TOH_CLI_CHAT]
+url = "https://chat.toh.example:443"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_CHAT.logins.alerts]
+name = "toh-alerts"
+room = "#toh-alerts:chat.toh.example"
+password = "synapse-alerts-pass"
+
+[variables.TOH_CLI_WEBCHAT]
+url = "https://element.toh.example:443"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_ALERTS]
+url = "https://alerts.toh.example:443"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_ALERTS_CHAT]
+url = "https://alerts-chat.toh.example:443/alerts/toh"
+invite = ["@alice:chat.toh.example"]
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_METRICS]
+url = "https://metrics.toh.example:443"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_DNS]
+timeout = 5
+servers = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }
+
+[variables.TOH_CLI_LEASING]
+port = 22
+timeout = 5
+
+[variables.TOH_CLI_LEASING.apps]
+synapse = { services = [
+  "matrix-synapse",
+  "synapse-apps",
+], machines = [
+  "ash",
+  "birch",
+  "cedar",
+] }
+samba = { services = ["samba-smbd"], machines = ["ash", "birch", "cedar"] }
+
+[variables.TOH_CLI_LEASING.machines]
+ash = { address = "10.0.0.1", user = "toh" }
+birch = { address = "10.0.0.2", user = "toh" }
+cedar = { address = "10.0.0.3", user = "toh" }
+
+[variables.TOH_CLI_TIME]
+timeout = 5
+servers = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }
+
+[variables.TOH_CLI_VPN]
+timeout = 5
+members = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }
+
+[variables.TOH_CLI_PROXY]
+timeout = 5
+proxies = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }
+ports = [
+  { port = 25, services = [
+    "maddy-submit",
+  ] },
+  { port = 443, services = [
+    "forgejo",
+    "synapse",
+    "element",
+    "authelia",
+  ] },
+  { port = 15432, services = [
+    "patroni",
+  ] },
+  { port = 16379, services = [
+    "valkey",
+  ] },
+]
+
+[variables.TOH_CLI_OIDC]
+issuer = "https://auth.toh.example"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_OIDC.clients]
+forgejo = ["https://forgejo.toh.example/user/oauth2/forgejo/callback"]
+synapse = ["https://chat.toh.example/_synapse/client/oidc/callback"]

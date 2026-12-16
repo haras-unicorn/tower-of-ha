@@ -64,9 +64,24 @@
             {
               ${name} = {
                 inherit name;
-                password = config.toh.meta.sops.secrets."forgejo-user-${name}-pass".path;
+                password = config.toh.meta.sops.secrets."forgejo-${name}-pass".path;
               };
             }
+          );
+
+          # NOTE: the secret of an app has the key it has in the cluster on
+          # the machines of the app, so the CLI reads it by one key from
+          # OpenBao and from sops
+          toh.capabilities.git.logins = lib.mkIf (selfLib.implementing.provides config "git" "forgejo") (
+            builtins.listToAttrs (
+              builtins.map (
+                { name, ... }:
+                {
+                  inherit name;
+                  value.password = "forgejo-${name}-pass";
+                }
+              ) clusterApps
+            )
           );
 
           systemd.services.forgejo-apps = lib.mkIf (cfg.enable && clusterApps != [ ]) (
@@ -102,7 +117,7 @@
             (mergeByMachineApps (
               { name, ... }@app:
               {
-                "forgejo-user-${name}-pass" = {
+                "forgejo-${name}-pass" = {
                   owner = app.user;
                   group = app.group;
                   mode = "0400";
@@ -134,13 +149,13 @@
               { name, ... }:
               [
                 {
-                  "forgejo-user-${name}-pass" = {
+                  "forgejo-${name}-pass" = {
                     generations = [
                       {
                         generator = "copy";
                         arguments = {
                           from = "cluster/forgejo-${name}-pass";
-                          to = "forgejo-user-${name}-pass";
+                          to = "forgejo-${name}-pass";
                         };
                       }
                     ];

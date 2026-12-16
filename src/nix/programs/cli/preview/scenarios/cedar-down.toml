@@ -1,5 +1,6 @@
 # cedar does not answer at all, and birch lost its copy of the database: what
-# `toh status` shows then, and what `toh deploy --machine cedar` fails with.
+# `toh status` shows then, what the read-only commands like `toh vpn` and
+# `toh leasing` show, and what `toh deploy --machine cedar` fails with.
 # Changes the answers of `answers.toml`, in the same shape.
 
 [status-systemd.on.cedar]
@@ -38,6 +39,51 @@ stdout = '''
   {"labels": {"alertname": "ServiceFailed", "severity": "warning", "instance": "birch"}, "annotations": {"summary": "patroni.service failed on birch"}, "startsAt": "2026-12-15T08:14:41.020Z"}
 ]
 '''
+
+[dns-query.on.cedar]
+exit_code = 9
+stdout = ";; communications error to 10.0.0.3#53: timed out\n"
+delay = 5
+
+[time-query.on.cedar]
+exit_code = 1
+stderr = "ntpdate[1234]: no server suitable for synchronization found\n"
+delay = 5
+
+[vpn-ping.on.cedar]
+exit_code = 1
+stdout = """
+PING 10.0.0.3 56(84) bytes of data.
+
+--- 10.0.0.3 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+"""
+delay = 5
+
+[proxy-connect.on.cedar-25]
+exit_code = 1
+stderr = "socat[1234] E connect(5, AF=2 10.0.0.3:25, 16): Connection timed out\n"
+delay = 5
+
+[proxy-connect.on.cedar-443]
+exit_code = 1
+stderr = "socat[1234] E connect(5, AF=2 10.0.0.3:443, 16): Connection timed out\n"
+delay = 5
+
+[proxy-connect.on.cedar-15432]
+exit_code = 1
+stderr = "socat[1234] E connect(5, AF=2 10.0.0.3:15432, 16): Connection timed out\n"
+delay = 5
+
+[proxy-connect.on.cedar-16379]
+exit_code = 1
+stderr = "socat[1234] E connect(5, AF=2 10.0.0.3:16379, 16): Connection timed out\n"
+delay = 5
+
+[leasing-services.on.cedar]
+exit_code = 255
+stderr = "ssh: connect to host 10.0.0.3 port 22: Connection timed out\n"
+delay = 5
 
 [deploy-as-root.on.cedar]
 exit_code = 255

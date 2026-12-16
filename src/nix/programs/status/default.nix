@@ -57,7 +57,8 @@
         options.toh.programs.status = {
           timeout = lib.mkOption {
             type = lib.types.ints.positive;
-            default = 5;
+            default = config.toh.programs.cli.timeout;
+            defaultText = lib.literalExpression "config.toh.programs.cli.timeout";
             description = ''
               Seconds `toh status` waits for a machine or a health check to
               answer before it counts it as down.
@@ -140,7 +141,7 @@
                   inherit machines;
                   inherit alerts;
                   keys = {
-                    ca = "openssl-ca-public";
+                    ca = selfLib.programs.pki.authority;
                     public = "toh-cli-public";
                     private = "toh-cli-private";
                   };

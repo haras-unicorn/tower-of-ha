@@ -43,6 +43,8 @@
           };
         in
         {
+          toh.programs.cli.enable = true;
+
           environment.systemPackages = [ contract ];
         };
     in
@@ -59,6 +61,7 @@
           {
             toh.test.commands.suffix = ''
               client.wait_until_succeeds("contract-time", timeout=WAIT_STACK)
+              client.wait_until_succeeds("toh time | grep -F 'says it is'", timeout=WAIT_UP)
             '';
           }
         ]

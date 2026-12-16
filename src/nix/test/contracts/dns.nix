@@ -41,12 +41,15 @@
                 };
               in
               {
+                toh.programs.cli.enable = true;
+
                 environment.systemPackages = [ contract ];
               };
           })
           {
             toh.test.commands.suffix = ''
               client.wait_until_succeeds("contract-dns ${nodeName} | grep -qx '${expected}'", timeout=WAIT_STACK)
+              client.wait_until_succeeds("toh dns ${nodeName} | grep -F '`${expected}`'", timeout=WAIT_UP)
             '';
           }
         ]

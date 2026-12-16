@@ -91,6 +91,16 @@
               );
             };
 
+            timeout = lib.mkOption {
+              type = lib.types.ints.positive;
+              default = 5;
+              description = ''
+                Seconds a command of the CLI waits for a machine or a service
+                to answer before it counts it as down, like when it asks every
+                machine that serves time.
+              '';
+            };
+
             environment = lib.mkOption {
               type = lib.types.attrsOf lib.types.str;
               default = { };
