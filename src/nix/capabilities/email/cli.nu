@@ -25,10 +25,14 @@ def --wrapped "main email" [
         $login.password)
     }
 
-    (toh-cli external execute "email-command" $"Running Himalaya as ($user)"
+    let printed = (toh-cli external execute "email-command"
+      $"Running Himalaya as ($user)"
       [himalaya --config $path ...$arguments]
       --subject $user
       --environment $password)
+    (toh-cli output "email-command"
+      { what: $"Himalaya as ($user)", output: $printed }
+      --subject $user --pipe output)
   }
 }
 

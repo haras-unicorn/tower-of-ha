@@ -16,8 +16,11 @@ def --wrapped "main ldap search" [
       [-b $ldap_capability.baseDistinguishedName]
     }
 
-    (toh-cli external execute "ldap-search" "Searching the directory"
+    let printed = (toh-cli external execute "ldap-search"
+      "Searching the directory"
       [ldapsearch -LLL ...$bind ...$base ...$arguments])
+    (toh-cli output "ldap-search" { what: "ldapsearch", output: $printed }
+      --pipe output)
   }
 }
 

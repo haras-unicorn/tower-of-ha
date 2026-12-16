@@ -1048,12 +1048,12 @@ built in step 10 or go to the to-do list:
    shows each change it skips as the output `dry-run` instead. A step that runs
    the CLI again, like a capability in `toh backup`, shows the outputs of that
    run as its own. A command that passes a program through, like `toh kv`, shows
-   what the program printed as it is. In a terminal, the steps of a command show
-   in a spinner on the last line, which a background job draws. On the way:
-   Ctrl+C ends the whole CLI with 130, because every catch of the CLI raises it
-   again, and no command has a required positional, because Nushell refuses one
-   without them even for `--help`; what is missing is picked or asked for with
-   gum.
+   what the program printed in a code block, and a pipe gets it as it is. In a
+   terminal, the steps of a command show in a spinner on the last line, which a
+   background job draws. On the way: Ctrl+C ends the whole CLI with 130, because
+   every catch of the CLI raises it again, and no command has a required
+   positional, because Nushell refuses one without them even for `--help`; what
+   is missing is picked or asked for with gum.
 
 ### Capabilities and contracts
 

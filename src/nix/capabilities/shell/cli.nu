@@ -29,9 +29,12 @@ def --wrapped "main shell command" [
       error make { msg: "Pass a command to run, like cat /etc/hostname" }
     }
     let machine = shell-machine $machine
-    (toh-cli external remote "shell-command"
+    let printed = (toh-cli external remote "shell-command"
       $"Running ($command | first) on ($machine.name)"
       $machine $shell_capability.port $command)
+    (toh-cli output "shell-command"
+      { what: $"($command | first) on ($machine.name)", output: $printed }
+      --subject $machine.name --pipe output)
   }
 }
 

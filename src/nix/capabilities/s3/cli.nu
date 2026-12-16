@@ -28,7 +28,8 @@ def --wrapped "main s3" [
     }
     let endpoint = $"($s3_capability.host):($s3_capability.port)"
 
-    (toh-cli external execute "s3-command" $"Running s3cmd as ($user)"
+    let printed = (toh-cli external execute "s3-command"
+      $"Running s3cmd as ($user)"
       [
         s3cmd
         "--ssl"
@@ -37,6 +38,8 @@ def --wrapped "main s3" [
         ...$arguments
       ]
       --environment $keys)
+    (toh-cli output "s3-command" { what: $"s3cmd as ($user)", output: $printed }
+      --subject $user --pipe output)
   }
 }
 

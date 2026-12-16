@@ -23,11 +23,14 @@ def --wrapped "main database" [
         --subject $name
         --environment $connection.environment)
     } else {
-      (toh-cli external execute "database-command"
+      let printed = (toh-cli external execute "database-command"
         $"Running usql as ($user) on ($name)"
         [usql $connection.url ...$arguments]
         --subject $name
         --environment $connection.environment)
+      (toh-cli output "database-command"
+        { what: $"usql as ($user) on ($name)", output: $printed }
+        --subject $name --pipe output)
     }
   }
 }

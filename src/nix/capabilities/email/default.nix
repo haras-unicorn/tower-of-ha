@@ -31,6 +31,7 @@
               pkgs.coreutils
             ];
             textFile = ./cli.nu;
+            outputDir = ./output;
             textVariables = {
               TOH_CLI_EMAIL = builtins.toJSON {
                 inherit (cfg)

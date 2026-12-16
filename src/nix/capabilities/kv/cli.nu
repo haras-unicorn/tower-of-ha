@@ -48,10 +48,14 @@ def --wrapped "main kv" [
         --subject $user
         --environment $password)
     } else {
-      (toh-cli external execute "kv-command" $"Running valkey-cli as ($user)"
+      let printed = (toh-cli external execute "kv-command"
+        $"Running valkey-cli as ($user)"
         [...$command ...$arguments]
         --subject $user
         --environment $password)
+      (toh-cli output "kv-command"
+        { what: $"valkey-cli as ($user)", output: $printed }
+        --subject $user --pipe output)
     }
   }
 }

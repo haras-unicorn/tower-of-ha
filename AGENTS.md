@@ -161,7 +161,8 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
   `cli.nu` makes Markdown of the record; the templates of the core are in
   `src/nix/programs/cli/output/`. `dev check` fails when a tag has no template
   or a template no tag. A command that passes a program through shows what the
-  program printed as it is.
+  program printed in a code block, and a pipe gets it as it is, through
+  `--pipe`.
 - A command of the CLI has no required positionals, because Nushell refuses a
   command without them before it runs, even for `--help`. What is missing is
   picked with `toh-cli pick` when there is a list to pick from, and asked for

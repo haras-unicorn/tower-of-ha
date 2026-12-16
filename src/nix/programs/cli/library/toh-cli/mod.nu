@@ -67,10 +67,9 @@ export def action [
   try {
     try {
       refuse-root
-      let result = do --env $body
+      do --env $body | ignore
       stop-spinner
       remove-files
-      present $result
     } catch { |error|
       exit-on-interrupt $error
       fail $error
@@ -149,7 +148,9 @@ export def --env change [
 # Shows one thing a command found, like the state of one machine, as soon as it
 # has it. In the text mode, the template of its tag makes Markdown of the
 # record, which glow shows in the terminal; elsewhere, like in a pipe, the
-# Markdown is shown as it is. The other output modes show the record with its
+# Markdown is shown as it is, or only the field `--pipe` names, like what a
+# program the command passes through printed, so that a script gets it as the
+# program printed it. The other output modes show the record with its
 # tag and its subject: JSON one line each, YAML one document each and TOML one
 # entry of `output` each, so that a script reads them as they come.
 #
@@ -160,11 +161,12 @@ export def output [
   tag: string # The tag of the output, like "status-machine"
   record: record # What it shows
   --subject: string # What it is about, like a machine
+  --pipe: string # A field a pipe gets as it is, like what a program printed
 ] {
   ({ tag: $tag }
     | merge (call-fields $tag $subject | reject call)
     | insert record $record
-    | show-tagged)
+    | show-tagged --pipe $pipe)
 }
 
 # Runs a program, logs everything it prints and returns its stdout. When it
@@ -885,23 +887,6 @@ export def openbao-address []: nothing -> string {
   $address
 }
 
-# NOTE: a command shows what it finds through `toh-cli output`, so what is
-# left to show here is what a program the command passes through printed
-def present [result: any] {
-  if $result == null {
-    return
-  }
-
-  print (
-    match (mode).output {
-      "json" => ($result | to json)
-      "yaml" => ($result | to yaml)
-      "toml" => ($result | toml)
-      _ => ($result | text)
-    }
-  )
-}
-
 def report [error: record] {
   log --level error $"Failed: ($error.msg? | default 'something went wrong')"
   $error.rendered?
@@ -1297,23 +1282,14 @@ def choose [variable: string, values: list<string>] {
   $value
 }
 
-def text []: any -> string {
-  let value = $in
-  if ($value | describe) == "string" {
-    $value
-  } else {
-    $value | table --expand
-  }
-}
-
 # Shows an output with its tag and subject in the output mode, the one of
 # `toh-cli output` or one of a command that `toh-cli external step` ran
-def show-tagged []: record -> nothing {
+def show-tagged [--pipe: string]: record -> nothing {
   let tagged = $in
   log --quiet --fields ($tagged | reject record) ($tagged.record | to json --raw)
   let output = (mode).output
   if $output == "text" {
-    above-spinner { show-output $tagged.tag $tagged.record }
+    above-spinner { show-output $tagged.tag $tagged.record --pipe $pipe }
     return
   }
 
@@ -1328,7 +1304,17 @@ def show-tagged []: record -> nothing {
 # NOTE: glow styles only what goes to a terminal, so it gets the terminal
 # itself, as a program that is no last statement and whose output goes into no
 # pipe; it takes its style from the settings of the person
-def show-output [tag: string, record: record] {
+def show-output [tag: string, record: record, --pipe: string] {
+  if $pipe != null and not (is-terminal --stdout) {
+    print -n ($record | get $pipe)
+    return
+  }
+  let record = if $pipe == null {
+    $record
+  } else {
+    $record | update $pipe {|shown| $shown | get $pipe | str trim --right }
+  }
+
   let directory = $env.TOH_CLI_TEMPLATES? | default ""
   let template = $directory | path join $"($tag).mustache"
   if $directory == "" or not ($template | path exists) {
@@ -1479,17 +1465,6 @@ def spinner-line [text: string]: nothing -> string {
     $text
   }
   $"(ansi magenta)($frame)(ansi reset) ($cut)"
-}
-
-# NOTE: TOML has only a table at its top, so a result that is no record goes
-# under `result`
-def toml []: any -> string {
-  let value = $in
-  if ($value | describe | str starts-with "record") {
-    $value | to toml
-  } else {
-    { result: $value } | to toml
-  }
 }
 
 def stringify []: any -> string {
