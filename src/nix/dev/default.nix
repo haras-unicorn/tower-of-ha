@@ -134,6 +134,7 @@
           name = "dev-preview";
           runtimeInputs = [
             pkgs.git
+            pkgs.harasPackages.flake-root
             pkgs.nushell
             pkgs.mustache-go
             pkgs.gum
@@ -447,7 +448,10 @@
           };
 
           preview = {
-            packages = [ pkgs.nushell ];
+            packages = [
+              pkgs.harasPackages.flake-root
+              pkgs.nushell
+            ];
             commands = ''
               nu src/nix/dev/preview.nu --check --root "$PWD"
             '';

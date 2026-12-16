@@ -18,7 +18,7 @@ def --wrapped main [
   --root: string # The root of the repository, the one of git by default
   ...arguments: string # The command of the CLI and its arguments
 ] {
-  let root = $root | default (git rev-parse --show-toplevel | str trim)
+  let root = $root | default (flake-root | str trim)
   let preview = $root | path join src nix programs cli preview
   if $check {
     check $root $preview
