@@ -1310,7 +1310,7 @@ def show-output [tag: string, record: record, --pipe: string] {
     return
   }
   let record = if $pipe == null {
-    $record
+    $record | humanize-times
   } else {
     $record | update $pipe {|shown| $shown | get $pipe | str trim --right }
   }
@@ -1465,6 +1465,37 @@ def spinner-line [text: string]: nothing -> string {
     $text
   }
   $"(ansi magenta)($frame)(ansi reset) ($cut)"
+}
+
+# Every time in a value as how long ago or from now it is, like "in 12 hours",
+# for a person to read
+#
+# NOTE: a time that came from another run of the CLI, through JSON, or from a
+# program is text, so text that is a whole time of RFC 3339 is one too
+def humanize-times []: any -> any {
+  let value = $in
+  match ($value | describe --detailed | get type) {
+    "datetime" => ($value | date humanize)
+    "string" => {
+      let time = (
+        '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$'
+      )
+      if $value =~ $time {
+        $value | into datetime | date humanize
+      } else {
+        $value
+      }
+    }
+    "record" => {
+      $value
+        | columns
+        | reduce --fold $value {|name, humanized|
+            $humanized | update $name ($humanized | get $name | humanize-times)
+          }
+    }
+    "list" => ($value | each {|item| $item | humanize-times })
+    _ => $value
+  }
 }
 
 def stringify []: any -> string {
