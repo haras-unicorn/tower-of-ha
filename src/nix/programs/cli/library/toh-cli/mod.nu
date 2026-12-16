@@ -887,8 +887,10 @@ export def openbao-address []: nothing -> string {
   $address
 }
 
+# NOTE: in script mode the log line on stderr says what failed already
 def report [error: record] {
-  log --level error $"Failed: ($error.msg? | default 'something went wrong')"
+  let message = $error.msg? | default "something went wrong"
+  log --quiet=(not (script)) --level error $"Failed: ($message)"
   $error.rendered?
     | default ""
     | ansi strip
@@ -896,9 +898,8 @@ def report [error: record] {
     | each { |line| log --quiet --level error $line }
     | ignore
 
-  let file = $env.TOH_CLI_LOG?
-  if $file != null and not (script) {
-    print -e $"The whole log is in ($file)"
+  if not (script) {
+    show-problem "failed" { message: $message, log: $env.TOH_CLI_LOG? }
   }
 }
 
@@ -1228,10 +1229,23 @@ def show-tail [program: string, output: record, secret: bool] {
     return
   }
 
+  (show-problem "failed-program"
+    { program: $program, lines: ($tail | str join "\n" | redact) })
+}
+
+# Shows on stderr what went wrong, like an output: the template of its tag
+# makes Markdown of the record, which glow shows when stderr is a terminal, and
+# which goes as it is to stderr otherwise
+#
+# NOTE: glow styles only what it writes to a terminal, so its stdout is the
+# terminal of stderr
+def show-problem [tag: string, record: record] {
+  let markdown = markdown $tag $record
   above-spinner {
-    print -e $"The last lines of ($program):"
-    for line in $tail {
-      print -e $"  ($line | redact)"
+    if (is-terminal --stderr) {
+      $markdown | ^glow - o> /dev/stderr
+    } else {
+      print -e $"($markdown)\n"
     }
   }
 }
@@ -1315,13 +1329,7 @@ def show-output [tag: string, record: record, --pipe: string] {
     $record | update $pipe {|shown| $shown | get $pipe | str trim --right }
   }
 
-  let directory = $env.TOH_CLI_TEMPLATES? | default ""
-  let template = $directory | path join $"($tag).mustache"
-  if $directory == "" or not ($template | path exists) {
-    error make { msg: $"There is no template for the output ($tag)" }
-  }
-
-  let markdown = $record | to json | ^mustache $template | str trim
+  let markdown = markdown $tag $record
   if (is-terminal --stdout) {
     $markdown | ^glow -
     null
@@ -1465,6 +1473,16 @@ def spinner-line [text: string]: nothing -> string {
     $text
   }
   $"(ansi magenta)($frame)(ansi reset) ($cut)"
+}
+
+# The Markdown the template of a tag makes of a record
+def markdown [tag: string, record: record]: nothing -> string {
+  let directory = $env.TOH_CLI_TEMPLATES? | default ""
+  let template = $directory | path join $"($tag).mustache"
+  if $directory == "" or not ($template | path exists) {
+    error make { msg: $"There is no template for ($tag)" }
+  }
+  $record | to json | ^mustache $template | str trim
 }
 
 # Every time in a value as how long ago or from now it is, like "in 12 hours",
