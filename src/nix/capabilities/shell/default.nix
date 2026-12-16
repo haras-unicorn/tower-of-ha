@@ -32,6 +32,7 @@
           toh.programs.cli.parts.shell = {
             runtimeInputs = [ pkgs.openssh ];
             textFile = ./cli.nu;
+            outputDir = ./output;
             textVariables = {
               TOH_CLI_SHELL = builtins.toJSON {
                 inherit (cfg) port;

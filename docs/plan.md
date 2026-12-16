@@ -1303,8 +1303,9 @@ every catch raises it again, which `dev check` checks, and the CLI exits
 with 130. `toh shell copy --help` failed on its required positionals, so no
 command has any; what is missing is asked for with gum. And how text looks is
 decided (see the [design](./design.md#cli)): tagged outputs, with a mustache
-template of Markdown per tag, shown by glow. `toh status` is the first; the
-other commands follow.
+template of Markdown per tag, shown by glow. `toh status` came first, then on
+2026-12-16 every other command, and the steps of a command in a spinner. A dry
+run shows each change it skips as it goes, instead of a plan at the end.
 
 Found on the way, for a later step: the answers of the preview and the templates
 of the outputs are not scoped to the capabilities and implementations. The

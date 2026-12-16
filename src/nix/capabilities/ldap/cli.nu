@@ -79,6 +79,8 @@ def "main ldap user add" [
         [ldapmodify ...$bind] --subject $name
         --stdin ($modification | str join "\n")
         | ignore)
+      (toh-cli output "ldap-user-add" { name: $name, email: $email }
+        --subject $name)
     }
   }
 }

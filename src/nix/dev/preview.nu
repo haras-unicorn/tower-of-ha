@@ -157,11 +157,13 @@ def check [root: string, preview: string] {
 
 # What is wrong with the templates of the outputs: a tag without a template, a
 # template without a tag, or two templates of one tag
+#
+# NOTE: the core calls `output` without `toh-cli` in front
 def check-templates [root: string]: nothing -> list<string> {
   let tags = cli-files $root
     | each {|file|
         open --raw $file
-          | parse --regex 'toh-cli output "(?<tag>[a-z0-9-]+)"'
+          | parse --regex '(?:^|[\s(])(?:toh-cli )?output "(?<tag>[a-z0-9-]+)"'
           | get tag
       }
     | flatten

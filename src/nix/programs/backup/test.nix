@@ -13,9 +13,10 @@ let
 
   s3 = command: toh "s3 --user admin ${command}";
 
+  # NOTE: `toh json backup list` shows one line per backup
   capabilities =
     arguments: expected:
-    "${toh "json backup list ${arguments}"} | jq -r '.[0].capabilities[]' | paste -sd , | grep -x ${expected}";
+    "${toh "json backup list ${arguments}"} | jq -rs '.[0].record.capabilities[]' | paste -sd , | grep -x ${expected}";
 
   # NOTE: a string of JSON is a string of Python too, so the commands need no
   # quoting of their own

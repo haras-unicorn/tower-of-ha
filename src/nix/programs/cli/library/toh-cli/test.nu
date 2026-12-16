@@ -5,6 +5,10 @@
 use std/assert
 use toh-cli
 
+# NOTE: the folder of the library, for a test that runs the core in a process
+# of its own, to see what it prints
+const library = path self | path dirname | path dirname
+
 def main [] {
   $env.TOH_CLI_INTERACTION = "script"
 
@@ -82,15 +86,21 @@ def main [] {
       assert str contains $error "no OpenBao"
     }
 
-    "a dry run plans a change and makes none": {
-      $env.TOH_CLI_CHANGES = "dry-run"
-      let result = toh-cli change "Deleting it" --destructive {
-        error make { msg: "the change ran" }
+    "a dry run shows a change and makes none": {
+      let script = (
+        "use toh-cli; toh-cli change 'Deleting it' --destructive"
+        + " { error make { msg: 'the change ran' } }"
+      )
+      let shown = with-env {
+        TOH_CLI_CHANGES: "dry-run"
+        TOH_CLI_OUTPUT: "json"
+      } {
+        ^$nu.current-exe --no-config-file --include-path $library -c $script
       }
-      assert equal $result null
-      assert equal $env.TOH_CLI_PLAN [
-        { change: "Deleting it", destructive: true }
-      ]
+      assert equal ($shown | from json) {
+        tag: "dry-run"
+        record: { change: "Deleting it", destructive: true }
+      }
     }
 
     "a destructive change with nobody to ask needs yes or dry run": {

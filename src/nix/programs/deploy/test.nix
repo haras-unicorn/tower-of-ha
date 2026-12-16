@@ -18,11 +18,14 @@
         "nix --extra-experimental-features nix-command"
         " config show trusted-public-keys | grep -F toh-deploy:"
       )
+      # NOTE: a dry run shows every change it skips as the output dry-run
       machine.succeed(
-        "toh json dry-run deploy --machine machine | jq -e 'length == 5'"
+        "toh json dry-run deploy --machine machine"
+        """ | jq -se 'map(select(.tag == "dry-run")) | length == 5'"""
       )
       machine.succeed(
-        "toh json dry-run install --machine machine | jq -e 'length == 3'"
+        "toh json dry-run install --machine machine"
+        """ | jq -se 'map(select(.tag == "dry-run")) | length == 3'"""
       )
     '';
   };

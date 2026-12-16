@@ -49,10 +49,9 @@ def "main backup filesystem" [
       }
       (toh-cli external read-backup "filesystem-backup-read" "the files"
         $snapshot)
+      (toh-cli output "backup-filesystem" { backup: $backup }
+        --subject $backup)
     }
-      | ignore
-
-    { backup: $backup }
   }
 }
 
@@ -89,10 +88,10 @@ def "main restore filesystem" [
           ([$mount ...$inside] | path join)
           ["/.snap"])
       }
+      (toh-cli output "restore-filesystem"
+        { backup: $backup, directory: ($directory | default "/") }
+        --subject $backup)
     }
-      | ignore
-
-    { backup: $backup, directory: ($directory | default "/") }
   }
 }
 

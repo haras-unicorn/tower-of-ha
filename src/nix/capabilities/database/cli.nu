@@ -60,10 +60,9 @@ def "main backup database" [
           $snapshot $"/($file)" [pg_restore --file /dev/null]
           --subject $name)
       }
+      (toh-cli output "backup-database" { backup: $backup, databases: $names }
+        --subject $backup)
     }
-      | ignore
-
-    { backup: $backup, databases: $names }
   }
 }
 
@@ -83,7 +82,7 @@ def "main restore database" [
     let which = $database | default "every database"
     let what = $"Restoring ($which) from the backup ($backup)"
 
-    let restored = toh-cli change --destructive $what {
+    toh-cli change --destructive $what {
       let dumps = (toh-cli external backup-snapshots "database-restore-backup"
         "database" $backup)
         | each {|snapshot|
@@ -107,10 +106,10 @@ def "main restore database" [
           --subject $dump.name
           --environment $connection.environment)
       }
-      $dumps | get name
+      (toh-cli output "restore-database"
+        { backup: $backup, databases: ($dumps | get name) }
+        --subject $backup)
     }
-
-    { backup: $backup, databases: $restored }
   }
 }
 

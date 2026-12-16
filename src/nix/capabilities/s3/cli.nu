@@ -66,10 +66,9 @@ def "main backup s3" [
             "s3" $backup $directory)
         })
       toh-cli external read-backup "s3-backup-read" "the buckets" $snapshot
+      (toh-cli output "backup-s3" { backup: $backup, buckets: $buckets }
+        --subject $backup)
     }
-      | ignore
-
-    { backup: $backup, buckets: $buckets }
   }
 }
 
@@ -90,7 +89,7 @@ def "main restore s3" [
     let which = $bucket | default "every bucket"
     let what = $"Restoring ($which) from the backup ($backup)"
 
-    let restored = toh-cli change --destructive $what {
+    toh-cli change --destructive $what {
       let snapshot = (toh-cli external backup-snapshots "s3-restore-snapshots"
         "s3" $backup)
         | last
@@ -118,10 +117,9 @@ def "main restore s3" [
         }
         s3-delete-others $environment $name ($objects | get key)
       }
-      $buckets
+      (toh-cli output "restore-s3" { backup: $backup, buckets: $buckets }
+        --subject $backup)
     }
-
-    { backup: $backup, buckets: $restored }
   }
 }
 

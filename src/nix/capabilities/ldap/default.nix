@@ -25,6 +25,7 @@
           toh.programs.cli.parts.ldap = {
             runtimeInputs = [ pkgs.openldap ];
             textFile = ./cli.nu;
+            outputDir = ./output;
             textVariables = {
               TOH_CLI_LDAP = builtins.toJSON {
                 inherit (cfg)

@@ -1043,11 +1043,17 @@ built in step 10 or go to the to-do list:
    shows in a terminal and which goes as it is into a pipe. JSON shows one line
    per output, YAML one document and TOML one entry of `output`, each with its
    tag, subject and record, so a script reads them as they come. `dev check`
-   makes sure every tag has one template and every template a tag. `toh status`
-   is the first. On the way: Ctrl+C ends the whole CLI with 130, because every
-   catch of the CLI raises it again, and no command has a required positional,
-   because Nushell refuses one without them even for `--help`; what is missing
-   is picked or asked for with gum.
+   makes sure every tag has one template and every template a tag. An output
+   that says what a change did is in the closure of the change, and a dry run
+   shows each change it skips as the output `dry-run` instead. A step that runs
+   the CLI again, like a capability in `toh backup`, shows the outputs of that
+   run as its own. A command that passes a program through, like `toh kv`, shows
+   what the program printed as it is. In a terminal, the steps of a command show
+   in a spinner on the last line, which a background job draws. On the way:
+   Ctrl+C ends the whole CLI with 130, because every catch of the CLI raises it
+   again, and no command has a required positional, because Nushell refuses one
+   without them even for `--help`; what is missing is picked or asked for with
+   gum.
 
 ### Capabilities and contracts
 

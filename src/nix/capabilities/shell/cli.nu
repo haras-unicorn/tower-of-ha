@@ -52,6 +52,7 @@ def "main shell copy" [
       [scp ...(toh-cli ssh-options $shell_capability.port --copy)
         ...(if $recursive { [-r] } else { [] }) $source $destination])
       | ignore
+    toh-cli output "shell-copy" { from: $from, to: $to }
   }
 }
 

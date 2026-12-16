@@ -120,8 +120,10 @@ def exit-on-interrupt [error: record] {
   }
 }
 
-# Makes one change, which a dry run only adds to its plan. A destructive change
-# asks first in the terminal, and without a terminal it needs yes or dry run.
+# Makes one change, which a dry run only shows, as the output `dry-run`. A
+# destructive change asks first in the terminal, and without a terminal it
+# needs yes or dry run. An output that says what the change did goes in its
+# closure, so that a dry run does not show it.
 export def --env change [
   what: string # The change, like "Deleting the user alice"
   make: closure # What makes it, which returns what the command needs of it
@@ -129,12 +131,8 @@ export def --env change [
 ] {
   let mode = mode
   if $mode.changes == "dry-run" {
-    $env.TOH_CLI_PLAN = (
-      $env.TOH_CLI_PLAN?
-        | default []
-        | append { change: $what, destructive: $destructive }
-    )
-    log $"Dry run, skipped: ($what)"
+    log --quiet $"Dry run, skipped: ($what)"
+    output "dry-run" { change: $what, destructive: $destructive }
     return null
   }
 
@@ -163,21 +161,10 @@ export def output [
   record: record # What it shows
   --subject: string # What it is about, like a machine
 ] {
-  let tagged = { tag: $tag } | merge (call-fields $tag $subject | reject call)
-  log --quiet --fields $tagged ($record | to json --raw)
-  let output = (mode).output
-  if $output == "text" {
-    above-spinner { show-output $tag $record }
-    return
-  }
-
-  let shown = $tagged | insert record $record
-  let text = match $output {
-    "json" => ($shown | to json --raw)
-    "yaml" => $"---\n($shown | to yaml)"
-    _ => ({ output: [$shown] } | to toml)
-  }
-  above-spinner { print $text }
+  ({ tag: $tag }
+    | merge (call-fields $tag $subject | reject call)
+    | insert record $record
+    | show-tagged)
 }
 
 # Runs a program, logs everything it prints and returns its stdout. When it
@@ -684,7 +671,13 @@ export def --env "external step" [
   (external execute $id $what [$script ...$arguments]
     --subject $subject
     --environment ($environment | merge (tokens)))
-    | from json
+    | lines
+    | where {|line| $line != "" }
+    | each {|line|
+        let tagged = $line | from json
+        $tagged | show-tagged
+        $tagged
+      }
 }
 
 # Makes the restic repository of the backups, which needs its password.
@@ -892,23 +885,19 @@ export def openbao-address []: nothing -> string {
   $address
 }
 
+# NOTE: a command shows what it finds through `toh-cli output`, so what is
+# left to show here is what a program the command passes through printed
 def present [result: any] {
-  let mode = mode
-  let shown = if $mode.changes == "dry-run" {
-    $env.TOH_CLI_PLAN? | default []
-  } else {
-    $result
-  }
-  if $shown == null {
+  if $result == null {
     return
   }
 
   print (
-    match $mode.output {
-      "json" => ($shown | to json)
-      "yaml" => ($shown | to yaml)
-      "toml" => ($shown | toml)
-      _ => ($shown | text)
+    match (mode).output {
+      "json" => ($result | to json)
+      "yaml" => ($result | to yaml)
+      "toml" => ($result | toml)
+      _ => ($result | text)
     }
   )
 }
@@ -1209,7 +1198,7 @@ def execute-once [
 # NOTE: the tokens of OpenBao and the state of the run reach only the programs
 # that get them through their environment
 def --env hide-state [] {
-  hide-env -i TOH_CLI_SECRETS TOH_CLI_PLAN TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
+  hide-env -i TOH_CLI_SECRETS TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
 }
 
 def log-output [
@@ -1317,9 +1306,28 @@ def text []: any -> string {
   }
 }
 
+# Shows an output with its tag and subject in the output mode, the one of
+# `toh-cli output` or one of a command that `toh-cli external step` ran
+def show-tagged []: record -> nothing {
+  let tagged = $in
+  log --quiet --fields ($tagged | reject record) ($tagged.record | to json --raw)
+  let output = (mode).output
+  if $output == "text" {
+    above-spinner { show-output $tagged.tag $tagged.record }
+    return
+  }
+
+  let text = match $output {
+    "json" => ($tagged | to json --raw)
+    "yaml" => $"---\n($tagged | to yaml)"
+    _ => ({ output: [$tagged] } | to toml)
+  }
+  above-spinner { print $text }
+}
+
 # NOTE: glow styles only what goes to a terminal, so it gets the terminal
 # itself, as a program that is no last statement and whose output goes into no
-# pipe
+# pipe; it takes its style from the settings of the person
 def show-output [tag: string, record: record] {
   let directory = $env.TOH_CLI_TEMPLATES? | default ""
   let template = $directory | path join $"($tag).mustache"
@@ -1329,7 +1337,7 @@ def show-output [tag: string, record: record] {
 
   let markdown = $record | to json | ^mustache $template | str trim
   if (is-terminal --stdout) {
-    $markdown | ^glow --style auto -
+    $markdown | ^glow -
     null
   } else {
     print $"($markdown)\n"

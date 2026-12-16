@@ -1,7 +1,8 @@
 use toh-cli
 
 # Back up every capability of the cluster with backups, one after the other,
-# as one backup
+# as one backup; each shows what it backed up, and then the backup shows what
+# it holds
 def "main backup" [
   --repository: string # The repository, the one of the cluster by default
 ] {
@@ -11,17 +12,18 @@ def "main backup" [
     }
     let backup = toh-cli backup-id
 
-    let capabilities = toh-cli change "Backing up every capability" {
-      backup-capabilities | each {|capability|
-        let result = (toh-cli external step "backup-capability"
+    let capabilities = backup-capabilities
+    toh-cli change "Backing up every capability" {
+      for capability in $capabilities {
+        (toh-cli external step "backup-capability"
           $"Backing up ($capability)" (application file)
           [backup $capability --backup $backup]
           --subject $capability)
-        { capability: $capability, result: $result }
+          | ignore
       }
+      (toh-cli output "backup" { backup: $backup, capabilities: $capabilities }
+        --subject $backup)
     }
-
-    { backup: $backup, capabilities: $capabilities }
   }
 }
 
@@ -46,19 +48,20 @@ def "main restore" [
     }
 
     let what = $"Restoring every capability from the backup ($picked.backup)"
-    let capabilities = toh-cli change --destructive $what {
-      backup-capabilities
-        | where {|capability| $capability in $picked.capabilities }
-        | each {|capability|
-            let result = (toh-cli external step "restore-capability"
-              $"Restoring ($capability)" (application file)
-              [restore $capability --backup $picked.backup]
-              --subject $capability)
-            { capability: $capability, result: $result }
-          }
+    let capabilities = backup-capabilities
+      | where {|capability| $capability in $picked.capabilities }
+    toh-cli change --destructive $what {
+      for capability in $capabilities {
+        (toh-cli external step "restore-capability"
+          $"Restoring ($capability)" (application file)
+          [restore $capability --backup $picked.backup]
+          --subject $capability)
+          | ignore
+      }
+      (toh-cli output "restore"
+        { backup: $picked.backup, capabilities: $capabilities }
+        --subject $picked.backup)
     }
-
-    { backup: $picked.backup, capabilities: $capabilities }
   }
 }
 
@@ -71,18 +74,9 @@ def "main backup init" [
     if $repository != null {
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
-    let made = toh-cli change "Making the repository of the backups" {
-      toh-cli external backup-init "backup-init"
-    }
-
-    {
-      repository: $made
-      password: (
-        "The password of the backups is a secret of the cluster. Keep a copy"
-        + " of it somewhere another person you trust can reach, because a"
-        + " backup that needs the cluster to open is no help once the cluster"
-        + " is gone."
-      )
+    toh-cli change "Making the repository of the backups" {
+      let made = toh-cli external backup-init "backup-init"
+      toh-cli output "backup-init" { repository: $made }
     }
   }
 }
@@ -97,10 +91,13 @@ def "main backup list" [
     if $repository != null {
       $env.TOH_CLI_BACKUP_REPOSITORY = $repository
     }
-    toh-cli external backups "backup-list"
+    let backups = toh-cli external backups "backup-list"
       | where {|backup|
           $capability == null or $capability in $backup.capabilities
         }
+    for backup in $backups {
+      toh-cli output "backup-list" $backup --subject $backup.backup
+    }
   }
 }
 

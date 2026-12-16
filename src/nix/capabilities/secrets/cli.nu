@@ -29,10 +29,12 @@ def "main secrets generate" [
           --stdin $specification
           --environment { out: $checkout }
           --secret)
-      } | ignore
+          | ignore
+        (toh-cli output "secrets-generate"
+          { checkout: $checkout, specification: $name }
+          --subject $name)
+      }
     }
-
-    { checkout: $checkout, specifications: $names }
   }
 }
 
@@ -71,10 +73,12 @@ def "main login" [
         [bao login -no-print -]
         --environment { BAO_ADDR: $address }
         --stdin $login.client_token)
-    } | ignore
-
-    let lasts = $login.lease_duration | into duration --unit sec
-    { user: $user, policies: $login.policies, expires: ((date now) + $lasts) }
+        | ignore
+      let lasts = $login.lease_duration | into duration --unit sec
+      (toh-cli output "login"
+        { user: $user, policies: $login.policies, expires: ((date now) + $lasts) }
+        --subject $user)
+    }
   }
 }
 

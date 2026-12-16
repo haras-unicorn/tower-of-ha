@@ -55,9 +55,10 @@ def "main deploy" [
         ('nix-env -p /nix/var/nix/profiles/system --set "$1"'
           + ' && "$1/bin/switch-to-configuration" switch')
         [$system])
-    } | ignore
-
-    { machine: $machine.name, system: $system }
+        | ignore
+      (toh-cli output "deploy" { machine: $machine.name, system: $system }
+        --subject $machine.name)
+    }
   }
 }
 
@@ -106,9 +107,10 @@ def "main install" [
         [debugfs -w -f - $"($image)?offset=($offset)"]
         --subject $machine.name
         --stdin ($commands | str join "\n"))
-    } | ignore
-
-    { machine: $machine.name, image: $image }
+        | ignore
+      (toh-cli output "install" { machine: $machine.name, image: $image }
+        --subject $machine.name)
+    }
   }
 }
 

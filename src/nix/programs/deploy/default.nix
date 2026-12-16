@@ -198,6 +198,7 @@
                 pkgs.findutils
               ];
               textFile = ./cli.nu;
+              outputDir = ./output;
               textVariables = {
                 TOH_CLI_DEPLOY = builtins.toJSON {
                   inherit (config.toh.meta.source) flake;

@@ -12,14 +12,18 @@
       commands, the module `toh-cli` in `library/`, and the defaults of its
       environment. A part is what `self.lib.nushell.makeApplicationOfParts`
       takes, and its `outputDir`, when it has one, holds the templates of its
-      outputs, one `<tag>.mustache` per tag of `toh-cli output`.
+      outputs, one `<tag>.mustache` per tag of `toh-cli output`; the templates
+      of the core and of `toh/` are in `output/`.
     */
     makePackage =
       pkgs: parts: defaultEnvironment:
       let
         templates = pkgs.symlinkJoin {
           name = "toh-cli-templates";
-          paths = builtins.filter (directory: directory != null) (
+          paths = [
+            ./output
+          ]
+          ++ builtins.filter (directory: directory != null) (
             builtins.map (part: part.outputDir or null) parts
           );
         };

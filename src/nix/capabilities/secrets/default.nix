@@ -46,6 +46,7 @@
             pkgs.openbao
           ];
           textFile = ./cli.nu;
+          outputDir = ./output;
         };
 
         options.toh.capabilities = {
