@@ -102,6 +102,9 @@
         hxWrapped = pkgs.harasPackages.makeBubblewrapWrapper {
           name = "hx";
           package = pkgs.helix;
+          # NOTE: an editor stops when it reads the terminal from another process
+          # group
+          nixpakModule.bubblewrap.sharePgid = true;
           files = {
             "~/.cache/helix" = {
               mode = "rw";
