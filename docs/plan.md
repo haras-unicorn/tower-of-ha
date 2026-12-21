@@ -235,7 +235,15 @@ brings them back.
    the CephFS kernel mount) evaluate down to their derivations. The Authelia
    JWKS leaf has no address of the machine in its names. On 2026-12-21 the first
    runs showed that Envoy, as a client, does not offer ML-DSA signatures, so the
-   CA and the leaves went back to `ec-p384`.
+   CA and the leaves went back to `ec-p384`. Changed on 2026-12-21, the same
+   day: cryl 0.5 signed `ec-p384` certificates with SHA-512, which rustls
+   refuses, so ToH went to cryl 0.6, which signs them with SHA-384, takes
+   `characters` instead of `length` and makes hex secrets without a script. The
+   Authelia JWKS key signs with ES384, since it is P-384, the proxy contract
+   test no longer trips over `grep -c` under pipefail, and the Forgejo test
+   makes an ECDSA key instead of an ed25519 one. A sweep of tier 1 then had 75
+   of 78 passing; of the other three, Forgejo needed the ES384 fix and OpenBao
+   the nscd fix of the parked flake, and each passed alone.
 
 ## Step 2: Containers and service-independent tests
 
@@ -859,7 +867,10 @@ holds an etcd lease and the workers run on every machine (see the
      sometimes failed to spawn. Every `toh-*-online` target needs nscd. In the
      test containers nscd now starts after resolvconf, so the restart finds it
      not running yet and leaves it alone. Tests that passed earlier in the sweep
-     were not run again for it.
+     were not run again for it. Changed on 2026-12-21: that was not enough, the
+     restart still came while nscd started, so the test containers now set the
+     nscd restart of resolvconf to a no-op; NixOS runs nsncd, which keeps no
+     cache.
    - `contracts-git-forgejo-split` and `-freeze` ran out of time, for three
      reasons. On a new database every LLDAP creates its default groups at the
      first start, and the ones that lose the race exited and stayed down; LLDAP
@@ -1430,7 +1441,10 @@ live only in the test modules, so invariant 6 does not hold yet.
   2026-11-18; both passed on a re-run. Find out whether it comes from ToH or
   from the nixpkgs container tests, and fix it here or in nixpkgs. The three
   seen on 2026-11-26 and 2026-11-27 were nscd, restarted by resolvconf while it
-  started, fixed in step 8.3; the ones of 2026-11-18 have no logs left.
+  started, fixed in step 8.3; the ones of 2026-11-18 have no logs left. It came
+  back on 2026-12-21 in OpenBao, Forgejo and the Matrix receiver, and the fix of
+  step 8.3 changed to turning off the restart in the test containers. Why the
+  second spawn fails in a container is still not known.
 - **Simplify the services.** Much of the service code repeats itself. Move the
   shared parts into `self.lib`, with unit tests there, and keep the modules
   thin.
