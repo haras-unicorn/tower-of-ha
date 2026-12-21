@@ -83,7 +83,9 @@
               # NOTE: Authelia takes the keys of its OpenID Connect provider only
               # inside its config, so this config reads them from the secret
               # files with the template filter of Authelia, see
-              # https://www.authelia.com/configuration/identity-providers/openid-connect/provider/#key
+              # https://www.authelia.com/configuration/identity-providers/openid-connect/provider/#key;
+              # the algorithm of the EC key is ES384 because the key is P-384,
+              # and go-jose refuses ES256 for it
               settingsFiles = [
                 (pkgs.writeText "authelia-config-jwks.yaml" ''
                   identity_providers:
@@ -96,7 +98,7 @@
                   {{ secret "${
                     config.toh.meta.sops.secrets."authelia-jwks-rsa-certificate-chain".path
                   }" | indent 10 }}
-                        - algorithm: ES256
+                        - algorithm: ES384
                           key: |
                   {{ secret "${config.toh.meta.sops.secrets."authelia-jwks-key".path}" | indent 10 }}
                           certificate_chain: |

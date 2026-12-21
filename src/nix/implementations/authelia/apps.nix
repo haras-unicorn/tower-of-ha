@@ -60,7 +60,9 @@
                   }" }}'';
                   public = false;
                   redirect_uris = redirectUris;
-                  id_token_signed_response_alg = "ES256";
+                  # NOTE: the algorithm of the EC key of Authelia, which is
+                  # P-384, see its `jwks`
+                  id_token_signed_response_alg = "ES384";
                   scopes = [
                     "openid"
                     "profile"
