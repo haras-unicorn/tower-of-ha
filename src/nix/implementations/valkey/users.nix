@@ -201,106 +201,108 @@
             ))
           ];
 
-          toh.meta.cryl.machine = lib.mkMerge [
-            (lib.mkIf servesUsers (
-              lib.mkAfter [
-                {
-                  "valkey-acl" = {
-                    generations = [
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = "valkey-acl";
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = builtins.listToAttrs (
-                              builtins.concatMap (
-                                { user, generateSecrets, ... }:
-                                lib.optional generateSecrets {
-                                  name = "VALKEY_${lib.toUpper user}_PASS";
-                                  value = "cluster/valkey-${user}-pass";
-                                }
-                              ) usersList
-                            );
-                          };
-                          template = builtins.concatStringsSep "\n" (
-                            builtins.map (
-                              {
-                                user,
-                                active,
-                                password,
-                                prefix,
-                                channels,
-                                database,
-                                permissions,
-                                denied,
-                                generateSecrets,
-                                ...
-                              }:
-                              let
-                                activePart = if active then "on" else "off";
-                                passwordPart = if password == null then "nopass" else ">{{{VALKEY_${lib.toUpper user}_PASS}}}";
-                                keysPart =
-                                  if prefix == "all" then
-                                    "allkeys"
-                                  else if prefix == "none" then
-                                    "resetkeys"
-                                  else
-                                    "~${prefix}*";
-                                channelsPart =
-                                  if channels == "all" then
-                                    "allchannels"
-                                  else if channels == "none" then
-                                    "resetchannels"
-                                  else
-                                    "&${channels}*";
-                                permissionPart = builtins.concatStringsSep " " (
-                                  builtins.map (
-                                    permission:
-                                    if permission == "all" then
-                                      "allcommands"
-                                    else if permission == "health" then
-                                      "+ping +info"
-                                    else if permission == "none" then
-                                      "nocommands"
-                                    else
-                                      "+@${permission}"
-                                  ) permissions
-                                );
-                                deniedPart = builtins.concatStringsSep " " (builtins.map (category: "-@${category}") denied);
-                                databasePart =
-                                  if database == "all" then
-                                    "alldbs"
-                                  else if database == "none" then
-                                    "resetdbs"
-                                  else
-                                    "db=${builtins.toString database}";
-                              in
-                              lib.optionalString generateSecrets (
-                                builtins.concatStringsSep " " (
-                                  builtins.filter (part: part != "") [
-                                    "user"
-                                    user
-                                    activePart
-                                    passwordPart
-                                    keysPart
-                                    channelsPart
-                                    databasePart
-                                    permissionPart
-                                    deniedPart
-                                  ]
-                                )
-                              )
-                            ) usersList
-                          );
-                        };
+          cryl.machineSteps = lib.mkMerge [
+            (lib.mkIf servesUsers {
+              "valkey-acl" = lib.mkAfter [
+                (selfLib.cryl.fromRun (
+                  builtins.listToAttrs (
+                    builtins.concatMap (
+                      { user, generateSecrets, ... }:
+                      lib.optional generateSecrets {
+                        name = "valkey-${user}-pass";
+                        value = "valkey-${user}-pass";
                       }
-                    ];
+                    ) usersList
+                  )
+                ))
+                {
+                  step = "mustache";
+                  name = "valkey-acl";
+                  listing = {
+                    type = "map";
+                    value = builtins.listToAttrs (
+                      builtins.concatMap (
+                        { user, generateSecrets, ... }:
+                        lib.optional generateSecrets {
+                          name = "VALKEY_${lib.toUpper user}_PASS";
+                          value = "valkey-${user}-pass";
+                        }
+                      ) usersList
+                    );
                   };
+                  template = builtins.concatStringsSep "\n" (
+                    builtins.map (
+                      {
+                        user,
+                        active,
+                        password,
+                        prefix,
+                        channels,
+                        database,
+                        permissions,
+                        denied,
+                        generateSecrets,
+                        ...
+                      }:
+                      let
+                        activePart = if active then "on" else "off";
+                        passwordPart = if password == null then "nopass" else ">{{{VALKEY_${lib.toUpper user}_PASS}}}";
+                        keysPart =
+                          if prefix == "all" then
+                            "allkeys"
+                          else if prefix == "none" then
+                            "resetkeys"
+                          else
+                            "~${prefix}*";
+                        channelsPart =
+                          if channels == "all" then
+                            "allchannels"
+                          else if channels == "none" then
+                            "resetchannels"
+                          else
+                            "&${channels}*";
+                        permissionPart = builtins.concatStringsSep " " (
+                          builtins.map (
+                            permission:
+                            if permission == "all" then
+                              "allcommands"
+                            else if permission == "health" then
+                              "+ping +info"
+                            else if permission == "none" then
+                              "nocommands"
+                            else
+                              "+@${permission}"
+                          ) permissions
+                        );
+                        deniedPart = builtins.concatStringsSep " " (builtins.map (category: "-@${category}") denied);
+                        databasePart =
+                          if database == "all" then
+                            "alldbs"
+                          else if database == "none" then
+                            "resetdbs"
+                          else
+                            "db=${builtins.toString database}";
+                      in
+                      lib.optionalString generateSecrets (
+                        builtins.concatStringsSep " " (
+                          builtins.filter (part: part != "") [
+                            "user"
+                            user
+                            activePart
+                            passwordPart
+                            keysPart
+                            channelsPart
+                            databasePart
+                            permissionPart
+                            deniedPart
+                          ]
+                        )
+                      )
+                    ) usersList
+                  );
                 }
-              ]
-            ))
+              ];
+            })
             (mergeByUser (
               {
                 user,
@@ -310,72 +312,54 @@
                 key,
                 ...
               }:
-              lib.mkIf installSecrets [
-                {
-                  "valkey-${user}" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          renew = true;
-                          from = "cluster/valkey-${user}-pass";
-                          to = "valkey-${user}-pass";
-                        };
-                      }
-                      (selfLib.programs.pki.tlsLeaf {
-                        name = "valkey-${user}";
-                        commonName = user;
-                        inherit sans;
-                      })
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = "valkey-${user}-url";
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = {
-                              VALKEY_USER_PASS = "cluster/valkey-${user}-pass";
-                            };
-                          };
-                          template = selfLib.url.makeUrl {
-                            protocol = "rediss";
-                            inherit (proxyAttrs) host port;
-                            inherit user;
-                            password = "{{{VALKEY_USER_PASS}}}";
-                            parameters = {
-                              ssl = "True";
-                              ssl_cert_reqs = "required";
-                              ssl_ca_path = ca;
-                              ssl_certfile = crt;
-                              ssl_keyfile = key;
-                            };
-                          };
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              lib.mkIf installSecrets {
+                "valkey-${user}" = [
+                  (selfLib.cryl.fromRun {
+                    "valkey-${user}-pass" = "valkey-${user}-pass";
+                  })
+                  (selfLib.programs.pki.tlsLeaf {
+                    name = "valkey-${user}";
+                    commonName = user;
+                    inherit sans;
+                  })
+                  {
+                    step = "mustache";
+                    name = "valkey-${user}-url";
+                    listing = {
+                      type = "map";
+                      value = {
+                        VALKEY_USER_PASS = "valkey-${user}-pass";
+                      };
+                    };
+                    template = selfLib.url.makeUrl {
+                      protocol = "rediss";
+                      inherit (proxyAttrs) host port;
+                      inherit user;
+                      password = "{{{VALKEY_USER_PASS}}}";
+                      parameters = {
+                        ssl = "True";
+                        ssl_cert_reqs = "required";
+                        ssl_ca_path = ca;
+                        ssl_certfile = crt;
+                        ssl_keyfile = key;
+                      };
+                    };
+                  }
+                ];
+              }
             ))
           ];
 
-          toh.meta.cryl.cluster = mergeByUser (
+          cryl.runSteps = mergeByUser (
             { user, generateSecrets, ... }:
-            lib.mkIf generateSecrets [
-              {
-                "valkey-${user}" = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "valkey-${user}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            lib.mkIf generateSecrets {
+              "valkey-${user}" = lib.mkBefore [
+                {
+                  step = "key";
+                  name = "valkey-${user}-pass";
+                }
+              ];
+            }
           );
 
           toh.services.valkey.createUserGroup = mergeByUser (

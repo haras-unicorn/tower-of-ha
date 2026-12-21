@@ -126,61 +126,39 @@
             ))
           ];
 
-          toh.meta.cryl.machine = lib.mkMerge [
+          cryl.machineSteps = lib.mkMerge [
             (mergeByClusterApps (
               { name, ... }:
-              [
-                {
-                  "forgejo-app-${name}-pass" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/forgejo-${name}-pass";
-                          to = "forgejo-app-${name}-pass";
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              {
+                "forgejo-app-${name}-pass" = [
+                  (selfLib.cryl.fromRun {
+                    "forgejo-app-${name}-pass" = "forgejo-${name}-pass";
+                  })
+                ];
+              }
             ))
             (mergeByMachineApps (
               { name, ... }:
-              [
-                {
-                  "forgejo-${name}-pass" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/forgejo-${name}-pass";
-                          to = "forgejo-${name}-pass";
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              {
+                "forgejo-${name}-pass" = [
+                  (selfLib.cryl.fromRun {
+                    "forgejo-${name}-pass" = "forgejo-${name}-pass";
+                  })
+                ];
+              }
             ))
           ];
 
-          toh.meta.cryl.cluster = mergeByClusterApps (
+          cryl.runSteps = mergeByClusterApps (
             { name, ... }:
-            [
-              {
-                "forgejo-${name}" = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "forgejo-${name}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "forgejo-${name}" = lib.mkBefore [
+                {
+                  step = "key";
+                  name = "forgejo-${name}-pass";
+                }
+              ];
+            }
           );
         };
       };

@@ -51,15 +51,15 @@
         builtins.listToAttrs (
           builtins.concatMap
             (
-              generation:
-              lib.optional (generation.generator == "mustache") {
-                name = generation.arguments.name;
-                value = builtins.map lib.trim (lib.splitString "\n" generation.arguments.template);
+              step:
+              lib.optional (step.step == "mustache") {
+                inherit (step) name;
+                value = builtins.map lib.trim (lib.splitString "\n" step.template);
               }
             )
             (
-              builtins.concatMap (specification: specification.generations) (
-                builtins.concatMap builtins.attrValues machine.toh.meta.cryl.machine
+              builtins.concatMap (definition: definition.steps) (
+                builtins.concatLists (builtins.attrValues machine.cryl.machineSteps)
               )
             )
         );

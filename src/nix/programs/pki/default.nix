@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.programs-pki = {
     flake = true;
@@ -38,59 +40,40 @@
             };
           })
           (lib.mkIf cfg.generateCa {
-            toh.meta.cryl.machine = [
-              {
-                openssl = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/openssl-ca-public";
-                        to = "openssl-ca-public";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.openssl = [
+              (selfLib.cryl.fromRun {
+                "openssl-ca-public" = "openssl-ca-public";
+              })
             ];
 
-            toh.meta.cryl.cluster = lib.mkBefore [
+            # NOTE: before every other step of the run, which sign with the CA;
+            # the others are `mkBefore`, so 400 puts the CA ahead of them
+            cryl.runSteps.openssl = lib.mkOrder 400 [
               {
-                openssl = {
-                  generations = [
-                    {
-                      generator = "tls-root";
-                      arguments = {
-                        common_name = "toh";
-                        organization = "ToH";
-                        config = "openssl-ca-config";
-                        private = "openssl-ca-private";
-                        public = "openssl-ca-public";
-                      };
-                    }
-                    # NOTE: cryl has no generator for hex yet, so the serial
-                    # is a pin; its decimal digits are valid hex too
-                    {
-                      generator = "pin";
-                      arguments = {
-                        name = "openssl-ca-serial-pin";
-                      };
-                    }
-                    {
-                      generator = "mustache";
-                      arguments = {
-                        name = "openssl-ca-serial";
-                        listing = {
-                          type = "map";
-                          value = {
-                            OPENSSL_CA_SERIAL_PIN = "openssl-ca-serial-pin";
-                          };
-                        };
-                        template = "{{OPENSSL_CA_SERIAL_PIN}}\n";
-                      };
-                    }
-                  ];
+                step = "tls-root";
+                algorithm = selfLib.programs.pki.algorithm;
+                common_name = "toh";
+                organization = "ToH";
+                config = "openssl-ca-config";
+                private = "openssl-ca-private";
+                public = "openssl-ca-public";
+              }
+              # NOTE: cryl has no step for hex yet, so the serial is a pin;
+              # its decimal digits are valid hex too
+              {
+                step = "pin";
+                name = "openssl-ca-serial-pin";
+              }
+              {
+                step = "mustache";
+                name = "openssl-ca-serial";
+                listing = {
+                  type = "map";
+                  value = {
+                    OPENSSL_CA_SERIAL_PIN = "openssl-ca-serial-pin";
+                  };
                 };
+                template = "{{OPENSSL_CA_SERIAL_PIN}}\n";
               }
             ];
           })

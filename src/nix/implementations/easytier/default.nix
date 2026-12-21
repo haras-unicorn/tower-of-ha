@@ -162,79 +162,56 @@
             mode = "0400";
           };
 
-          toh.meta.cryl.machine = [
+          cryl.machineSteps.easytier = [
+            (selfLib.cryl.fromRun (
+              builtins.listToAttrs (
+                builtins.map (machine: {
+                  name = "easytier-${machine.name}-domain";
+                  value = machine.meta.domains.machineSecret;
+                }) otherMachinesWithDomain
+              )
+              // {
+                "easytier-network-secret" = "easytier-network-secret";
+              }
+            ))
             {
-              easytier = {
-                generations =
-                  (builtins.map (machine: {
-                    generator = "copy";
-                    arguments = {
-                      from = "external/${machine.meta.domains.machineSecret}";
-                      to = "easytier-${machine.name}-domain";
-                    };
-                  }) otherMachinesWithDomain)
-                  ++ [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/easytier-network-secret";
-                        to = "easytier-network-secret";
-                      };
-                    }
-                  ]
-                  ++ [
-                    {
-                      generator = "mustache";
-                      arguments = {
-                        name = envSecret;
-                        renew = true;
-                        listing = {
-                          type = "map";
-                          value =
-                            let
-                              peersVariables = builtins.listToAttrs (
-                                builtins.map (machine: {
-                                  name = "EASYTIER_${lib.toUpper machine.name}_DOMAIN";
-                                  value = "easytier-${machine.name}-domain";
-                                }) otherMachinesWithDomain
-                              );
-                            in
-                            {
-                              EASYTIER_NETWORK_SECRET = "easytier-network-secret";
-                            }
-                            // peersVariables;
-                        };
-                        template =
-                          let
-                            peersTemplate = builtins.concatStringsSep "," (
-                              builtins.map (
-                                machine: "udp://{{{EASYTIER_${lib.toUpper machine.name}_DOMAIN}}}:${builtins.toString port}"
-                              ) otherMachinesWithDomain
-                            );
-                          in
-                          ''
-                            ${if peersTemplate == "" then "" else ''ET_PEERS="${peersTemplate}"''}
-                            ET_NETWORK_SECRET="{{{EASYTIER_NETWORK_SECRET}}}"
-                          '';
-                      };
-                    }
-                  ];
+              step = "mustache";
+              name = envSecret;
+              listing = {
+                type = "map";
+                value =
+                  let
+                    peersVariables = builtins.listToAttrs (
+                      builtins.map (machine: {
+                        name = "EASYTIER_${lib.toUpper machine.name}_DOMAIN";
+                        value = "easytier-${machine.name}-domain";
+                      }) otherMachinesWithDomain
+                    );
+                  in
+                  {
+                    EASYTIER_NETWORK_SECRET = "easytier-network-secret";
+                  }
+                  // peersVariables;
               };
+              template =
+                let
+                  peersTemplate = builtins.concatStringsSep "," (
+                    builtins.map (
+                      machine: "udp://{{{EASYTIER_${lib.toUpper machine.name}_DOMAIN}}}:${builtins.toString port}"
+                    ) otherMachinesWithDomain
+                  );
+                in
+                ''
+                  ${if peersTemplate == "" then "" else ''ET_PEERS="${peersTemplate}"''}
+                  ET_NETWORK_SECRET="{{{EASYTIER_NETWORK_SECRET}}}"
+                '';
             }
           ];
 
-          toh.meta.cryl.cluster = [
+          cryl.runSteps.easytier = lib.mkBefore [
             {
-              easytier = {
-                generations = [
-                  {
-                    generator = "key";
-                    arguments = {
-                      name = "easytier-network-secret";
-                    };
-                  }
-                ];
-              };
+              step = "key";
+              name = "easytier-network-secret";
             }
           ];
         };

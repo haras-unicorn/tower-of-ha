@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-geoclue = {
     flake = true;
@@ -47,20 +49,10 @@
             mode = "0440";
           };
 
-          toh.meta.cryl.machine = [
-            {
-              geoclue = {
-                generations = [
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "external/${cfg.staticGeolocationSecret}";
-                      to = "geoclue-static-geolocation";
-                    };
-                  }
-                ];
-              };
-            }
+          cryl.machineSteps.geoclue = [
+            (selfLib.cryl.fromRun {
+              "geoclue-static-geolocation" = cfg.staticGeolocationSecret;
+            })
           ];
         };
       };

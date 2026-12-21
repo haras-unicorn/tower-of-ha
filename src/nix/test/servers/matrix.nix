@@ -232,28 +232,20 @@ in
           };
         };
 
-        toh.meta.cryl.machine = [
+        cryl.machineSteps.matrix = [
+          (selfLib.programs.pki.tlsLeaf {
+            name = "matrix";
+            commonName = cfg.domain;
+            sans = [
+              cfg.domain
+              "localhost"
+              "127.0.0.1"
+              config.toh.meta.network.ip
+            ];
+          })
           {
-            matrix = {
-              generations = [
-                (selfLib.programs.pki.tlsLeaf {
-                  name = "matrix";
-                  commonName = cfg.domain;
-                  sans = [
-                    cfg.domain
-                    "localhost"
-                    "127.0.0.1"
-                    config.toh.meta.network.ip
-                  ];
-                })
-                {
-                  generator = "key";
-                  arguments = {
-                    name = "matrix-registration";
-                  };
-                }
-              ];
-            };
+            step = "key";
+            name = "matrix-registration";
           }
         ];
       };

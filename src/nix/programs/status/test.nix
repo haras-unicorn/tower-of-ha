@@ -57,21 +57,15 @@ let
         ca = "status-tls-ca";
       };
 
-      toh.meta.cryl.machine = [
-        {
-          status-tls = {
-            generations = [
-              (selfLib.programs.pki.tlsLeaf {
-                name = "status-tls";
-                commonName = "status-tls";
-                sans = [
-                  config.toh.meta.network.ip
-                  "localhost"
-                ];
-              })
-            ];
-          };
-        }
+      cryl.machineSteps.status-tls = [
+        (selfLib.programs.pki.tlsLeaf {
+          name = "status-tls";
+          commonName = "status-tls";
+          sans = [
+            config.toh.meta.network.ip
+            "localhost"
+          ];
+        })
       ];
 
       systemd.services.status-tls = {

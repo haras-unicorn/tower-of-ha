@@ -171,63 +171,41 @@
             }) config.toh.meta.cluster.machineList
           );
 
-          toh.meta.cryl.machine =
-            builtins.map (machine: {
-              "openbao-${machine.name}-password" = {
-                generations = [
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/openbao-machine-${machine.name}-pass";
-                      to = "openbao-machine-${machine.name}-pass";
-                    };
-                  }
-                ];
-              };
-            }) config.toh.meta.cluster.machineList
-            ++ [
-              {
-                openbao-admin = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/openbao-admin-pass";
-                        to = "openbao-admin-pass";
-                      };
-                    }
-                  ];
-                };
+          cryl.machineSteps.openbao-passwords = [
+            (selfLib.cryl.fromRun (
+              builtins.listToAttrs (
+                builtins.map (machine: {
+                  name = "openbao-machine-${machine.name}-pass";
+                  value = "openbao-machine-${machine.name}-pass";
+                }) config.toh.meta.cluster.machineList
+              )
+              // {
+                "openbao-admin-pass" = "openbao-admin-pass";
               }
-            ];
+            ))
+          ];
 
-          toh.meta.cryl.cluster =
-            builtins.map (machine: {
-              "openbao-${machine.name}-password" = {
-                generations = [
+          cryl.runSteps = builtins.mapAttrs (_: lib.mkBefore) (
+            builtins.listToAttrs (
+              builtins.map (machine: {
+                name = "openbao-${machine.name}-password";
+                value = [
                   {
-                    generator = "key";
-                    arguments = {
-                      name = "openbao-machine-${machine.name}-pass";
-                    };
+                    step = "key";
+                    name = "openbao-machine-${machine.name}-pass";
                   }
                 ];
-              };
-            }) config.toh.meta.cluster.machineList
-            ++ [
-              {
-                openbao-admin = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "openbao-admin-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ];
+              }) config.toh.meta.cluster.machineList
+            )
+            // {
+              openbao-admin = [
+                {
+                  step = "key";
+                  name = "openbao-admin-pass";
+                }
+              ];
+            }
+          );
 
           toh.services.openbao.createUserGroup = true;
         };

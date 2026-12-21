@@ -81,61 +81,39 @@
           ))
         ];
 
-        toh.meta.cryl.machine = lib.mkMerge [
+        cryl.machineSteps = lib.mkMerge [
           (mergeByClusterApps (
             { name, ... }:
-            [
-              {
-                "lldap-app-${name}-pass" = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/lldap-${name}-pass";
-                        to = "lldap-app-${name}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "lldap-app-${name}-pass" = [
+                (selfLib.cryl.fromRun {
+                  "lldap-app-${name}-pass" = "lldap-${name}-pass";
+                })
+              ];
+            }
           ))
           (mergeByMachineApps (
             { name, ... }:
-            [
-              {
-                "lldap-user-${name}-pass" = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/lldap-${name}-pass";
-                        to = "lldap-user-${name}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "lldap-user-${name}-pass" = [
+                (selfLib.cryl.fromRun {
+                  "lldap-user-${name}-pass" = "lldap-${name}-pass";
+                })
+              ];
+            }
           ))
         ];
 
-        toh.meta.cryl.cluster = mergeByClusterApps (
+        cryl.runSteps = mergeByClusterApps (
           { name, ... }:
-          [
-            {
-              "lldap-${name}" = {
-                generations = [
-                  {
-                    generator = "key";
-                    arguments = {
-                      name = "lldap-${name}-pass";
-                    };
-                  }
-                ];
-              };
-            }
-          ]
+          {
+            "lldap-${name}" = lib.mkBefore [
+              {
+                step = "key";
+                name = "lldap-${name}-pass";
+              }
+            ];
+          }
         );
       };
   };

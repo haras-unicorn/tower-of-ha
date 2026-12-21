@@ -1,9 +1,9 @@
 use toh-cli
 
-# Make the secrets of the deployment that are missing, and renew the ones
-# marked to renew, with cryl. It runs in a checkout of the repository of the
-# deployment and writes the sops files there, for a person to review and
-# commit. Run it in that checkout.
+# Make the secrets of the deployment that are missing, and the ones that ran
+# out, with cryl. It runs in a checkout of the repository of the deployment
+# and writes the sops files there, for a person to review and commit. Run it
+# in that checkout.
 def "main secrets generate" [
   ...specifications: string # The cryl specifications of the flake, in order
 ] {
@@ -20,7 +20,7 @@ def "main secrets generate" [
     for name in $names {
       let specification = (secrets-evaluate
         $"Reading the cryl specification ($name)"
-        $flake $"cryl.specifications.($name)")
+        $flake $"cryl.rendered.($name)")
 
       toh-cli change $"Generating the secrets of ($name)" {
         (toh-cli external execute "secrets-cryl" $"Running cryl on ($name)"
@@ -109,7 +109,10 @@ def secrets-cryl-arguments [
     "Reading the arguments of cryl" $flake "cryl.extraArgs")
     | from json
   let sandbox = if $sandboxed {
-    [--binds $checkout --env out]
+    let more = (secrets-evaluate
+      "Reading the arguments of the sandbox of cryl" $flake "cryl.sandboxArgs")
+      | from json
+    [--binds $checkout --env out ...$more]
   } else {
     [--nosandbox]
   }

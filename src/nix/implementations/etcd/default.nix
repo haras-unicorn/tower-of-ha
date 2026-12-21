@@ -153,23 +153,17 @@
               };
             };
 
-            toh.meta.cryl.machine = [
-              {
-                etcd = {
-                  generations = [
-                    (selfLib.programs.pki.tlsLeaf {
-                      name = "etcd";
-                      commonName = "toh";
-                      sans = [
-                        proxyAttrs.host
-                        config.toh.meta.network.ip
-                        "localhost"
-                        "127.0.0.1"
-                      ];
-                    })
-                  ];
-                };
-              }
+            cryl.machineSteps.etcd = [
+              (selfLib.programs.pki.tlsLeaf {
+                name = "etcd";
+                commonName = "toh";
+                sans = [
+                  proxyAttrs.host
+                  config.toh.meta.network.ip
+                  "localhost"
+                  "127.0.0.1"
+                ];
+              })
             ];
 
             toh.programs.pki.generateCa = true;

@@ -298,158 +298,71 @@
               mode = "0400";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                authelia = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-jwt-secret";
-                        to = "authelia-jwt-secret";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-session-secret";
-                        to = "authelia-session-secret";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-storage-encryption-key";
-                        to = "authelia-storage-encryption-key";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-oidc-hmac-secret";
-                        to = "authelia-oidc-hmac-secret";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-jwks-key";
-                        to = "authelia-jwks-key";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-jwks-certificate-chain";
-                        to = "authelia-jwks-certificate-chain";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-jwks-rsa-key";
-                        to = "authelia-jwks-rsa-key";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-jwks-rsa-certificate-chain";
-                        to = "authelia-jwks-rsa-certificate-chain";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.authelia = [
+              (selfLib.cryl.fromRun {
+                "authelia-jwt-secret" = "authelia-jwt-secret";
+                "authelia-session-secret" = "authelia-session-secret";
+                "authelia-storage-encryption-key" = "authelia-storage-encryption-key";
+                "authelia-oidc-hmac-secret" = "authelia-oidc-hmac-secret";
+                "authelia-jwks-key" = "authelia-jwks-private";
+                "authelia-jwks-certificate-chain" = "authelia-jwks-certificate-chain";
+                "authelia-jwks-rsa-key" = "authelia-jwks-rsa-private";
+                "authelia-jwks-rsa-certificate-chain" = "authelia-jwks-rsa-public";
+              })
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.authelia = lib.mkBefore [
               {
-                authelia = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "authelia-jwt-secret";
-                        length = 64;
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "authelia-session-secret";
-                        length = 64;
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "authelia-storage-encryption-key";
-                        length = 64;
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "authelia-oidc-hmac-secret";
-                        length = 64;
-                      };
-                    }
-                    (selfLib.programs.pki.tlsLeaf {
-                      name = "authelia-jwks";
-                      commonName = "authelia";
-                      sans = [
-                        proxyAttrs.host
-                        config.toh.meta.network.ip
-                        "localhost"
-                        "127.0.0.1"
-                      ];
-                      inCluster = true;
-                    })
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "authelia-jwks-private";
-                        to = "authelia-jwks-key";
-                      };
-                    }
-                    {
-                      generator = "script";
-                      arguments = {
-                        name = "authelia-jwks-certificate-chain-script";
-                        renew = true;
-                        text = ''
-                          (echo $"(open --raw authelia-jwks-public)(open --raw openssl-ca-public)"
-                            | save -f authelia-jwks-certificate-chain)
-                        '';
-                      };
-                    }
-                    {
-                      generator = "tls-rsa-root";
-                      arguments = {
-                        common_name = "authelia";
-                        organization = "ToH";
-                        config = "authelia-jwks-rsa-config";
-                        private = "authelia-jwks-rsa-private";
-                        public = "authelia-jwks-rsa-public";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "authelia-jwks-rsa-private";
-                        to = "authelia-jwks-rsa-key";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "authelia-jwks-rsa-public";
-                        to = "authelia-jwks-rsa-certificate-chain";
-                      };
-                    }
-                  ];
-                };
+                step = "key";
+                name = "authelia-jwt-secret";
+                length = 64;
+              }
+              {
+                step = "key";
+                name = "authelia-session-secret";
+                length = 64;
+              }
+              {
+                step = "key";
+                name = "authelia-storage-encryption-key";
+                length = 64;
+              }
+              {
+                step = "key";
+                name = "authelia-oidc-hmac-secret";
+                length = 64;
+              }
+              # NOTE: `ec-p384` and not the default, because Authelia signs
+              # with the key and does not know ML-DSA; no address of the
+              # machine in the names, because the steps of a key of the run
+              # have to be the same on every machine that gives it
+              (selfLib.programs.pki.tlsLeaf {
+                name = "authelia-jwks";
+                commonName = "authelia";
+                sans = [
+                  proxyAttrs.host
+                  "localhost"
+                  "127.0.0.1"
+                ];
+                inCluster = true;
+                algorithm = "ec-p384";
+              })
+              {
+                step = "script";
+                name = "authelia-jwks-certificate-chain-script";
+                text = ''
+                  (echo $"(open --raw authelia-jwks-public)(open --raw openssl-ca-public)"
+                    | save -f authelia-jwks-certificate-chain)
+                '';
+              }
+              {
+                step = "tls-root";
+                algorithm = "rsa";
+                common_name = "authelia";
+                organization = "ToH";
+                config = "authelia-jwks-rsa-config";
+                private = "authelia-jwks-rsa-private";
+                public = "authelia-jwks-rsa-public";
               }
             ];
 

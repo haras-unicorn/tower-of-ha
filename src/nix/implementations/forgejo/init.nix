@@ -295,77 +295,35 @@
               };
             };
 
-            toh.meta.cryl.machine = [
-              {
-                forgejo = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/forgejo-secret-key";
-                        to = "forgejo-secret-key";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/forgejo-internal-token";
-                        to = "forgejo-internal-token";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/forgejo-jwt-secret";
-                        to = "forgejo-jwt-secret";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/forgejo-lfs-jwt-secret";
-                        to = "forgejo-lfs-jwt-secret";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.forgejo = [
+              (selfLib.cryl.fromRun {
+                "forgejo-secret-key" = "forgejo-secret-key";
+                "forgejo-internal-token" = "forgejo-internal-token";
+                "forgejo-jwt-secret" = "forgejo-jwt-secret";
+                "forgejo-lfs-jwt-secret" = "forgejo-lfs-jwt-secret";
+              })
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.forgejo = lib.mkBefore [
               {
-                forgejo = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "forgejo-secret-key";
-                        length = 64;
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "forgejo-internal-token";
-                        length = 64;
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "forgejo-jwt-secret";
-                        length = 43;
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "forgejo-lfs-jwt-secret";
-                        length = 43;
-                      };
-                    }
-                  ];
-                };
+                step = "key";
+                name = "forgejo-secret-key";
+                length = 64;
+              }
+              {
+                step = "key";
+                name = "forgejo-internal-token";
+                length = 64;
+              }
+              {
+                step = "key";
+                name = "forgejo-jwt-secret";
+                length = 43;
+              }
+              {
+                step = "key";
+                name = "forgejo-lfs-jwt-secret";
+                length = 43;
               }
             ];
 
@@ -514,36 +472,18 @@
               }) runnerMachines
             );
 
-            toh.meta.cryl.machine = [
-              {
-                "forgejo-runners" = {
-                  generations = builtins.map (machine: {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/forgejo-runner-machine-${machine.name}-secret";
-                      to = "forgejo-runner-machine-${machine.name}-secret";
-                    };
-                  }) runnerMachines;
-                };
-              }
-            ];
-
-            toh.meta.cryl.cluster = [
-              {
-                "forgejo-runners" = {
-                  generations = builtins.map (machine: {
-                    generator = "script";
-                    arguments = {
-                      name = "forgejo-runner-machine-${machine.name}-secret-script";
-                      text = ''
-                        openssl rand -hex 20
-                          | str trim
-                          | save -f forgejo-runner-machine-${machine.name}-secret
-                      '';
-                    };
-                  }) runnerMachines;
-                };
-              }
+            # NOTE: the secrets themselves are made by the runner service, in
+            # the steps of the run under the same key, because the steps of a
+            # key have to be the same on every machine that gives it
+            cryl.machineSteps.forgejo-runners = [
+              (selfLib.cryl.fromRun (
+                builtins.listToAttrs (
+                  builtins.map (machine: {
+                    name = "forgejo-runner-machine-${machine.name}-secret";
+                    value = "forgejo-runner-machine-${machine.name}-secret";
+                  }) runnerMachines
+                )
+              ))
             ];
 
             toh.services.forgejo.createUserGroup = true;

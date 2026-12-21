@@ -50,34 +50,16 @@
             toh.services.lldap.generateAdminSecret = true;
           })
           (lib.mkIf cfg.generateAdminSecret {
-            toh.meta.cryl.machine = [
-              {
-                lldap-admin = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/lldap-admin-pass";
-                        to = "lldap-admin-pass";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.lldap-admin = [
+              (selfLib.cryl.fromRun {
+                "lldap-admin-pass" = "lldap-admin-pass";
+              })
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.lldap-admin = lib.mkBefore [
               {
-                lldap-admin = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "lldap-admin-pass";
-                      };
-                    }
-                  ];
-                };
+                step = "key";
+                name = "lldap-admin-pass";
               }
             ];
           })

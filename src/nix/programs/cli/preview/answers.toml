@@ -506,10 +506,13 @@ stdout = "/home/alice/deployment\n"
 
 [secrets-evaluate]
 delay = 2
-stdout = '{"toh-backup": {"generations": []}}'
+stdout = '{"state": "cryl-state.toml", "steps": []}'
 
 [secrets-evaluate.on."cryl.sandboxed"]
 stdout = "true"
+
+[secrets-evaluate.on."cryl.sandboxArgs"]
+stdout = "[]"
 
 [secrets-evaluate.on."cryl.extraArgs"]
 stdout = "[]"

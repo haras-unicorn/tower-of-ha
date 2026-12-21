@@ -2,200 +2,46 @@
 
 {
   self.lib.test.testModules.secrets =
-    {
-      lib,
-      config,
-      machines,
-      machineList,
-      ...
-    }:
-    let
-      testConfig = config;
-    in
+    { lib, ... }:
     {
       imports = [
         inputs.cryl.testModules.default
       ];
 
-      options.toh.test = {
-        cryl = {
-          cluster = lib.mkOption {
-            type = lib.types.listOf (
-              lib.types.attrsOf (lib.types.submodule inputs.cryl.lib.submodules.specification)
-            );
-            default = [ ];
-            description = ''
-              Specifications in attrs for uniqueness
-              that will be collected into a shared specification
-              for the test cluster
-            '';
-          };
-        };
-      };
-
       config = {
         cryl.enable = true;
-
-        # NOTE: cryl only looks at the VM nodes of a test, and reads them
-        # through `.config`, which only VM nodes have, through a deprecated
-        # nixpkgs shim; until cryl supports containers, it gets every machine
-        # with `.config` pointing back at it
-        cryl.nixosConfigurations = lib.mkForce (
-          builtins.mapAttrs (_: machine: machine // { config = machine; }) machines
-        );
-
-        cryl.specifications.test-cluster = builtins.zipAttrsWith (_: builtins.concatLists) (
-          selfLib.lists.concatUniqueAttrValues config.toh.test.cryl.cluster
-          ++ [
-            {
-              exports = [
-                {
-                  exporter = "copy";
-                  arguments = {
-                    to = selfLib.capabilities.secrets.directories.external;
-                    listing.type = "flat";
-                  };
-                }
-              ];
-            }
-          ]
-        );
-
-        cryl.specifications.node-cluster = builtins.zipAttrsWith (_: builtins.concatLists) (
-          [
-            {
-              imports = [
-                {
-                  importer = "working-directory";
-                  arguments = {
-                    path = "external";
-                  };
-                }
-                {
-                  importer = "copy";
-                  arguments = {
-                    from = selfLib.capabilities.secrets.directories.external;
-                    listing.type = "flat";
-                  };
-                }
-                {
-                  importer = "working-directory";
-                  arguments = {
-                    path = "..";
-                  };
-                }
-              ];
-            }
-          ]
-          ++ selfLib.lists.concatUniqueAttrValues (
-            builtins.concatMap (node: node.toh.meta.cryl.cluster) machineList
-          )
-          ++ [
-            {
-              exports = [
-                {
-                  exporter = "copy";
-                  arguments = {
-                    to = selfLib.capabilities.secrets.directories.cluster;
-                    listing.type = "flat";
-                  };
-                }
-              ];
-            }
-          ]
-        );
 
         cryl.extraArgs = [
           "--allow-script"
         ];
-        cryl.sops.specifications = [
-          "test-cluster"
-          "node-cluster"
-          "default"
-        ];
 
         defaults =
           { config, ... }:
+          let
+            # NOTE: sops carries what the machine installs, by its key in
+            # the file, which is also the name of the file that its steps make
+            sopsKeys = lib.unique (
+              builtins.map (secret: secret.key) (builtins.attrValues config.toh.meta.sops.secrets)
+            );
+          in
           {
             imports = [
               inputs.sops-nix.nixosModules.sops
             ];
 
             cryl.enable = true;
-            cryl.specification = builtins.zipAttrsWith (_: builtins.concatLists) (
-              [
-                {
-                  imports = [
-                    {
-                      importer = "working-directory";
-                      arguments = {
-                        path = "external";
-                      };
-                    }
-                    {
-                      importer = "copy";
-                      arguments = {
-                        from = selfLib.capabilities.secrets.directories.external;
-                        listing.type = "flat";
-                      };
-                    }
-                    {
-                      importer = "working-directory";
-                      arguments = {
-                        path = "../cluster";
-                      };
-                    }
-                    {
-                      importer = "copy";
-                      arguments = {
-                        from = selfLib.capabilities.secrets.directories.cluster;
-                        listing.type = "flat";
-                      };
-                    }
-                    {
-                      importer = "working-directory";
-                      arguments = {
-                        path = "..";
-                      };
-                    }
-                  ];
-                }
-              ]
-              ++ selfLib.lists.concatUniqueAttrValues config.toh.meta.cryl.machine
-              ++ [
-                {
-                  exports = [
-                    {
-                      exporter = "copy";
-                      arguments = {
-                        to = "${selfLib.capabilities.secrets.directories.machines}/${config.toh.meta.machine.name}";
-                        listing.type = "flat";
-                      };
-                    }
-                    {
-                      exporter = "working-directory";
-                      arguments = {
-                        path = "cluster";
-                      };
-                    }
-                    {
-                      exporter = "copy";
-                      arguments = {
-                        to = selfLib.capabilities.secrets.directories.cluster;
-                        listing.type = "flat";
-                      };
-                    }
-                    {
-                      exporter = "working-directory";
-                      arguments = {
-                        path = "..";
-                      };
-                    }
-                  ];
-                }
-              ]
+
+            # NOTE: after the steps of the modules, which make the files
+            cryl.machineSteps.sops = lib.mkAfter (
+              inputs.cryl.lib.cryl.tests.sopsSteps (
+                builtins.listToAttrs (
+                  builtins.map (key: {
+                    name = key;
+                    value = key;
+                  }) sopsKeys
+                )
+              )
             );
-            cryl.sops.secrets.flat = null;
 
             sops.useSystemdActivation = true;
             sops.secrets = builtins.mapAttrs (
@@ -243,12 +89,6 @@
                 ];
               })
             ];
-
-            toh.capabilities.secrets.directories = {
-              machines = "${testConfig.cryl.sops.package}/machines";
-              cluster = "${testConfig.cryl.sops.package}/cluster";
-              external = "${testConfig.cryl.sops.package}/external";
-            };
 
             toh.capabilities.secrets.files = {
               age = config.sops.age.keyFile;

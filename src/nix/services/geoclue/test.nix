@@ -17,19 +17,11 @@ in
 {
   self.nixosTests.services-geoclue = selfLib.test.makeNixosTest {
     toh.test.tier = 1;
-    toh.test.cryl.cluster = [
+    cryl.specifications.default.steps.geoclue = [
       {
-        geoclue = {
-          generations = [
-            {
-              generator = "text";
-              arguments = {
-                name = "origin-homelab-geoclue-static-geolocation";
-                text = location;
-              };
-            }
-          ];
-        };
+        step = "text";
+        name = "origin-homelab-geoclue-static-geolocation";
+        text = location;
       }
     ];
 

@@ -130,19 +130,11 @@
               };
             };
 
-            toh.test.cryl.cluster = [
+            cryl.specifications.default.steps.mesh = [
               {
-                mesh = {
-                  generations = [
-                    {
-                      generator = "text";
-                      arguments = {
-                        name = controllerDomainSecret;
-                        text = controllerDomain;
-                      };
-                    }
-                  ];
-                };
+                step = "text";
+                name = controllerDomainSecret;
+                text = controllerDomain;
               }
             ];
 
@@ -329,19 +321,11 @@
               };
             };
 
-            toh.test.cryl.cluster = [
+            cryl.specifications.default.steps.relay = [
               {
-                relay = {
-                  generations = [
-                    {
-                      generator = "text";
-                      arguments = {
-                        name = controllerDomainSecret;
-                        text = controllerDomain;
-                      };
-                    }
-                  ];
-                };
+                step = "text";
+                name = controllerDomainSecret;
+                text = controllerDomain;
               }
             ];
 

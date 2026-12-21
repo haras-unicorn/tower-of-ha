@@ -136,10 +136,10 @@
               ];
               default = "aes256k";
               description = ''
-                The key type clients may use. Kernels before 7.0 can only mount
-                with the older and less secure aes keys, so `aes` also allows
-                those. Only takes effect when the monitors are first created,
-                and the keys cryl generates do not follow it yet.
+                The key type of the keys of the daemons, and the one the
+                monitors allow. Kernels before 7.0 can only mount with the
+                older and less secure aes keys, so `aes` also allows those.
+                The monitors only take it when they are first created.
               '';
             };
 
@@ -545,90 +545,87 @@
               ) daemons
             );
 
-            toh.meta.cryl.machine = [
+            cryl.machineSteps.cephfs = builtins.concatMap (
               {
-                cephfs = {
-                  generations = builtins.concatMap (
-                    {
-                      key,
-                      keyring,
-                      type,
-                      name,
-                      ...
-                    }:
-                    [
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = keyring;
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = {
-                              CEPH_DAEMON_KEY = "cluster/${key}";
-                            };
-                          };
-                          template =
-                            let
-                              entity =
-                                if type == "mon" then
-                                  "mon."
-                                else if type == "osd" then
-                                  "client.bootstrap-osd"
-                                else
-                                  "${type}.${name}";
-                              caps =
-                                if type == "mon" then
-                                  ''
-                                    caps mon = "allow *"
-                                  ''
-                                else if type == "mgr" then
-                                  ''
-                                    caps osd = "allow *"
-                                    caps mds = "allow *"
-                                    caps mon = "allow profile mgr"
-                                  ''
-                                else if type == "osd" then
-                                  ''
-                                    caps mon = "profile bootstrap-osd"
-                                  ''
-                                else if type == "mds" then
-                                  ''
-                                    caps mds = "allow *"
-                                    caps osd = "allow *"
-                                    caps mon = "allow profile mds"
-                                  ''
-                                else
-                                  "";
-                            in
-                            ''
-                              [${entity}]
-                              key = {{{CEPH_DAEMON_KEY}}}
-                              ${caps}
-                            '';
-                        };
-                      }
-                    ]
-                  ) daemons;
-                };
-              }
-            ];
+                key,
+                keyring,
+                type,
+                name,
+                ...
+              }:
+              [
+                (selfLib.cryl.fromRun {
+                  ${key} = key;
+                })
+                {
+                  step = "mustache";
+                  name = keyring;
+                  listing = {
+                    type = "map";
+                    value = {
+                      CEPH_DAEMON_KEY = key;
+                    };
+                  };
+                  template =
+                    let
+                      entity =
+                        if type == "mon" then
+                          "mon."
+                        else if type == "osd" then
+                          "client.bootstrap-osd"
+                        else
+                          "${type}.${name}";
+                      caps =
+                        if type == "mon" then
+                          ''
+                            caps mon = "allow *"
+                          ''
+                        else if type == "mgr" then
+                          ''
+                            caps osd = "allow *"
+                            caps mds = "allow *"
+                            caps mon = "allow profile mgr"
+                          ''
+                        else if type == "osd" then
+                          ''
+                            caps mon = "profile bootstrap-osd"
+                          ''
+                        else if type == "mds" then
+                          ''
+                            caps mds = "allow *"
+                            caps osd = "allow *"
+                            caps mon = "allow profile mds"
+                          ''
+                        else
+                          "";
+                    in
+                    ''
+                      [${entity}]
+                      key = {{{CEPH_DAEMON_KEY}}}
+                      ${caps}
+                    '';
+                }
+              ]
+            ) daemons;
 
-            toh.meta.cryl.cluster = [
-              {
-                cephfs = {
-                  generations = builtins.concatMap (
-                    { key, ... }:
-                    [
-                      {
-                        generator = "ceph-key";
-                        arguments.name = key;
-                      }
-                    ]
-                  ) daemons;
-                };
-              }
-            ];
+            # NOTE: a key of its own for each key, and not one for all of
+            # them, because the daemons of a machine are not the ones of
+            # another, and a key of the run has to be the same steps
+            cryl.runSteps = builtins.listToAttrs (
+              builtins.map (
+                { key, ... }:
+                {
+                  name = key;
+                  value = lib.mkBefore [
+                    {
+                      step = "ceph-key";
+                      name = key;
+                      key_type = cfg.keyType;
+                    }
+                  ];
+                }
+              ) daemons
+            );
 
             toh.services.cephfs.installAdminKeyring = true;
           })

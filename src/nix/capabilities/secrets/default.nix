@@ -2,12 +2,6 @@
 
 {
   self.lib.capabilities.secrets = {
-    directories = {
-      cluster = "$out/cluster";
-      machines = "$out/machines";
-      external = "$out/external";
-    };
-
     keys = {
       mount = "kv";
       cluster = "toh/cluster";
@@ -60,24 +54,6 @@
                 The implementation of the secrets capability, the same on every machine of
                 the cluster, or null for a cluster without it.
               '';
-            };
-
-            directories = {
-              cluster = lib.mkOption {
-                type = lib.types.str;
-                default = selfLib.capabilities.secrets.directories.cluster;
-                description = "Secrets cluster directory";
-              };
-              machines = lib.mkOption {
-                type = lib.types.str;
-                default = selfLib.capabilities.secrets.directories.machines;
-                description = "Secrets machines directory";
-              };
-              external = lib.mkOption {
-                type = lib.types.str;
-                default = selfLib.capabilities.secrets.directories.external;
-                description = "Secrets external directory";
-              };
             };
 
             keys = {

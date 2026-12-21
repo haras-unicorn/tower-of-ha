@@ -162,77 +162,35 @@
             };
           };
 
-          toh.meta.cryl.machine = [
-            {
-              synapse = {
-                generations = [
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/synapse-registration-shared-secret";
-                      to = "synapse-registration-shared-secret";
-                    };
-                  }
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/synapse-macaroon-secret-key";
-                      to = "synapse-macaroon-secret-key";
-                    };
-                  }
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/synapse-worker-replication-secret";
-                      to = "synapse-worker-replication-secret";
-                    };
-                  }
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/synapse-signing-key-seed";
-                      to = "synapse-signing-key-seed";
-                    };
-                  }
-                ];
-              };
-            }
+          cryl.machineSteps.synapse = [
+            (selfLib.cryl.fromRun {
+              "synapse-registration-shared-secret" = "synapse-registration-shared-secret";
+              "synapse-macaroon-secret-key" = "synapse-macaroon-secret-key";
+              "synapse-worker-replication-secret" = "synapse-worker-replication-secret";
+              "synapse-signing-key-seed" = "synapse-signing-key-seed";
+            })
           ];
 
-          toh.meta.cryl.cluster = [
+          cryl.runSteps.synapse = lib.mkBefore [
             {
-              synapse = {
-                generations = [
-                  {
-                    generator = "key";
-                    arguments = {
-                      name = "synapse-registration-shared-secret";
-                      length = 64;
-                    };
-                  }
-                  {
-                    generator = "key";
-                    arguments = {
-                      name = "synapse-macaroon-secret-key";
-                      length = 64;
-                    };
-                  }
-                  {
-                    generator = "key";
-                    arguments = {
-                      name = "synapse-worker-replication-secret";
-                      length = 64;
-                    };
-                  }
-                  {
-                    generator = "key";
-                    arguments = {
-                      name = "synapse-signing-key-seed";
-                      length = 64;
-                    };
-                  }
-                ];
-              };
+              step = "key";
+              name = "synapse-registration-shared-secret";
+              length = 64;
+            }
+            {
+              step = "key";
+              name = "synapse-macaroon-secret-key";
+              length = 64;
+            }
+            {
+              step = "key";
+              name = "synapse-worker-replication-secret";
+              length = 64;
+            }
+            {
+              step = "key";
+              name = "synapse-signing-key-seed";
+              length = 64;
             }
           ];
 

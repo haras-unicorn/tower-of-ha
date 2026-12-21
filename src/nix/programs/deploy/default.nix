@@ -90,20 +90,10 @@
               restartUnits = [ "nix-daemon.service" ];
             };
 
-            toh.meta.cryl.machine = [
-              {
-                nix-signing = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/nix-signing-trust";
-                        to = "nix-signing-trust";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.nix-signing = [
+              (selfLib.cryl.fromRun {
+                "nix-signing-trust" = "nix-signing-trust";
+              })
             ];
 
             # NOTE: the format of nix is the name of the key, then the base64
@@ -111,28 +101,20 @@
             # and of the public key alone for the public one; the name is
             # written out, because cryl substitutes variables of the
             # environment, like `$name`, in the script
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.nix-signing = lib.mkBefore [
               {
-                nix-signing = {
-                  generations = [
-                    {
-                      generator = "script";
-                      arguments = {
-                        name = "nix-signing-script";
-                        text = ''
-                          let init = openssl genpkey -algorithm ed25519
-                          let seed = $init | openssl pkey -outform DER | tail -c 32
-                          let key = $init | openssl pkey -pubout -outform DER | tail -c 32
-                          let private = $"${cfg.signingKeyName}:($seed | bytes add --end $key | encode base64)"
-                          let public = $"${cfg.signingKeyName}:($key | encode base64)"
-                          $private | save -f nix-signing-private
-                          $public | save -f nix-signing-public
-                          $"extra-trusted-public-keys = ($public)\n" | save -f nix-signing-trust
-                        '';
-                      };
-                    }
-                  ];
-                };
+                step = "script";
+                name = "nix-signing-script";
+                text = ''
+                  let init = openssl genpkey -algorithm ed25519
+                  let seed = $init | openssl pkey -outform DER | tail -c 32
+                  let key = $init | openssl pkey -pubout -outform DER | tail -c 32
+                  let private = $"${cfg.signingKeyName}:($seed | bytes add --end $key | encode base64)"
+                  let public = $"${cfg.signingKeyName}:($key | encode base64)"
+                  $private | save -f nix-signing-private
+                  $public | save -f nix-signing-public
+                  $"extra-trusted-public-keys = ($public)\n" | save -f nix-signing-trust
+                '';
               }
             ];
           }
@@ -171,20 +153,12 @@
               restartUnits = [ "toh-user-password.service" ];
             };
 
-            toh.meta.cryl.machine = [
+            cryl.machineSteps.toh-user-pass = [
               {
-                toh-user-pass = {
-                  generations = [
-                    {
-                      generator = "password-crypt-3";
-                      arguments = {
-                        private = "toh-user-pass";
-                        public = "toh-user-pass-hash";
-                        length = cfg.passwordLength;
-                      };
-                    }
-                  ];
-                };
+                step = "password-crypt-3";
+                private = "toh-user-pass";
+                public = "toh-user-pass-hash";
+                length = cfg.passwordLength;
               }
             ];
           })

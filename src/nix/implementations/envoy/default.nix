@@ -685,24 +685,18 @@
 
             toh.meta.sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
 
-            toh.meta.cryl.machine = [
-              {
-                envoy = {
-                  generations = [
-                    (selfLib.programs.pki.tlsLeaf {
-                      name = "envoy";
-                      commonName = "toh";
-                      sans = [
-                        "*.${config.toh.meta.domains.service}"
-                        "localhost"
-                        "${config.toh.meta.network.ip}"
-                        "127.0.0.1"
-                      ]
-                      ++ proxyHosts;
-                    })
-                  ];
-                };
-              }
+            cryl.machineSteps.envoy = [
+              (selfLib.programs.pki.tlsLeaf {
+                name = "envoy";
+                commonName = "toh";
+                sans = [
+                  "*.${config.toh.meta.domains.service}"
+                  "localhost"
+                  "${config.toh.meta.network.ip}"
+                  "127.0.0.1"
+                ]
+                ++ proxyHosts;
+              })
             ];
 
             toh.programs.pki.installCa = true;

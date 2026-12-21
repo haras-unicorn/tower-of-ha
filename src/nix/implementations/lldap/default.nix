@@ -194,47 +194,21 @@
               mode = "0400";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                lldap = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/lldap-jwt-secret";
-                        to = "lldap-jwt-secret";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/lldap-key-seed";
-                        to = "lldap-key-seed";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.lldap = [
+              (selfLib.cryl.fromRun {
+                "lldap-jwt-secret" = "lldap-jwt-secret";
+                "lldap-key-seed" = "lldap-key-seed";
+              })
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.lldap = lib.mkBefore [
               {
-                lldap = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "lldap-jwt-secret";
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "lldap-key-seed";
-                      };
-                    }
-                  ];
-                };
+                step = "key";
+                name = "lldap-jwt-secret";
+              }
+              {
+                step = "key";
+                name = "lldap-key-seed";
               }
             ];
 

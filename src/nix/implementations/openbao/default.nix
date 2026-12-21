@@ -173,35 +173,17 @@
               mode = "0400";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                openbao = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/openbao-unseal-key";
-                        to = "openbao-unseal-key";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.openbao = [
+              (selfLib.cryl.fromRun {
+                "openbao-unseal-key" = "openbao-unseal-key";
+              })
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.openbao = lib.mkBefore [
               {
-                openbao = {
-                  generations = [
-                    {
-                      generator = "script";
-                      arguments = {
-                        name = "openbao-unseal-key";
-                        text = "openssl rand -hex 32 | str trim | save -f openbao-unseal-key";
-                      };
-                    }
-                  ];
-                };
+                step = "script";
+                name = "openbao-unseal-key";
+                text = "openssl rand -hex 32 | str trim | save -f openbao-unseal-key";
               }
             ];
 

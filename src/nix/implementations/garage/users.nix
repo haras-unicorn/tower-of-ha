@@ -99,7 +99,7 @@
             ]
           );
 
-          toh.meta.cryl.machine = mergeByUser (
+          cryl.machineSteps = mergeByUser (
             {
               name,
               installSecrets,
@@ -109,73 +109,38 @@
             let
               initsUser = generateSecrets && runsGarage;
             in
-            lib.mkIf (installSecrets || initsUser) ([
-              {
-                "garage-key-${name}" = {
-                  generations =
-                    lib.optionals installSecrets [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/garage-key-${name}-id";
-                          to = "garage-key-${name}-id";
-                        };
-                      }
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/garage-key-${name}-secret";
-                          to = "garage-key-${name}-secret";
-                        };
-                      }
-                    ]
-                    ++ lib.optionals initsUser [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/garage-key-${name}-id";
-                          to = "garage-init-key-${name}-id";
-                        };
-                      }
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/garage-key-${name}-secret";
-                          to = "garage-init-key-${name}-secret";
-                        };
-                      }
-                    ];
-                };
-              }
-            ])
+            lib.mkIf (installSecrets || initsUser) {
+              "garage-key-${name}" = [
+                (selfLib.cryl.fromRun (
+                  lib.optionalAttrs installSecrets {
+                    "garage-key-${name}-id" = "garage-key-${name}-id";
+                    "garage-key-${name}-secret" = "garage-key-${name}-secret";
+                  }
+                  // lib.optionalAttrs initsUser {
+                    "garage-init-key-${name}-id" = "garage-key-${name}-id";
+                    "garage-init-key-${name}-secret" = "garage-key-${name}-secret";
+                  }
+                ))
+              ];
+            }
           );
 
-          toh.meta.cryl.cluster = mergeByUser (
+          cryl.runSteps = mergeByUser (
             { name, generateSecrets, ... }:
-            lib.mkIf generateSecrets [
-              {
-                "garage-key-${name}" = {
-                  generations = [
-                    {
-                      generator = "script";
-                      arguments = {
-                        name = "garage-key-${name}-id-script";
-                        renew = true;
-                        text = ''$"GK(openssl rand -hex 12)" | save -f garage-key-${name}-id'';
-                      };
-                    }
-                    {
-                      generator = "script";
-                      arguments = {
-                        name = "garage-key-${name}-secret-script";
-                        renew = true;
-                        text = ''$"(openssl rand -hex 32)" | save -f garage-key-${name}-secret'';
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            lib.mkIf generateSecrets {
+              "garage-key-${name}" = lib.mkBefore [
+                {
+                  step = "script";
+                  name = "garage-key-${name}-id-script";
+                  text = ''$"GK(openssl rand -hex 12)" | save -f garage-key-${name}-id'';
+                }
+                {
+                  step = "script";
+                  name = "garage-key-${name}-secret-script";
+                  text = ''$"(openssl rand -hex 32)" | save -f garage-key-${name}-secret'';
+                }
+              ];
+            }
           );
 
           toh.services.garage.createUserGroup = mergeByUser (

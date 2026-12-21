@@ -438,14 +438,24 @@ test module `src/nix/test/targets.nix`. A real machine would not have them.
 
 ### Secrets today
 
-- Each module adds cryl generations to `toh.meta.cryl.cluster` (shared secrets,
-  like the CA) and `toh.meta.cryl.machine` (per machine secrets, like a TLS
-  leaf). A machine copies the cluster secrets it needs by name, so its sops file
-  only holds what it uses.
+- Each module uses the options of cryl directly. A deployment is one cryl run:
+  `cryl.runSteps` hold what the machines share, like the CA, in the root of the
+  run, and `cryl.machineSteps` what one machine has, like a TLS leaf, in its
+  folder. A machine first brings the files it needs from the run with
+  `selfLib.cryl.fromRun`, so its sops file only holds what it uses. A key of
+  `runSteps` runs once however many machines give it, and they all have to give
+  the same steps, which is why nothing machine specific goes into one. Steps
+  that must come first, like the CA, use `lib.mkBefore` or `lib.mkOrder`.
+- A deployment imports the NixOS module of cryl and sets `cryl.enable` on its
+  machines; the tests get both from `src/nix/test/secrets.nix`.
 - Each module declares the sops secrets it reads in `toh.meta.sops.secrets`.
-- In tests, `src/nix/test/secrets.nix` builds the cryl specifications, runs cryl
-  and points sops-nix at the result. That is the only place where
+- In tests, `src/nix/test/secrets.nix` adds the steps that make the age key and
+  the sops file from the keys of those declarations, and points sops-nix at the
+  result through the test module of cryl. That is the only place where
   `toh.meta.sops.secrets` is passed to sops-nix.
+- The keys are post-quantum by default (ML-DSA for TLS, ML-KEM for age), as cryl
+  makes them. A service that cannot use them asks for another algorithm next to
+  its step, with a comment that says why, like Authelia's JWKS.
 - OpenBao, when enabled, does more than distribute. On the first machine it:
   initializes itself, stores its own root token and recovery keys in its own
   key-value store, creates a user for every machine, and uploads the whole

@@ -106,63 +106,41 @@
           ))
         ];
 
-        toh.meta.cryl.machine = lib.mkMerge [
+        cryl.machineSteps = lib.mkMerge [
           (mergeByClusterApps (
             { name, ... }:
-            [
-              {
-                "authelia-${name}-secret" = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-oidc-${name}-secret";
-                        to = "authelia-oidc-${name}-secret";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "authelia-${name}-secret" = [
+                (selfLib.cryl.fromRun {
+                  "authelia-oidc-${name}-secret" = "authelia-oidc-${name}-secret";
+                })
+              ];
+            }
           ))
           (mergeByMachineApps (
             { name, ... }:
-            [
-              {
-                "authelia-${name}-secret-plaintext" = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/authelia-oidc-${name}-secret-plaintext";
-                        to = "authelia-oidc-${name}-secret-plaintext";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "authelia-${name}-secret-plaintext" = [
+                (selfLib.cryl.fromRun {
+                  "authelia-oidc-${name}-secret-plaintext" = "authelia-oidc-${name}-secret-plaintext";
+                })
+              ];
+            }
           ))
         ];
 
-        toh.meta.cryl.cluster = mergeByClusterApps (
+        cryl.runSteps = mergeByClusterApps (
           { name, ... }:
-          [
-            {
-              "authelia-${name}" = {
-                generations = [
-                  {
-                    generator = "password";
-                    arguments = {
-                      public = "authelia-oidc-${name}-secret";
-                      private = "authelia-oidc-${name}-secret-plaintext";
-                      length = 64;
-                    };
-                  }
-                ];
-              };
-            }
-          ]
+          {
+            "authelia-${name}" = lib.mkBefore [
+              {
+                step = "password";
+                public = "authelia-oidc-${name}-secret";
+                private = "authelia-oidc-${name}-secret-plaintext";
+                length = 64;
+              }
+            ];
+          }
         );
       };
   };

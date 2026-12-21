@@ -37,22 +37,14 @@ let
         toh.test.ddns.enable = true;
         toh.test.ip.enable = true;
 
-        toh.test.cryl.cluster = [
+        cryl.specifications.default.steps.ddns-updater = builtins.map (
+          { name, value }:
           {
-            ddns-updater = {
-              generations = builtins.map (
-                { name, value }:
-                {
-                  generator = "text";
-                  arguments = {
-                    inherit name;
-                    text = value;
-                  };
-                }
-              ) (lib.attrsToList secrets);
-            };
+            step = "text";
+            inherit name;
+            text = value;
           }
-        ];
+        ) (lib.attrsToList secrets);
 
         containers.machine = {
           toh.programs.pki.installCa = true;

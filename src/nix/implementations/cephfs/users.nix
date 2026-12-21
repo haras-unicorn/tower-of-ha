@@ -46,20 +46,10 @@
                 mode = "0400";
               };
 
-              toh.meta.cryl.machine = [
-                {
-                  cephfs-admin-cli = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/cephfs-admin-key";
-                          to = "cephfs-admin-key";
-                        };
-                      }
-                    ];
-                  };
-                }
+              cryl.machineSteps.cephfs-admin-cli = [
+                (selfLib.cryl.fromRun {
+                  "cephfs-admin-key" = "cephfs-admin-key";
+                })
               ];
             }
           )
@@ -85,46 +75,35 @@
             };
           })
           (lib.mkIf cfg.generateAdminKeyring {
-            toh.meta.cryl.machine = [
+            cryl.machineSteps.cephfs-admin = [
+              (selfLib.cryl.fromRun {
+                "cephfs-admin-key" = "cephfs-admin-key";
+              })
               {
-                cephfs-admin = {
-                  generations = [
-                    {
-                      generator = "mustache";
-                      arguments = {
-                        name = "cephfs-admin-keyring";
-                        renew = true;
-                        listing = {
-                          type = "map";
-                          value = {
-                            CEPH_ADMIN_KEY = "cluster/cephfs-admin-key";
-                          };
-                        };
-                        template = ''
-                          [client.admin]
-                          key = {{{CEPH_ADMIN_KEY}}}
-                          caps mon = "allow *"
-                          caps osd = "allow *"
-                          caps mds = "allow *"
-                          caps mgr = "allow *"
-                        '';
-                      };
-                    }
-                  ];
+                step = "mustache";
+                name = "cephfs-admin-keyring";
+                listing = {
+                  type = "map";
+                  value = {
+                    CEPH_ADMIN_KEY = "cephfs-admin-key";
+                  };
                 };
+                template = ''
+                  [client.admin]
+                  key = {{{CEPH_ADMIN_KEY}}}
+                  caps mon = "allow *"
+                  caps osd = "allow *"
+                  caps mds = "allow *"
+                  caps mgr = "allow *"
+                '';
               }
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.cephfs-admin = lib.mkBefore [
               {
-                cephfs-admin = {
-                  generations = [
-                    {
-                      generator = "ceph-key";
-                      arguments.name = "cephfs-admin-key";
-                    }
-                  ];
-                };
+                step = "ceph-key";
+                name = "cephfs-admin-key";
+                key_type = cfg.keyType;
               }
             ];
           })

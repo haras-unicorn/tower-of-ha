@@ -1,13 +1,19 @@
 { lib, ... }:
 
 let
+  # NOTE: the NSA asks for post-quantum signatures now, and cryl makes them
+  # by default; the one place to go back to `ec-p384` when software that
+  # checks the certificates does not know ML-DSA yet
+  defaultAlgorithm = "ml-dsa-87";
+
   /**
-    The cryl generation of a leaf certificate, signed by the CA of the
-    cluster: name is the prefix of the names of its secrets, so its key is
-    `<name>-private` and its certificate `<name>-public`. sans go into the
-    certificate as they are, in their order. inCluster is for a leaf made
-    among the generations of the cluster, where the secrets of the CA have no
-    `cluster/` in front of them.
+    The cryl step of a leaf certificate, signed by the CA of the cluster: name
+    is the prefix of the names of its secrets, so its key is `<name>-private`
+    and its certificate `<name>-public`. sans go into the certificate as they
+    are, in their order. inCluster is for a leaf made among the steps of the
+    run, where the secrets of the CA are in the same directory, and not in
+    the one above, which is where a machine finds them. algorithm is the one
+    of the key of the leaf, for software that does not know the default.
   */
   tlsLeaf =
     {
@@ -15,26 +21,25 @@ let
       commonName,
       sans,
       inCluster ? false,
+      algorithm ? defaultAlgorithm,
     }:
     let
-      ca = if inCluster then "" else "cluster/";
+      ca = if inCluster then "" else "../";
     in
     {
-      generator = "tls-leaf";
-      arguments = {
-        common_name = commonName;
-        organization = "ToH";
-        inherit sans;
-        config = "${name}-cert-config";
-        request_config = "${name}-cert-request-config";
-        private = "${name}-private";
-        request = "${name}-cert-request";
-        ca_private = "${ca}openssl-ca-private";
-        ca_public = "${ca}openssl-ca-public";
-        serial = "${ca}openssl-ca-serial";
-        public = "${name}-public";
-        renew = true;
-      };
+      step = "tls-leaf";
+      inherit algorithm;
+      common_name = commonName;
+      organization = "ToH";
+      inherit sans;
+      config = "${name}-cert-config";
+      request_config = "${name}-cert-request-config";
+      private = "${name}-private";
+      request = "${name}-cert-request";
+      ca_private = "${ca}openssl-ca-private";
+      ca_public = "${ca}openssl-ca-public";
+      serial = "${ca}openssl-ca-serial";
+      public = "${name}-public";
     };
 
   /**
@@ -78,6 +83,7 @@ in
 {
   self.lib.programs.pki = {
     inherit tlsLeaf sopsSecrets;
+    algorithm = defaultAlgorithm;
 
     /**
       The key in cryl of the certificate of the CA of the cluster, which a
@@ -97,35 +103,38 @@ in
         ];
       };
       expected = {
-        generator = "tls-leaf";
-        arguments = {
-          common_name = "toh";
-          organization = "ToH";
-          sans = [
-            "example.local"
-            "127.0.0.1"
-          ];
-          config = "example-cert-config";
-          request_config = "example-cert-request-config";
-          private = "example-private";
-          request = "example-cert-request";
-          ca_private = "cluster/openssl-ca-private";
-          ca_public = "cluster/openssl-ca-public";
-          serial = "cluster/openssl-ca-serial";
-          public = "example-public";
-          renew = true;
-        };
+        step = "tls-leaf";
+        algorithm = "ml-dsa-87";
+        common_name = "toh";
+        organization = "ToH";
+        sans = [
+          "example.local"
+          "127.0.0.1"
+        ];
+        config = "example-cert-config";
+        request_config = "example-cert-request-config";
+        private = "example-private";
+        request = "example-cert-request";
+        ca_private = "../openssl-ca-private";
+        ca_public = "../openssl-ca-public";
+        serial = "../openssl-ca-serial";
+        public = "example-public";
       };
     };
 
     test-tls-leaf-in-cluster = {
       expr =
-        (tlsLeaf {
-          name = "example";
-          commonName = "toh";
-          sans = [ ];
-          inCluster = true;
-        }).arguments;
+        builtins.removeAttrs
+          (tlsLeaf {
+            name = "example";
+            commonName = "toh";
+            sans = [ ];
+            inCluster = true;
+          })
+          [
+            "step"
+            "algorithm"
+          ];
       expected = {
         common_name = "toh";
         organization = "ToH";
@@ -138,7 +147,6 @@ in
         ca_public = "openssl-ca-public";
         serial = "openssl-ca-serial";
         public = "example-public";
-        renew = true;
       };
     };
 

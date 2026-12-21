@@ -286,125 +286,88 @@
               mode = "0400";
             };
 
-            toh.meta.cryl.machine = [
+            cryl.machineSteps.garage = [
+              (selfLib.cryl.fromRun {
+                "garage-rpc-secret" = "garage-rpc-secret";
+                "garage-admin-token" = "garage-admin-token";
+                "garage-node-key" = "garage-node-key-${config.toh.meta.machine.name}";
+                "garage-node-id" = "garage-node-id-${config.toh.meta.machine.name}";
+              })
+            ];
+
+            cryl.machineSteps.garage-bootstrap-peers = [
+              (selfLib.cryl.fromRun (
+                builtins.listToAttrs (
+                  builtins.map (machine: {
+                    name = "garage-node-id-${machine.name}";
+                    value = "garage-node-id-${machine.name}";
+                  }) garageMachines
+                )
+              ))
               {
-                garage = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/garage-rpc-secret";
-                        to = "garage-rpc-secret";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/garage-admin-token";
-                        to = "garage-admin-token";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/garage-node-key-${config.toh.meta.machine.name}";
-                        to = "garage-node-key";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/garage-node-id-${config.toh.meta.machine.name}";
-                        to = "garage-node-id";
-                      };
-                    }
-                  ];
+                step = "mustache";
+                name = "garage-bootstrap-peers";
+                listing = {
+                  type = "map";
+                  value = builtins.listToAttrs (
+                    builtins.map (machine: {
+                      name = "NODE_ID_${lib.toUpper machine.name}";
+                      value = "garage-node-id-${machine.name}";
+                    }) garageMachines
+                  );
                 };
-              }
-              {
-                "garage-bootstrap-peers" = {
-                  generations = [
-                    {
-                      generator = "mustache";
-                      arguments = {
-                        name = "garage-bootstrap-peers";
-                        renew = true;
-                        listing = {
-                          type = "map";
-                          value = builtins.listToAttrs (
-                            builtins.map (machine: {
-                              name = "NODE_ID_${lib.toUpper machine.name}";
-                              value = "cluster/garage-node-id-${machine.name}";
-                            }) garageMachines
-                          );
-                        };
-                        template =
-                          let
-                            peers = lib.concatMapStringsSep "\n" (
-                              machine:
-                              "\""
-                              + "{{{NODE_ID_${lib.toUpper machine.name}}}}"
-                              + "@${machine.meta.network.ip}"
-                              + ":${builtins.toString rpcPort}"
-                              + "\","
-                            ) garageMachines;
-                          in
-                          ''
-                            bootstrap_peers = [
-                              ${selfLib.strings.indentTail "  " peers}
-                            ]
-                          '';
-                      };
-                    }
-                  ];
-                };
+                template =
+                  let
+                    peers = lib.concatMapStringsSep "\n" (
+                      machine:
+                      "\""
+                      + "{{{NODE_ID_${lib.toUpper machine.name}}}}"
+                      + "@${machine.meta.network.ip}"
+                      + ":${builtins.toString rpcPort}"
+                      + "\","
+                    ) garageMachines;
+                  in
+                  ''
+                    bootstrap_peers = [
+                      ${selfLib.strings.indentTail "  " peers}
+                    ]
+                  '';
               }
             ];
 
-            toh.meta.cryl.cluster = [
-              {
-                garage = {
-                  generations = [
-                    {
-                      generator = "script";
-                      arguments = {
-                        name = "garage-rpc-secret-script";
-                        renew = true;
-                        text = "openssl rand -hex 32 | save -f garage-rpc-secret";
-                      };
-                    }
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "garage-admin-token";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
-            ++ builtins.map (machine: {
-              "garage-node-${machine.name}" = {
-                generations = [
+            cryl.runSteps = {
+              garage = lib.mkBefore [
+                {
+                  step = "script";
+                  name = "garage-rpc-secret-script";
+                  text = "openssl rand -hex 32 | save -f garage-rpc-secret";
+                }
+                {
+                  step = "key";
+                  name = "garage-admin-token";
+                }
+              ];
+            }
+            // builtins.listToAttrs (
+              builtins.map (machine: {
+                name = "garage-node-${machine.name}";
+                value = lib.mkBefore [
                   {
-                    generator = "script";
-                    arguments = {
-                      name = "garage-node-key-${machine.name}-script";
-                      renew = true;
-                      text = ''
-                        let init = openssl genpkey -algorithm ed25519
-                        let private = $init | openssl pkey -outform DER | tail -c 32
-                        let public = $init | openssl pkey -pubout -outform DER | tail -c 32
-                        let key = $private | bytes add --end $public | encode hex
-                        let id = $public | encode hex
-                        $key | save -f garage-node-key-${machine.name}
-                        $id | save -f garage-node-id-${machine.name}
-                      '';
-                    };
+                    step = "script";
+                    name = "garage-node-key-${machine.name}-script";
+                    text = ''
+                      let init = openssl genpkey -algorithm ed25519
+                      let private = $init | openssl pkey -outform DER | tail -c 32
+                      let public = $init | openssl pkey -pubout -outform DER | tail -c 32
+                      let key = $private | bytes add --end $public | encode hex
+                      let id = $public | encode hex
+                      $key | save -f garage-node-key-${machine.name}
+                      $id | save -f garage-node-id-${machine.name}
+                    '';
                   }
                 ];
-              };
-            }) garageMachines;
+              }) garageMachines
+            );
 
             toh.services.garage.createUserGroup = true;
 

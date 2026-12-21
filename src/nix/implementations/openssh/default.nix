@@ -47,34 +47,34 @@
             key,
             line,
           }:
-          {
-            generator = "mustache";
-            arguments = {
+          [
+            (selfLib.cryl.fromRun (
+              builtins.listToAttrs (
+                builtins.map (machine: {
+                  name = "${machine.name}-${key}";
+                  value = "${machine.name}-${key}";
+                }) machines
+              )
+            ))
+            {
+              step = "mustache";
               inherit name;
               listing = {
                 type = "map";
                 value = builtins.listToAttrs (
                   builtins.map (machine: {
                     name = variable machine suffix;
-                    value = "cluster/${machine.name}-${key}";
+                    value = "${machine.name}-${key}";
                   }) machines
                 );
               };
               template = builtins.concatStringsSep "\n" (
                 builtins.map (machine: line machine "{{${variable machine suffix}}}") machines
               );
-              renew = true;
-            };
-          };
+            }
+          ];
 
-        copy = name: {
-          generator = "copy";
-          arguments = {
-            from = "cluster/${machineName}-${name}";
-            to = name;
-            renew = true;
-          };
-        };
+        copy = name: selfLib.cryl.fromRun { ${name} = "${machineName}-${name}"; };
       in
       {
         imports = [ (selfLib.implementing.follow "shell" "openssh") ];
@@ -125,49 +125,34 @@
               mode = "0600";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                openssh = {
-                  generations = [
-                    (copy "ssh-public")
-                    (copy "ssh-private")
-                    (mustache {
-                      name = "ssh-known-hosts";
-                      machines = servers;
-                      suffix = "SSH_SERVER_PUBLIC";
-                      key = "ssh-server-public";
-                      line = machine: key: "${knownHost machine} ${key}";
-                    })
-                  ];
-                };
-              }
-            ];
+            cryl.machineSteps.openssh = [
+              (copy "ssh-public")
+              (copy "ssh-private")
+            ]
+            ++ mustache {
+              name = "ssh-known-hosts";
+              machines = servers;
+              suffix = "SSH_SERVER_PUBLIC";
+              key = "ssh-server-public";
+              line = machine: key: "${knownHost machine} ${key}";
+            };
 
             # NOTE: the same on every machine that logs in, so it does not
             # matter which of them cryl reads it from
-            toh.meta.cryl.cluster = [
-              {
-                openssh = {
-                  generations =
-                    builtins.map (machine: {
-                      generator = "ssh-key";
-                      arguments = {
-                        name = machine.name;
-                        public = "${machine.name}-ssh-public";
-                        private = "${machine.name}-ssh-private";
-                      };
-                    }) peers
-                    ++ builtins.map (machine: {
-                      generator = "ssh-key";
-                      arguments = {
-                        name = machine.name;
-                        public = "${machine.name}-ssh-server-public";
-                        private = "${machine.name}-ssh-server-private";
-                      };
-                    }) servers;
-                };
-              }
-            ];
+            cryl.runSteps.openssh = lib.mkBefore (
+              builtins.map (machine: {
+                step = "ssh-key";
+                comment = machine.name;
+                public = "${machine.name}-ssh-public";
+                private = "${machine.name}-ssh-private";
+              }) peers
+              ++ builtins.map (machine: {
+                step = "ssh-key";
+                comment = machine.name;
+                public = "${machine.name}-ssh-server-public";
+                private = "${machine.name}-ssh-server-private";
+              }) servers
+            );
           })
           (lib.mkIf cfg.enable {
             toh.meta.ports.tcp.register.${builtins.toString cfg.port} = "openssh";
@@ -205,23 +190,17 @@
               mode = "0600";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                openssh-server = {
-                  generations = [
-                    (copy "ssh-server-public")
-                    (copy "ssh-server-private")
-                    (mustache {
-                      name = "ssh-authorized-keys";
-                      machines = peers;
-                      suffix = "SSH_PUBLIC";
-                      key = "ssh-public";
-                      line = _: key: key;
-                    })
-                  ];
-                };
-              }
-            ];
+            cryl.machineSteps.openssh-server = [
+              (copy "ssh-server-public")
+              (copy "ssh-server-private")
+            ]
+            ++ mustache {
+              name = "ssh-authorized-keys";
+              machines = peers;
+              suffix = "SSH_PUBLIC";
+              key = "ssh-public";
+              line = _: key: key;
+            };
           })
         ];
       };

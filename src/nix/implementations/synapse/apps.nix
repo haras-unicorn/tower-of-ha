@@ -143,61 +143,39 @@
             ))
           ];
 
-          toh.meta.cryl.machine = lib.mkMerge [
+          cryl.machineSteps = lib.mkMerge [
             (mergeByClusterApps (
               { name, ... }:
-              [
-                {
-                  "synapse-app-${name}-pass" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/synapse-${name}-pass";
-                          to = "synapse-app-${name}-pass";
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              {
+                "synapse-app-${name}-pass" = [
+                  (selfLib.cryl.fromRun {
+                    "synapse-app-${name}-pass" = "synapse-${name}-pass";
+                  })
+                ];
+              }
             ))
             (mergeByMachineApps (
               { name, ... }:
-              [
-                {
-                  "synapse-${name}-pass" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/synapse-${name}-pass";
-                          to = "synapse-${name}-pass";
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              {
+                "synapse-${name}-pass" = [
+                  (selfLib.cryl.fromRun {
+                    "synapse-${name}-pass" = "synapse-${name}-pass";
+                  })
+                ];
+              }
             ))
           ];
 
-          toh.meta.cryl.cluster = mergeByClusterApps (
+          cryl.runSteps = mergeByClusterApps (
             { name, ... }:
-            [
-              {
-                "synapse-${name}" = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "synapse-${name}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "synapse-${name}" = lib.mkBefore [
+                {
+                  step = "key";
+                  name = "synapse-${name}-pass";
+                }
+              ];
+            }
           );
         };
       };

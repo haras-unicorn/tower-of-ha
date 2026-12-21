@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.services-ddns-updater = {
     flake = true;
@@ -130,110 +132,95 @@
             mode = "0400";
           };
 
-          toh.meta.cryl.machine = lib.mkMerge [
-            [
-              {
-                ddns-updater-settings = {
-                  generations = [
-                    {
-                      generator = "mustache";
-                      arguments = {
-                        name = "ddns-updater-settings";
-                        renew = true;
-                        listing = {
-                          type = "map";
-                          value =
-                            lib.optionalAttrs cfg.duckdns.enable {
-                              DDNS_UPDATER_DUCKDNS = "ddns-updater-duckdns";
-                            }
-                            // lib.optionalAttrs cfg.cloudflare.enable {
-                              DDNS_UPDATER_CLOUDFLARE = "ddns-updater-cloudflare";
-                            };
-                        };
-                        template = ''
-                          {
-                            "settings": [
-                              ${builtins.concatStringsSep ", " (
-                                lib.optional cfg.duckdns.enable "{{{DDNS_UPDATER_DUCKDNS}}}"
-                                ++ lib.optional cfg.cloudflare.enable "{{{DDNS_UPDATER_CLOUDFLARE}}}"
-                              )}
-                            ]
-                          }
-                        '';
+          cryl.machineSteps = lib.mkMerge [
+            {
+              # NOTE: after the settings of the providers, which it reads
+              ddns-updater-settings = lib.mkAfter [
+                {
+                  step = "mustache";
+                  name = "ddns-updater-settings";
+                  listing = {
+                    type = "map";
+                    value =
+                      lib.optionalAttrs cfg.duckdns.enable {
+                        DDNS_UPDATER_DUCKDNS = "ddns-updater-duckdns";
+                      }
+                      // lib.optionalAttrs cfg.cloudflare.enable {
+                        DDNS_UPDATER_CLOUDFLARE = "ddns-updater-cloudflare";
                       };
+                  };
+                  template = ''
+                    {
+                      "settings": [
+                        ${builtins.concatStringsSep ", " (
+                          lib.optional cfg.duckdns.enable "{{{DDNS_UPDATER_DUCKDNS}}}"
+                          ++ lib.optional cfg.cloudflare.enable "{{{DDNS_UPDATER_CLOUDFLARE}}}"
+                        )}
+                      ]
                     }
-                  ];
-                };
-              }
-            ]
-            (lib.mkIf cfg.duckdns.enable (
-              lib.mkBefore [
-                {
-                  ddns-updater-duckdns = {
-                    generations = [
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = "ddns-updater-duckdns";
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = {
-                              DDNS_UPDATER_DUCKDNS_DOMAIN = "external/${config.toh.meta.domains.machineSecret}";
-                              DDNS_UPDATER_DUCKDNS_TOKEN = "external/${cfg.duckdns.tokenSecret}";
-                            };
-                          };
-                          template = ''
-                            {
-                              "provider": "duckdns",
-                              "domain": "{{{DDNS_UPDATER_DUCKDNS_DOMAIN}}}",
-                              "token": "{{{DDNS_UPDATER_DUCKDNS_TOKEN}}}",
-                              "ip_version": "ipv4"
-                            }
-                          '';
-                        };
-                      }
-                    ];
-                  };
+                  '';
                 }
-              ]
-            ))
-            (lib.mkIf cfg.cloudflare.enable (
-              lib.mkBefore [
+              ];
+            }
+            (lib.mkIf cfg.duckdns.enable {
+              ddns-updater-duckdns = [
+                (selfLib.cryl.fromRun {
+                  "ddns-updater-duckdns-domain" = config.toh.meta.domains.machineSecret;
+                  "ddns-updater-duckdns-token" = cfg.duckdns.tokenSecret;
+                })
                 {
-                  ddns-updater-cloudflare = {
-                    generations = [
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = "ddns-updater-cloudflare";
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = {
-                              DDNS_UPDATER_CLOUDFLARE_DOMAIN = "external/${config.toh.meta.domains.machineSecret}";
-                              DDNS_UPDATER_CLOUDFLARE_TOKEN = "external/${cfg.cloudflare.tokenSecret}";
-                              DDNS_UPDATER_CLOUDFLARE_ZONE_IDENTIFIER = "external/${cfg.cloudflare.zoneIdentifierSecret}";
-                            };
-                          };
-                          template = ''
-                            {
-                              "provider": "cloudflare",
-                              "zone_identifier": "{{{DDNS_UPDATER_CLOUDFLARE_ZONE_IDENTIFIER}}}",
-                              "domain": "{{{DDNS_UPDATER_CLOUDFLARE_DOMAIN}}}",
-                              "ttl": 1,
-                              "token": "{{{DDNS_UPDATER_CLOUDFLARE_TOKEN}}}",
-                              "ip_version": "ipv4",
-                              "ipv6_suffix": ""
-                            }
-                          '';
-                        };
-                      }
-                    ];
+                  step = "mustache";
+                  name = "ddns-updater-duckdns";
+                  listing = {
+                    type = "map";
+                    value = {
+                      DDNS_UPDATER_DUCKDNS_DOMAIN = "ddns-updater-duckdns-domain";
+                      DDNS_UPDATER_DUCKDNS_TOKEN = "ddns-updater-duckdns-token";
+                    };
                   };
+                  template = ''
+                    {
+                      "provider": "duckdns",
+                      "domain": "{{{DDNS_UPDATER_DUCKDNS_DOMAIN}}}",
+                      "token": "{{{DDNS_UPDATER_DUCKDNS_TOKEN}}}",
+                      "ip_version": "ipv4"
+                    }
+                  '';
                 }
-              ]
-            ))
+              ];
+            })
+            (lib.mkIf cfg.cloudflare.enable {
+              ddns-updater-cloudflare = [
+                (selfLib.cryl.fromRun {
+                  "ddns-updater-cloudflare-domain" = config.toh.meta.domains.machineSecret;
+                  "ddns-updater-cloudflare-token" = cfg.cloudflare.tokenSecret;
+                  "ddns-updater-cloudflare-zone-identifier" = cfg.cloudflare.zoneIdentifierSecret;
+                })
+                {
+                  step = "mustache";
+                  name = "ddns-updater-cloudflare";
+                  listing = {
+                    type = "map";
+                    value = {
+                      DDNS_UPDATER_CLOUDFLARE_DOMAIN = "ddns-updater-cloudflare-domain";
+                      DDNS_UPDATER_CLOUDFLARE_TOKEN = "ddns-updater-cloudflare-token";
+                      DDNS_UPDATER_CLOUDFLARE_ZONE_IDENTIFIER = "ddns-updater-cloudflare-zone-identifier";
+                    };
+                  };
+                  template = ''
+                    {
+                      "provider": "cloudflare",
+                      "zone_identifier": "{{{DDNS_UPDATER_CLOUDFLARE_ZONE_IDENTIFIER}}}",
+                      "domain": "{{{DDNS_UPDATER_CLOUDFLARE_DOMAIN}}}",
+                      "ttl": 1,
+                      "token": "{{{DDNS_UPDATER_CLOUDFLARE_TOKEN}}}",
+                      "ip_version": "ipv4",
+                      "ipv6_suffix": ""
+                    }
+                  '';
+                }
+              ];
+            })
           ];
         };
       };

@@ -74,19 +74,13 @@
             # makes no certificate without a name in it
             toh.programs.pki.generateCa = true;
 
-            toh.meta.cryl.cluster = [
-              {
-                toh-cli-certificate = {
-                  generations = [
-                    (selfLib.programs.pki.tlsLeaf {
-                      name = "toh-cli";
-                      commonName = "toh-cli";
-                      sans = [ "toh-cli" ];
-                      inCluster = true;
-                    })
-                  ];
-                };
-              }
+            cryl.runSteps.toh-cli-certificate = lib.mkBefore [
+              (selfLib.programs.pki.tlsLeaf {
+                name = "toh-cli";
+                commonName = "toh-cli";
+                sans = [ "toh-cli" ];
+                inCluster = true;
+              })
             ];
           }
           # NOTE: on a machine, the CLI runs as the user of the cluster and
@@ -102,27 +96,11 @@
               };
             };
 
-            toh.meta.cryl.machine = [
-              {
-                toh-cli-certificate = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/toh-cli-public";
-                        to = "toh-cli-public";
-                      };
-                    }
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/toh-cli-private";
-                        to = "toh-cli-private";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.toh-cli-certificate = [
+              (selfLib.cryl.fromRun {
+                "toh-cli-public" = "toh-cli-public";
+                "toh-cli-private" = "toh-cli-private";
+              })
             ];
           })
           (lib.mkIf (selfLib.implementing.provided config "shell") {

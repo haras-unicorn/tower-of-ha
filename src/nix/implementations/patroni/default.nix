@@ -275,16 +275,10 @@
               })
             ];
 
-            toh.meta.cryl.machine = [
-              {
-                patroni = {
-                  generations = builtins.map leaf [
-                    "patroni-etcd"
-                    "patroni-restapi"
-                    "patroni-ssl"
-                  ];
-                };
-              }
+            cryl.machineSteps.patroni = builtins.map leaf [
+              "patroni-etcd"
+              "patroni-restapi"
+              "patroni-ssl"
             ];
 
             toh.services.patroni.users = builtins.listToAttrs (

@@ -153,34 +153,17 @@
               mode = "0400";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                "openbao-${config.toh.meta.machine.name}-password" = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/openbao-machine-${config.toh.meta.machine.name}-pass";
-                        to = "openbao-machine-${config.toh.meta.machine.name}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps."openbao-${config.toh.meta.machine.name}-password" = [
+              (selfLib.cryl.fromRun {
+                "openbao-machine-${config.toh.meta.machine.name}-pass" =
+                  "openbao-machine-${config.toh.meta.machine.name}-pass";
+              })
             ];
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps."openbao-${config.toh.meta.machine.name}-password" = lib.mkBefore [
               {
-                "openbao-${config.toh.meta.machine.name}-password" = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "openbao-machine-${config.toh.meta.machine.name}-pass";
-                      };
-                    }
-                  ];
-                };
+                step = "key";
+                name = "openbao-machine-${config.toh.meta.machine.name}-pass";
               }
             ];
 

@@ -88,18 +88,12 @@
             ca = caSecret;
           };
 
-          toh.meta.cryl.machine = [
-            {
-              lease = {
-                generations = [
-                  (selfLib.programs.pki.tlsLeaf {
-                    name = secretsName;
-                    commonName = "${config.toh.meta.machine.name}-lease";
-                    sans = [ config.toh.meta.network.ip ];
-                  })
-                ];
-              };
-            }
+          cryl.machineSteps.lease = [
+            (selfLib.programs.pki.tlsLeaf {
+              name = secretsName;
+              commonName = "${config.toh.meta.machine.name}-lease";
+              sans = [ config.toh.meta.network.ip ];
+            })
           ];
 
           toh.programs.pki.generateCa = true;

@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   self.nixosModules.programs-backup = {
     flake = true;
@@ -78,18 +80,10 @@
               password = cfg.passwordKey;
             };
 
-            toh.meta.cryl.cluster = [
+            cryl.runSteps.toh-backup = lib.mkBefore [
               {
-                toh-backup = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = cfg.passwordKey;
-                      };
-                    }
-                  ];
-                };
+                step = "key";
+                name = cfg.passwordKey;
               }
             ];
           }
@@ -101,20 +95,10 @@
               mode = "0400";
             };
 
-            toh.meta.cryl.machine = [
-              {
-                toh-backup = {
-                  generations = [
-                    {
-                      generator = "copy";
-                      arguments = {
-                        from = "cluster/${cfg.passwordKey}";
-                        to = cfg.passwordKey;
-                      };
-                    }
-                  ];
-                };
-              }
+            cryl.machineSteps.toh-backup = [
+              (selfLib.cryl.fromRun {
+                ${cfg.passwordKey} = cfg.passwordKey;
+              })
             ];
           })
         ];

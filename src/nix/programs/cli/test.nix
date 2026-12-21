@@ -23,21 +23,20 @@
             cryl = {
               sandboxed = false;
               extraArgs = [ ];
-              specifications.default = {
-                imports = [ ];
-                generations = [
+              sandboxArgs = [ ];
+              rendered.default = {
+                state = "cryl-state.toml";
+                steps = [
                   {
-                    generator = "id";
-                    arguments = { name = "id"; length = 16; };
+                    step = "id";
+                    name = "id";
+                    length = 16;
                   }
-                ];
-                exports = [
                   {
-                    exporter = "copy";
-                    arguments = {
-                      listing = { type = "map"; value.id = "id"; };
-                      to = "$out";
-                    };
+                    step = "copy";
+                    direction = "export";
+                    path = "$out";
+                    listing = { type = "map"; value.id = "id"; };
                   }
                 ];
               };

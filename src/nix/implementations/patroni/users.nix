@@ -205,7 +205,7 @@
             ]
           );
 
-          toh.meta.cryl.machine = mergeByUser (
+          cryl.machineSteps = mergeByUser (
             {
               user,
               installSecrets,
@@ -222,138 +222,115 @@
             let
               initsUser = generateSecrets && !isSuperuser && runsPatroni;
             in
-            lib.mkIf (installSecrets || initsUser) [
-              {
-                "patroni-${user}" = {
-                  generations =
-                    lib.optionals installSecrets [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          renew = true;
-                          from = "cluster/patroni-${user}-pass";
-                          to = "patroni-${user}-pass";
-                        };
-                      }
-                      (selfLib.programs.pki.tlsLeaf {
-                        name = "patroni-${user}";
-                        commonName = user;
-                        inherit sans;
-                      })
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = "patroni-${user}-env";
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = {
-                              PATRONI_USER_PASS = "cluster/patroni-${user}-pass";
-                            };
-                          };
-                          template = ''
-                            PGHOST="${proxyAttrs.host}"
-                            PGPORT="${builtins.toString proxyAttrs.port}"
-                            PGUSER="${dbUser}"
-                            PGPASSWORD="{{{PATRONI_USER_PASS}}}"
-                            PGSSLMODE="verify-full"
-                            PGSSLROOTCERT="${ca}"
-                            PGSSLCERT="${crt}"
-                            PGSSLKEY="${key}"
-                            PGCONNECT_TIMEOUT="${connectTimeout}"
-                          ''
-                          + (lib.optionalString (!isSuperuser) ''
-                            PGDATABASE="${dbName}"
-                          '');
-                        };
-                      }
-                      {
-                        generator = "mustache";
-                        arguments = {
-                          name = "patroni-${user}-url";
-                          renew = true;
-                          listing = {
-                            type = "map";
-                            value = {
-                              PATRONI_USER_PASS = "cluster/patroni-${user}-pass";
-                            };
-                          };
-                          template = selfLib.url.makeUrl {
-                            protocol = "postgresql";
-                            inherit (proxyAttrs) host port;
-                            user = dbUser;
-                            password = "{{{PATRONI_USER_PASS}}}";
-                            path = if isSuperuser then null else dbName;
-                            parameters = {
-                              sslmode = "verify-full";
-                              sslrootcert = ca;
-                              sslcert = crt;
-                              sslkey = key;
-                              connect_timeout = connectTimeout;
-                            };
-                          };
-                        };
-                      }
-                    ]
-                    ++ lib.optional initsUser {
-                      generator = "mustache";
-                      arguments = {
-                        name = "patroni-${user}-init";
-                        renew = true;
-                        listing = {
-                          type = "map";
-                          value = {
-                            PATRONI_USER_PASS = "cluster/patroni-${user}-pass";
-                          };
-                        };
-                        template = ''
-                          select 'create user ${dbUser} with password '''{{PATRONI_USER_PASS}}''''
-                          where not exists (select from pg_catalog.pg_roles where rolname = '${dbUser}')\gexec
-
-                          select 'create database ${dbName}${
-                            lib.optionalString (
-                              dbLocale != null
-                            ) " template template0 lc_collate ''${dbLocale}'' lc_ctype ''${dbLocale}''"
-                          }'
-                          where not exists (select from pg_database where datname = '${dbName}')\gexec
-
-                          \c ${dbName}
-
-                          alter default privileges in schema public grant all on tables to ${dbUser};
-                          alter default privileges in schema public grant all on sequences to ${dbUser};
-                          alter default privileges in schema public grant all on functions to ${dbUser};
-                          alter default privileges in schema public grant all on types to ${dbUser};
-
-                          grant usage on schema public to ${dbUser};
-                          grant create on schema public to ${dbUser};
-
-                          grant all on all tables in schema public to ${dbUser};
-                          grant all on all sequences in schema public to ${dbUser};
-                          grant all on all functions in schema public to ${dbUser};
-                        '';
-                      };
+            lib.mkIf (installSecrets || initsUser) {
+              "patroni-${user}" = [
+                (selfLib.cryl.fromRun {
+                  "patroni-${user}-pass" = "patroni-${user}-pass";
+                })
+              ]
+              ++ lib.optionals installSecrets [
+                (selfLib.programs.pki.tlsLeaf {
+                  name = "patroni-${user}";
+                  commonName = user;
+                  inherit sans;
+                })
+                {
+                  step = "mustache";
+                  name = "patroni-${user}-env";
+                  listing = {
+                    type = "map";
+                    value = {
+                      PATRONI_USER_PASS = "patroni-${user}-pass";
                     };
+                  };
+                  template = ''
+                    PGHOST="${proxyAttrs.host}"
+                    PGPORT="${builtins.toString proxyAttrs.port}"
+                    PGUSER="${dbUser}"
+                    PGPASSWORD="{{{PATRONI_USER_PASS}}}"
+                    PGSSLMODE="verify-full"
+                    PGSSLROOTCERT="${ca}"
+                    PGSSLCERT="${crt}"
+                    PGSSLKEY="${key}"
+                    PGCONNECT_TIMEOUT="${connectTimeout}"
+                  ''
+                  + (lib.optionalString (!isSuperuser) ''
+                    PGDATABASE="${dbName}"
+                  '');
+                }
+                {
+                  step = "mustache";
+                  name = "patroni-${user}-url";
+                  listing = {
+                    type = "map";
+                    value = {
+                      PATRONI_USER_PASS = "patroni-${user}-pass";
+                    };
+                  };
+                  template = selfLib.url.makeUrl {
+                    protocol = "postgresql";
+                    inherit (proxyAttrs) host port;
+                    user = dbUser;
+                    password = "{{{PATRONI_USER_PASS}}}";
+                    path = if isSuperuser then null else dbName;
+                    parameters = {
+                      sslmode = "verify-full";
+                      sslrootcert = ca;
+                      sslcert = crt;
+                      sslkey = key;
+                      connect_timeout = connectTimeout;
+                    };
+                  };
+                }
+              ]
+              ++ lib.optional initsUser {
+                step = "mustache";
+                name = "patroni-${user}-init";
+                listing = {
+                  type = "map";
+                  value = {
+                    PATRONI_USER_PASS = "patroni-${user}-pass";
+                  };
                 };
-              }
-            ]
+                template = ''
+                  select 'create user ${dbUser} with password '''{{PATRONI_USER_PASS}}''''
+                  where not exists (select from pg_catalog.pg_roles where rolname = '${dbUser}')\gexec
+
+                  select 'create database ${dbName}${
+                    lib.optionalString (
+                      dbLocale != null
+                    ) " template template0 lc_collate ''${dbLocale}'' lc_ctype ''${dbLocale}''"
+                  }'
+                  where not exists (select from pg_database where datname = '${dbName}')\gexec
+
+                  \c ${dbName}
+
+                  alter default privileges in schema public grant all on tables to ${dbUser};
+                  alter default privileges in schema public grant all on sequences to ${dbUser};
+                  alter default privileges in schema public grant all on functions to ${dbUser};
+                  alter default privileges in schema public grant all on types to ${dbUser};
+
+                  grant usage on schema public to ${dbUser};
+                  grant create on schema public to ${dbUser};
+
+                  grant all on all tables in schema public to ${dbUser};
+                  grant all on all sequences in schema public to ${dbUser};
+                  grant all on all functions in schema public to ${dbUser};
+                '';
+              };
+            }
           );
 
-          toh.meta.cryl.cluster = mergeByUser (
+          cryl.runSteps = mergeByUser (
             { user, generateSecrets, ... }:
-            lib.mkIf generateSecrets [
-              {
-                "patroni-${user}" = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "patroni-${user}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            lib.mkIf generateSecrets {
+              "patroni-${user}" = lib.mkBefore [
+                {
+                  step = "key";
+                  name = "patroni-${user}-pass";
+                }
+              ];
+            }
           );
 
           toh.services.patroni.createUserGroup = mergeByUser (

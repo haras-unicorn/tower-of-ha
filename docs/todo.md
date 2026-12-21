@@ -13,9 +13,6 @@ They are sorted by the [plan](./plan.md) step that is likely to fix them.
 
 Found while fixing the tests, not `TODO` comments.
 
-- `src/nix/implementations/cephfs/default.nix`: `keyType` only changes the
-  allowed ciphers. The keys still come from cryl, which the kernel test wraps to
-  make aes keys.
 - `src/nix/implementations/patroni/init.nix`: every Patroni machine runs the
   init at the same time, and when the `alter user ... with password` statements
   race (`tuple concurrently updated`), Postgres logs the failed statement with
@@ -23,22 +20,16 @@ Found while fixing the tests, not `TODO` comments.
 - `src/nix/implementations/forgejo/apps.nu` and `init.nu`: the Forgejo CLI takes
   passwords and the OAuth client secret only as arguments, so they show up in
   the process list of the Forgejo machine while the init runs.
-- `src/nix/test/secrets.nix`: cryl only reads the VM nodes of a test, through
-  their `.config`, so it gets every machine with a `.config` that points back at
-  it. Once cryl supports containers, drop that shim. That is a cryl issue first.
 
 ## Step 7: Behavior and invariant tests
 
 - `src/nix/services/forgejo-runner/default.nix`: the job cache is off, because
   it listens on random ports on every address and its `host` setting does not
   move them. Turn it back on for speed once it can listen on localhost only.
-- `src/nix/test/invariants.nix`: the sops file of a machine also holds what the
-  machine made on the way to its own secrets (cert requests and configs, the
-  `*-input.json` files, `age-public`, the listing of cryl). The `map` listing of
-  cryl could name exactly the keys a machine uses, but its Nix type only takes
-  absolute paths while the generator reads them relative to its working
-  directory. Fix that in cryl first, then list the keys and turn on
-  `toh.test.invariants.leastPrivilege.strict`.
+- `src/nix/test/invariants.nix`: the sops file of a machine used to hold what
+  the machine made on the way to its own secrets. Since cryl 0.5, the sops steps
+  of `src/nix/test/secrets.nix` name exactly the keys a machine uses, so try
+  `toh.test.invariants.leastPrivilege.strict` again.
 - `src/nix/test/invariants.nix`: the TLS check only shows plain ports in the
   log. Turn on `toh.test.invariants.tls.strict` once every hop is TLS. It only
   tries TLS from the first byte and the STARTTLS of Postgres, so SSH and DNS
@@ -373,19 +364,21 @@ Service work that fits no step so far.
   capability (`toh.capabilities.email`).
 - `src/nix/implementations/patroni/default.nix`: make the configuration store
   (etcd) configurable.
-- `src/nix/programs/pki/default.nix`: use hex once cryl supports it. That is a
-  cryl issue first.
+- `src/nix/programs/pki/default.nix`,
+  `src/nix/implementations/openbao/default.nix` and the Garage and Forgejo
+  runner secrets: use the hex step once cryl has one (these make hex with
+  scripts today). That is a cryl issue first.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from
   latencies measured while it runs. Only an idea so far.
-- **Post-quantum keys**, once cryl makes them (a cryl issue first, asked for on
-  2026-12-12): every key ToH makes defaults to post-quantum cryptography where
-  the software that uses it allows. The old kinds stay only as an opt-in, which
-  warns that they are insecure and will be removed, the same as in cryl. That
-  covers the CA of the cluster and its certificates (P-256 from cryl), the SSH
-  keys of the machines (ed25519), the age keys of sops, and the scripts that
-  make ed25519 keys themselves: the key that signs what `toh deploy` copies
+- **Post-quantum keys**: cryl 0.5 makes them by default, so the CA of the
+  cluster and its certificates are ML-DSA and the age keys are ML-KEM hybrids
+  (`algorithm` in `src/nix/programs/pki/lib.nix` goes back to `ec-p384` for what
+  cannot check ML-DSA). Left: the SSH keys, which cryl makes ecdsa-p384 because
+  OpenSSH has no post-quantum keys yet, and the scripts that make ed25519 keys
+  themselves: the key that signs what `toh deploy` copies
   (`src/nix/programs/deploy/default.nix`) and the node keys of Garage
   (`src/nix/implementations/garage/default.nix`). Nix signs only with ed25519
-  and Garage takes only ed25519 node keys, so those two keep ed25519, with the
-  warning, until their software moves.
+  and Garage takes only ed25519 node keys, so those two keep ed25519 until their
+  software moves. Not checked yet: which services accept ML-DSA certificates
+  (etcd, Patroni and Valkey clients, Envoy, Garage, lldap, Synapse).

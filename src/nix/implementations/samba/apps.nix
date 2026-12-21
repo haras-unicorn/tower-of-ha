@@ -151,61 +151,39 @@
             ))
           ];
 
-          toh.meta.cryl.machine = lib.mkMerge [
+          cryl.machineSteps = lib.mkMerge [
             (mergeByClusterApps (
               { name, ... }:
-              [
-                {
-                  "samba-app-${name}-pass" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/samba-${name}-pass";
-                          to = "samba-app-${name}-pass";
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              {
+                "samba-app-${name}-pass" = [
+                  (selfLib.cryl.fromRun {
+                    "samba-app-${name}-pass" = "samba-${name}-pass";
+                  })
+                ];
+              }
             ))
             (mergeByMachineApps (
               { name, ... }:
-              [
-                {
-                  "samba-${name}-pass" = {
-                    generations = [
-                      {
-                        generator = "copy";
-                        arguments = {
-                          from = "cluster/samba-${name}-pass";
-                          to = "samba-${name}-pass";
-                        };
-                      }
-                    ];
-                  };
-                }
-              ]
+              {
+                "samba-${name}-pass" = [
+                  (selfLib.cryl.fromRun {
+                    "samba-${name}-pass" = "samba-${name}-pass";
+                  })
+                ];
+              }
             ))
           ];
 
-          toh.meta.cryl.cluster = mergeByClusterApps (
+          cryl.runSteps = mergeByClusterApps (
             { name, ... }:
-            [
-              {
-                "samba-${name}" = {
-                  generations = [
-                    {
-                      generator = "key";
-                      arguments = {
-                        name = "samba-${name}-pass";
-                      };
-                    }
-                  ];
-                };
-              }
-            ]
+            {
+              "samba-${name}" = lib.mkBefore [
+                {
+                  step = "key";
+                  name = "samba-${name}-pass";
+                }
+              ];
+            }
           );
         };
       };

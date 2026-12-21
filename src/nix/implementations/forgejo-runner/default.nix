@@ -157,39 +157,23 @@
             mode = "0400";
           };
 
-          toh.meta.cryl.machine = [
-            {
-              "forgejo-runner" = {
-                generations = [
-                  {
-                    generator = "copy";
-                    arguments = {
-                      from = "cluster/forgejo-runner-machine-${machineName}-secret";
-                      to = "forgejo-runner-secret";
-                    };
-                  }
-                ];
-              };
-            }
+          cryl.machineSteps.forgejo-runner = [
+            (selfLib.cryl.fromRun {
+              "forgejo-runner-secret" = "forgejo-runner-machine-${machineName}-secret";
+            })
           ];
 
-          toh.meta.cryl.cluster = [
-            {
-              "forgejo-runners" = {
-                generations = builtins.map (machine: {
-                  generator = "script";
-                  arguments = {
-                    name = "forgejo-runner-machine-${machine.name}-secret-script";
-                    text = ''
-                      openssl rand -hex 20
-                        | str trim
-                        | save -f forgejo-runner-machine-${machine.name}-secret
-                    '';
-                  };
-                }) machineList;
-              };
-            }
-          ];
+          cryl.runSteps.forgejo-runners = lib.mkBefore (
+            builtins.map (machine: {
+              step = "script";
+              name = "forgejo-runner-machine-${machine.name}-secret-script";
+              text = ''
+                openssl rand -hex 20
+                  | str trim
+                  | save -f forgejo-runner-machine-${machine.name}-secret
+              '';
+            }) machineList
+          );
         };
       };
   };

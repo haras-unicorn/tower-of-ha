@@ -380,23 +380,17 @@ in
           mode = "0400";
         };
 
-        toh.meta.cryl.machine = lib.mkIf cfg.ssl [
-          {
-            http = {
-              generations = [
-                (selfLib.programs.pki.tlsLeaf {
-                  name = "http";
-                  commonName = "toh";
-                  sans = [
-                    "localhost"
-                    "${config.toh.meta.network.ip}"
-                    "127.0.0.1"
-                  ]
-                  ++ cfg.domains;
-                })
-              ];
-            };
-          }
+        cryl.machineSteps.http = lib.mkIf cfg.ssl [
+          (selfLib.programs.pki.tlsLeaf {
+            name = "http";
+            commonName = "toh";
+            sans = [
+              "localhost"
+              "${config.toh.meta.network.ip}"
+              "127.0.0.1"
+            ]
+            ++ cfg.domains;
+          })
         ];
 
         toh.programs.pki.generateCa = lib.mkIf cfg.ssl true;
