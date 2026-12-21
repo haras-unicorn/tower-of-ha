@@ -106,12 +106,15 @@
 
         # NOTE: no SNI and no name check, because service certificates name
         # the machine and not the service, so envoy only checks that the
-        # cluster CA signed them
+        # cluster CA signed them; the maximum version is set because Envoy
+        # caps its client side at TLS 1.2 by default, and ML-DSA certificates
+        # work only on TLS 1.3
         upstreamTls = {
           name = "envoy.transport_sockets.tls";
           typed_config = {
             "@type" = "type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext";
             common_tls_context = {
+              tls_params.tls_maximum_protocol_version = "TLSv1_3";
               tls_certificates = [ certificate ];
               validation_context.trusted_ca.filename = caFile;
             };
