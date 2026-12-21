@@ -86,8 +86,6 @@
           toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
             name = secretsName;
             ca = caSecret;
-            # NOTE: Go refuses ML-DSA keys with both seed and expanded key
-            seedOnly = true;
           };
 
           cryl.machineSteps.lease = [
@@ -96,7 +94,6 @@
               commonName = "${config.toh.meta.machine.name}-lease";
               sans = [ config.toh.meta.network.ip ];
             })
-            (selfLib.programs.pki.seedOnlyKey secretsName)
           ];
 
           toh.programs.pki.generateCa = true;

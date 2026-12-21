@@ -383,14 +383,20 @@ Service work that fits no step so far.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from
   latencies measured while it runs. Only an idea so far.
-- **Post-quantum keys**: cryl 0.5 makes them by default, so the CA of the
-  cluster and its certificates are ML-DSA and the age keys are ML-KEM hybrids
-  (`algorithm` in `src/nix/programs/pki/lib.nix` goes back to `ec-p384` for what
-  cannot check ML-DSA). Left: the SSH keys, which cryl makes ecdsa-p384 because
-  OpenSSH has no post-quantum keys yet, and the scripts that make ed25519 keys
-  themselves: the key that signs what `toh deploy` copies
-  (`src/nix/programs/deploy/default.nix`) and the node keys of Garage
-  (`src/nix/implementations/garage/default.nix`). Nix signs only with ed25519
-  and Garage takes only ed25519 node keys, so those two keep ed25519 until their
-  software moves. Not checked yet: which services accept ML-DSA certificates
-  (etcd, Patroni and Valkey clients, Envoy, Garage, lldap, Synapse).
+- **Post-quantum keys**: the age keys are ML-KEM hybrids. The CA and the leaves
+  are `ec-p384`, because Envoy, as a client, does not offer ML-DSA signatures
+  yet (found on 2026-12-21; the upstream work is
+  [envoyproxy/envoy#49895](https://github.com/envoyproxy/envoy/issues/49895)).
+  The policy: `ec-p384` is the default, and a leaf asks for
+  `algorithms.postQuantum` where everything that connects to it can take ML-DSA.
+  Go and BoringSSL need the key as a seed only, which `seedOnlyKey` and the
+  `seedOnly` flag of `sopsSecrets` in `src/nix/programs/pki/lib.nix` make. When
+  the next big nixpkgs update brings an Envoy that takes ML-DSA or hybrid chains
+  (around 2027-05), move the CA and the leaves over. Left: the SSH keys, which
+  cryl makes ecdsa-p384 because OpenSSH has no post-quantum keys yet, and the
+  scripts that make ed25519 keys themselves: the key that signs what
+  `toh deploy` copies (`src/nix/programs/deploy/default.nix`) and the node keys
+  of Garage (`src/nix/implementations/garage/default.nix`). Nix signs only with
+  ed25519 and Garage takes only ed25519 node keys, so those two keep ed25519
+  until their software moves. Not checked yet: which leaves can be ML-DSA today,
+  that is, which have no Envoy between them and their clients.

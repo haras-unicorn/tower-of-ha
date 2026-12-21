@@ -453,9 +453,13 @@ test module `src/nix/test/targets.nix`. A real machine would not have them.
   the sops file from the keys of those declarations, and points sops-nix at the
   result through the test module of cryl. That is the only place where
   `toh.meta.sops.secrets` is passed to sops-nix.
-- The keys are post-quantum by default (ML-DSA for TLS, ML-KEM for age), as cryl
-  makes them. A service that cannot use them asks for another algorithm next to
-  its step, with a comment that says why, like Authelia's JWKS.
+- The age keys are post-quantum (ML-KEM), as cryl makes them. The CA of the
+  cluster and the TLS leaves are `ec-p384` by default (`algorithms` of
+  `src/nix/programs/pki/lib.nix`), because Envoy, which connects to nearly every
+  service, cannot offer ML-DSA signatures as a client yet. A leaf asks for
+  `postQuantum` next to its step when everything that connects to it can take
+  it, and one that needs the classical algorithm for another reason says why in
+  a comment, like Authelia's JWKS.
 - OpenBao, when enabled, does more than distribute. On the first machine it:
   initializes itself, stores its own root token and recovery keys in its own
   key-value store, creates a user for every machine, and uploads the whole

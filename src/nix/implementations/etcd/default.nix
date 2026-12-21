@@ -147,8 +147,6 @@
             toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
               name = "etcd";
               ca = "etcd-ca-public";
-              # NOTE: Go refuses ML-DSA keys with both seed and expanded key
-              seedOnly = true;
               attrs = {
                 owner = config.systemd.services.etcd.serviceConfig.User;
                 group = config.systemd.services.etcd.serviceConfig.User;
@@ -166,7 +164,6 @@
                   "127.0.0.1"
                 ];
               })
-              (selfLib.programs.pki.seedOnlyKey "etcd")
             ];
 
             toh.programs.pki.generateCa = true;

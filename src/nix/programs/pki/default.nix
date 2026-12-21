@@ -47,11 +47,12 @@
             ];
 
             # NOTE: before every other step of the run, which sign with the CA;
-            # the others are `mkBefore`, so 400 puts the CA ahead of them
+            # the others are `mkBefore`, so 400 puts the CA ahead of them; the
+            # CA is classical because Envoy cannot check an ML-DSA one yet
             cryl.runSteps.openssl = lib.mkOrder 400 [
               {
                 step = "tls-root";
-                algorithm = selfLib.programs.pki.algorithm;
+                algorithm = selfLib.programs.pki.algorithms.classical;
                 common_name = "toh";
                 organization = "ToH";
                 config = "openssl-ca-config";

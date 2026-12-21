@@ -1,10 +1,15 @@
 { lib, ... }:
 
 let
-  # NOTE: the NSA asks for post-quantum signatures now, and cryl makes them
-  # by default; the one place to go back to `ec-p384` when software that
-  # checks the certificates does not know ML-DSA yet
-  defaultAlgorithm = "ml-dsa-87";
+  # NOTE: the NSA asks for post-quantum signatures now, but the software
+  # that checks certificates is not there yet: Envoy, which connects to
+  # nearly every service, cannot offer ML-DSA signatures as a client, so the
+  # CA and the leaves are classical by default, and a leaf asks for
+  # `postQuantum` when everything that connects to it can take it
+  algorithms = {
+    classical = "ec-p384";
+    postQuantum = "ml-dsa-87";
+  };
 
   /**
     The cryl step of a leaf certificate, signed by the CA of the cluster: name
@@ -13,7 +18,7 @@ let
     are, in their order. inCluster is for a leaf made among the steps of the
     run, where the secrets of the CA are in the same directory, and not in
     the one above, which is where a machine finds them. algorithm is the one
-    of the key of the leaf, for software that does not know the default.
+    of the key of the leaf, one of algorithms.
   */
   tlsLeaf =
     {
@@ -21,7 +26,7 @@ let
       commonName,
       sans,
       inCluster ? false,
-      algorithm ? defaultAlgorithm,
+      algorithm ? algorithms.classical,
     }:
     let
       ca = if inCluster then "" else "../";
@@ -104,8 +109,12 @@ let
 in
 {
   self.lib.programs.pki = {
-    inherit tlsLeaf sopsSecrets seedOnlyKey;
-    algorithm = defaultAlgorithm;
+    inherit
+      tlsLeaf
+      sopsSecrets
+      seedOnlyKey
+      algorithms
+      ;
 
     /**
       The key in cryl of the certificate of the CA of the cluster, which a
@@ -126,7 +135,7 @@ in
       };
       expected = {
         step = "tls-leaf";
-        algorithm = "ml-dsa-87";
+        algorithm = "ec-p384";
         common_name = "toh";
         organization = "ToH";
         sans = [

@@ -12,6 +12,7 @@ ignoreWords:
   - ctdb
   - patroni
   - provparam
+  - envoyproxy
   - patronictl
   - valkey
   - slaveof

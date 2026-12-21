@@ -332,8 +332,8 @@
                 name = "authelia-oidc-hmac-secret";
                 length = 64;
               }
-              # NOTE: `ec-p384` and not the default, because Authelia signs
-              # with the key and does not know ML-DSA; no address of the
+              # NOTE: classical, because Authelia signs with the key and does
+              # not know ML-DSA; no address of the
               # machine in the names, because the steps of a key of the run
               # have to be the same on every machine that gives it
               (selfLib.programs.pki.tlsLeaf {
@@ -345,7 +345,7 @@
                   "127.0.0.1"
                 ];
                 inCluster = true;
-                algorithm = "ec-p384";
+                algorithm = selfLib.programs.pki.algorithms.classical;
               })
               {
                 step = "script";

@@ -226,14 +226,16 @@ brings them back.
    composable and haraspkgs went to v2. `toh.meta.cryl` was a workaround over
    the old cryl, so it is gone, and every module uses `cryl.runSteps` and
    `cryl.machineSteps` directly, with `selfLib.cryl.fromRun` for what a machine
-   takes from the run. The keys are post-quantum by default (the CA and the
-   leaves use ML-DSA), the test shim of `secrets.nix` is gone, the CephFS kernel
-   test asks for aes keys through `key_type`, and the CLI reads the run from
-   `cryl.rendered`. Done when the tests pass on cryl 0.5. **Evaluates; the tests
-   are not run yet.** `dev check` and the unit tests pass, and a few tests
-   (`test`, Authelia, Forgejo, OpenSSH, the CephFS kernel mount) evaluate down
-   to their derivations. The Authelia JWKS leaf stays on `ec-p384` and has no
-   address of the machine in its names.
+   takes from the run. The CA and the leaves are `ec-p384` by default and ML-DSA
+   where the peers can take it (see the to-do list), the test shim of
+   `secrets.nix` is gone, the CephFS kernel test asks for aes keys through
+   `key_type`, and the CLI reads the run from `cryl.rendered`. Done when the
+   tests pass on cryl 0.5. **Evaluates; the tests are not run yet.** `dev check`
+   and the unit tests pass, and a few tests (`test`, Authelia, Forgejo, OpenSSH,
+   the CephFS kernel mount) evaluate down to their derivations. The Authelia
+   JWKS leaf has no address of the machine in its names. On 2026-12-21 the first
+   runs showed that Envoy, as a client, does not offer ML-DSA signatures, so the
+   CA and the leaves went back to `ec-p384`.
 
 ## Step 2: Containers and service-independent tests
 

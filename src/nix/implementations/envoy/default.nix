@@ -107,8 +107,7 @@
         # NOTE: no SNI and no name check, because service certificates name
         # the machine and not the service, so envoy only checks that the
         # cluster CA signed them; the maximum version is set because Envoy
-        # caps its client side at TLS 1.2 by default, and ML-DSA certificates
-        # work only on TLS 1.3
+        # caps its client side at TLS 1.2 by default
         upstreamTls = {
           name = "envoy.transport_sockets.tls";
           typed_config = {
@@ -686,12 +685,7 @@
 
             toh.meta.sops.secrets."envoy-public".restartUnits = [ "envoy.service" ];
 
-            # NOTE: the seed only form of the key, because BoringSSL refuses the
-            # default one of ML-DSA keys
-            toh.meta.sops.secrets."envoy-private" = {
-              key = "envoy-private-seed";
-              restartUnits = [ "envoy.service" ];
-            };
+            toh.meta.sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
 
             cryl.machineSteps.envoy = [
               (selfLib.programs.pki.tlsLeaf {
@@ -705,7 +699,6 @@
                 ]
                 ++ proxyHosts;
               })
-              (selfLib.programs.pki.seedOnlyKey "envoy")
             ];
 
             toh.programs.pki.installCa = true;
