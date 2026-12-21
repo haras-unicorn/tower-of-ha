@@ -43,11 +43,27 @@ let
     };
 
   /**
+    The cryl step that writes the private key of a leaf, made by tlsLeaf under
+    name, again as `<name>-private-seed`, with only the seed of an ML-DSA key
+    in it. BoringSSL, which Envoy uses, refuses the key that OpenSSL writes by
+    default, because it holds the expanded key too. A key of another algorithm
+    comes out as it was.
+  */
+  seedOnlyKey = name: {
+    step = "script";
+    name = "${name}-private-seed-script";
+    text = ''
+      ^openssl pkey -in ${name}-private -provparam ml-dsa.output_formats=seed-only -out ${name}-private-seed
+    '';
+  };
+
+  /**
     The sops secrets of a leaf certificate that tlsLeaf made under name: its
     public and its private part, and, when ca is not null, the certificate of
     the CA under the name ca. attrs, like the owner and the group, go into
     each of them. paths can set where each of them goes, under the names ca,
-    public and private.
+    public and private. seedOnly is for software that needs the key that
+    seedOnlyKey made, like Go and BoringSSL.
   */
   sopsSecrets =
     {
@@ -55,6 +71,7 @@ let
       ca ? null,
       attrs ? { },
       paths ? { },
+      seedOnly ? false,
     }:
     let
       withPath =
@@ -69,9 +86,14 @@ let
       "${name}-public" = withPath "public" {
         public = true;
       };
-      "${name}-private" = withPath "private" {
-        mode = "0400";
-      };
+      "${name}-private" = withPath "private" (
+        {
+          mode = "0400";
+        }
+        // lib.optionalAttrs seedOnly {
+          key = "${name}-private-seed";
+        }
+      );
     }
     // lib.optionalAttrs (ca != null) {
       ${ca} = withPath "ca" {
@@ -82,7 +104,7 @@ let
 in
 {
   self.lib.programs.pki = {
-    inherit tlsLeaf sopsSecrets;
+    inherit tlsLeaf sopsSecrets seedOnlyKey;
     algorithm = defaultAlgorithm;
 
     /**
@@ -147,6 +169,29 @@ in
         ca_public = "openssl-ca-public";
         serial = "openssl-ca-serial";
         public = "example-public";
+      };
+    };
+
+    test-seed-only-key = {
+      expr = seedOnlyKey "example";
+      expected = {
+        step = "script";
+        name = "example-private-seed-script";
+        text = ''
+          ^openssl pkey -in example-private -provparam ml-dsa.output_formats=seed-only -out example-private-seed
+        '';
+      };
+    };
+
+    test-sops-secrets-seed-only = {
+      expr =
+        (sopsSecrets {
+          name = "example";
+          seedOnly = true;
+        })."example-private";
+      expected = {
+        mode = "0400";
+        key = "example-private-seed";
       };
     };
 

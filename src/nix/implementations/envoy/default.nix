@@ -683,7 +683,12 @@
 
             toh.meta.sops.secrets."envoy-public".restartUnits = [ "envoy.service" ];
 
-            toh.meta.sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
+            # NOTE: the seed only form of the key, because BoringSSL refuses the
+            # default one of ML-DSA keys
+            toh.meta.sops.secrets."envoy-private" = {
+              key = "envoy-private-seed";
+              restartUnits = [ "envoy.service" ];
+            };
 
             cryl.machineSteps.envoy = [
               (selfLib.programs.pki.tlsLeaf {
@@ -697,6 +702,7 @@
                 ]
                 ++ proxyHosts;
               })
+              (selfLib.programs.pki.seedOnlyKey "envoy")
             ];
 
             toh.programs.pki.installCa = true;

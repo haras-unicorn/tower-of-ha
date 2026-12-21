@@ -11,6 +11,7 @@ ignoreWords:
   - ddns
   - ctdb
   - patroni
+  - provparam
   - patronictl
   - valkey
   - slaveof

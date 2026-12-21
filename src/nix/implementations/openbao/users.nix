@@ -163,13 +163,14 @@
             # NOTE: a default, because the init makes this key too, on the
             # machine that runs it, and a key that is defined twice there
             # would have different steps from the same key on the others
-            cryl.runSteps."openbao-${config.toh.meta.machine.name}-password" =
-              lib.mkDefault (lib.mkBefore [
+            cryl.runSteps."openbao-${config.toh.meta.machine.name}-password" = lib.mkDefault (
+              lib.mkBefore [
                 {
                   step = "key";
                   name = "openbao-machine-${config.toh.meta.machine.name}-pass";
                 }
-              ]);
+              ]
+            );
 
             toh.services.openbao.createUserGroup = true;
           })
