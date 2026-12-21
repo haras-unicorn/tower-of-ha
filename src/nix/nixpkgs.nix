@@ -1,7 +1,12 @@
 { inputs, ... }:
 
 {
-  self.nixpkgs.overlays = [ inputs.haraspkgs.overlays.default ];
+  systems = [
+    "x86_64-linux"
+    "aarch64-linux"
+  ];
+
+  self.overlays.namespace = "tohPackages";
 
   # NOTE: haraspkgs puts its overlays only into the package set of the flake,
   # so the machines get the ones their modules use here
@@ -9,9 +14,7 @@
     flake = true;
     value = {
       nixpkgs.overlays = [
-        inputs.haraspkgs.overlays.flake-root
-        inputs.haraspkgs.overlays.mustache
-        inputs.haraspkgs.overlays.nushell
+        inputs.haraspkgs.overlays.default
       ];
     };
   };
