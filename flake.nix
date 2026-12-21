@@ -10,7 +10,7 @@
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
 
-    cryl.url = "github:haras-unicorn/cryl/refs/tags/v0.5.0";
+    cryl.url = "github:haras-unicorn/cryl/refs/tags/v0.6.0";
     cryl.inputs.nixpkgs.follows = "nixpkgs";
     cryl.inputs.sops-nix.follows = "sops-nix";
     cryl.inputs.haraspkgs.follows = "haraspkgs";

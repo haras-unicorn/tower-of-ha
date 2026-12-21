@@ -57,16 +57,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797793740,
-        "narHash": "sha256-ysFLATN/l8ahRNVsSuAsr6apajMoR/xlu7bYe7kBLWA=",
+        "lastModified": 1797871274,
+        "narHash": "sha256-aGYi5dgVtrwOZp4vJ8keoOkr4PDfrOQbMBxIP2Nfj4g=",
         "owner": "haras-unicorn",
         "repo": "cryl",
-        "rev": "0f3383f9a171af3369406be65362236187cac592",
+        "rev": "2bb345b0d68e8d7710a9fc120dbf399480ab380b",
         "type": "github"
       },
       "original": {
         "owner": "haras-unicorn",
-        "ref": "refs/tags/v0.5.0",
+        "ref": "refs/tags/v0.6.0",
         "repo": "cryl",
         "type": "github"
       }
