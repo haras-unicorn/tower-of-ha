@@ -137,7 +137,7 @@
                 step = "password";
                 public = "authelia-oidc-${name}-secret";
                 private = "authelia-oidc-${name}-secret-plaintext";
-                length = 64;
+                characters = 64;
               }
             ];
           }

@@ -130,14 +130,23 @@
             lib.mkIf generateSecrets {
               "garage-key-${name}" = lib.mkBefore [
                 {
-                  step = "script";
-                  name = "garage-key-${name}-id-script";
-                  text = ''$"GK(openssl rand -hex 12)" | save -f garage-key-${name}-id'';
+                  step = "hex";
+                  name = "garage-key-${name}-id-hex";
+                  bytes = 12;
                 }
                 {
-                  step = "script";
-                  name = "garage-key-${name}-secret-script";
-                  text = ''$"(openssl rand -hex 32)" | save -f garage-key-${name}-secret'';
+                  step = "mustache";
+                  name = "garage-key-${name}-id";
+                  listing = {
+                    type = "map";
+                    value.ID = "garage-key-${name}-id-hex";
+                  };
+                  template = "GK{{{ID}}}";
+                }
+                {
+                  step = "hex";
+                  name = "garage-key-${name}-secret";
+                  bytes = 32;
                 }
               ];
             }

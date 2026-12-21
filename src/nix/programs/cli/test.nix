@@ -30,7 +30,7 @@
                   {
                     step = "id";
                     name = "id";
-                    length = 16;
+                    characters = 16;
                   }
                   {
                     step = "copy";

@@ -175,22 +175,22 @@
             {
               step = "key";
               name = "synapse-registration-shared-secret";
-              length = 64;
+              characters = 64;
             }
             {
               step = "key";
               name = "synapse-macaroon-secret-key";
-              length = 64;
+              characters = 64;
             }
             {
               step = "key";
               name = "synapse-worker-replication-secret";
-              length = 64;
+              characters = 64;
             }
             {
               step = "key";
               name = "synapse-signing-key-seed";
-              length = 64;
+              characters = 64;
             }
           ];
 

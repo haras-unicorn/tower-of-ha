@@ -67,7 +67,7 @@
                     ;;
                   key)
                     rm -f /root/key /root/key.pub
-                    ssh-keygen -q -t ed25519 -N "" -f /root/key
+                    ssh-keygen -q -t ecdsa -b 384 -N "" -f /root/key
                     jq --null-input --rawfile key /root/key.pub '{ title: "check", key: $key }' \
                       | curl --silent --fail --user "${user.name}:$(cat ${user.password})" \
                         "${api}/user/keys" --json @-

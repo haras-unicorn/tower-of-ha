@@ -338,9 +338,9 @@
             cryl.runSteps = {
               garage = lib.mkBefore [
                 {
-                  step = "script";
-                  name = "garage-rpc-secret-script";
-                  text = "openssl rand -hex 32 | save -f garage-rpc-secret";
+                  step = "hex";
+                  name = "garage-rpc-secret";
+                  bytes = 32;
                 }
                 {
                   step = "key";

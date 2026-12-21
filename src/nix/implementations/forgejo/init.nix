@@ -308,22 +308,22 @@
               {
                 step = "key";
                 name = "forgejo-secret-key";
-                length = 64;
+                characters = 64;
               }
               {
                 step = "key";
                 name = "forgejo-internal-token";
-                length = 64;
+                characters = 64;
               }
               {
                 step = "key";
                 name = "forgejo-jwt-secret";
-                length = 43;
+                characters = 43;
               }
               {
                 step = "key";
                 name = "forgejo-lfs-jwt-secret";
-                length = 43;
+                characters = 43;
               }
             ];
 

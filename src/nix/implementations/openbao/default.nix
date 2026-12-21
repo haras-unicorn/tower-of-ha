@@ -181,9 +181,9 @@
 
             cryl.runSteps.openbao = lib.mkBefore [
               {
-                step = "script";
+                step = "hex";
                 name = "openbao-unseal-key";
-                text = "openssl rand -hex 32 | str trim | save -f openbao-unseal-key";
+                bytes = 32;
               }
             ];
 

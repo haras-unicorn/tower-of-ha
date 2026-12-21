@@ -165,13 +165,9 @@
 
           cryl.runSteps.forgejo-runners = lib.mkBefore (
             builtins.map (machine: {
-              step = "script";
-              name = "forgejo-runner-machine-${machine.name}-secret-script";
-              text = ''
-                openssl rand -hex 20
-                  | str trim
-                  | save -f forgejo-runner-machine-${machine.name}-secret
-              '';
+              step = "hex";
+              name = "forgejo-runner-machine-${machine.name}-secret";
+              bytes = 20;
             }) machineList
           );
         };

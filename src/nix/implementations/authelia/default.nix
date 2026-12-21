@@ -315,22 +315,22 @@
               {
                 step = "key";
                 name = "authelia-jwt-secret";
-                length = 64;
+                characters = 64;
               }
               {
                 step = "key";
                 name = "authelia-session-secret";
-                length = 64;
+                characters = 64;
               }
               {
                 step = "key";
                 name = "authelia-storage-encryption-key";
-                length = 64;
+                characters = 64;
               }
               {
                 step = "key";
                 name = "authelia-oidc-hmac-secret";
-                length = 64;
+                characters = 64;
               }
               # NOTE: classical, because Authelia signs with the key and does
               # not know ML-DSA; no address of the
@@ -348,12 +348,16 @@
                 algorithm = selfLib.programs.pki.algorithms.classical;
               })
               {
-                step = "script";
-                name = "authelia-jwks-certificate-chain-script";
-                text = ''
-                  (echo $"(open --raw authelia-jwks-public)(open --raw openssl-ca-public)"
-                    | save -f authelia-jwks-certificate-chain)
-                '';
+                step = "mustache";
+                name = "authelia-jwks-certificate-chain";
+                listing = {
+                  type = "map";
+                  value = {
+                    LEAF = "authelia-jwks-public";
+                    CA = "openssl-ca-public";
+                  };
+                };
+                template = "{{{LEAF}}}{{{CA}}}";
               }
               {
                 step = "tls-root";

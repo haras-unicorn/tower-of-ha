@@ -62,12 +62,12 @@
             '';
           };
 
-          passwordLength = lib.mkOption {
+          passwordCharacters = lib.mkOption {
             type = lib.types.ints.positive;
             default = 32;
             description = ''
-              How long the generated password of the user of the cluster is,
-              which `toh deploy` hands to sudo.
+              How many characters the generated password of the user of the
+              cluster has, which `toh deploy` hands to sudo.
             '';
           };
         };
@@ -158,7 +158,7 @@
                 step = "password-crypt-3";
                 private = "toh-user-pass";
                 public = "toh-user-pass-hash";
-                length = cfg.passwordLength;
+                characters = cfg.passwordCharacters;
               }
             ];
           })
