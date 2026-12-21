@@ -26,10 +26,13 @@ Found while fixing the tests, not `TODO` comments.
 - `src/nix/services/forgejo-runner/default.nix`: the job cache is off, because
   it listens on random ports on every address and its `host` setting does not
   move them. Turn it back on for speed once it can listen on localhost only.
-- `src/nix/test/invariants.nix`: the sops file of a machine used to hold what
-  the machine made on the way to its own secrets. Since cryl 0.5, the sops steps
-  of `src/nix/test/secrets.nix` name exactly the keys a machine uses, so try
-  `toh.test.invariants.leastPrivilege.strict` again.
+- `src/nix/test/invariants.nix`: the least privilege invariant checks that the
+  sops file of a machine holds only what the machine uses. With `strict` off,
+  extra keys only show up in the log; with it on, they fail the test. The file
+  used to hold what the machine made on the way to its own secrets, so it was
+  off. Since cryl 0.5, the sops steps of `src/nix/test/secrets.nix` name exactly
+  the keys a machine uses, so check the log of a run and turn
+  `toh.test.invariants.leastPrivilege.strict` on.
 - `src/nix/test/invariants.nix`: the TLS check only shows plain ports in the
   log. Turn on `toh.test.invariants.tls.strict` once every hop is TLS. It only
   tries TLS from the first byte and the STARTTLS of Postgres, so SSH and DNS
@@ -367,7 +370,16 @@ Service work that fits no step so far.
 - `src/nix/programs/pki/default.nix`,
   `src/nix/implementations/openbao/default.nix` and the Garage and Forgejo
   runner secrets: use the hex step once cryl has one (these make hex with
-  scripts today). That is a cryl issue first.
+  scripts today). The issue is in cryl.
+- **Lifetimes of secrets.** No step in ToH sets `lifetime` yet, so cryl never
+  makes a secret again by itself, and it only renews on request anyway. Work out
+  how a deployment sets them, probably one option per kind of secret (the CA,
+  the leaves, the keys, the passwords) with a default, and not a `lifetime` next
+  to every step. Not decided how.
+- **State of cryl in the cluster sops file.** Cryl keeps what it made, and when
+  it made it, in its state file. The plan is to put that state in the sops file
+  of the whole cluster, with the `sops` and `yaml` steps importing and exporting
+  it, so a run knows what exists. `toh secrets publish` needs it too.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from
   latencies measured while it runs. Only an idea so far.
