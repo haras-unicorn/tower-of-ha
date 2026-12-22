@@ -70,20 +70,22 @@ def main [] {
       )
     }
 
-    "the address of OpenBao comes from the environment": {
+    "the address of the secret store comes from the environment": {
       let address = with-env {
-        TOH_CLI_OPENBAO: ({ address: "https://secrets.test" } | to json)
+        TOH_CLI_SECRET_STORE: ({ address: "https://secrets.test" } | to json)
       } {
-        toh-cli openbao-address
+        toh-cli secret-store-address
       }
       assert equal $address "https://secrets.test"
     }
 
-    "a cluster without OpenBao has no address of it": {
-      let error = with-env { TOH_CLI_OPENBAO: ({ address: null } | to json) } {
-        failure { toh-cli openbao-address }
+    "a cluster without a secret store has no address of it": {
+      let error = with-env {
+        TOH_CLI_SECRET_STORE: ({ address: null } | to json)
+      } {
+        failure { toh-cli secret-store-address }
       }
-      assert str contains $error "no OpenBao"
+      assert str contains $error "no secret store"
     }
 
     "a dry run shows a change and makes none": {

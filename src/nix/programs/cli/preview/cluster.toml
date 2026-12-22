@@ -6,7 +6,7 @@
 # make, in `src/nix/capabilities/*/default.nix` and
 # `src/nix/programs/*/default.nix`.
 
-[environment.TOH_CLI_OPENBAO]
+[environment.TOH_CLI_SECRET_STORE]
 address = "https://secrets.toh.example:8200"
 mount = "toh"
 cluster = "cluster"

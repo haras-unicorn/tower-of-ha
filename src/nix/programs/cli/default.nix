@@ -22,7 +22,7 @@
 
         defaultEnvironment = {
           TOH_CLI_SOPS = builtins.toJSON sopsPaths;
-          TOH_CLI_OPENBAO = builtins.toJSON {
+          TOH_CLI_SECRET_STORE = builtins.toJSON {
             inherit (config.toh.capabilities.secrets.keys) mount cluster machines;
             address =
               if config.toh.meta.proxies ? secrets then

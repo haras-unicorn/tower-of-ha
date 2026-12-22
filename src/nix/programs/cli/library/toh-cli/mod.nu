@@ -18,12 +18,14 @@
 #
 # The tests set two more: `TOH_CLI_SECRET_SOURCE` to `sops`, so that the CLI
 # reads the secrets that sops installed on its machine instead of asking
-# OpenBao, which is the default, and `TOH_CLI_ROOT` to `true`, so that it runs
-# as root, which can read them. A secret is named by its key in cryl, like
-# `valkey-admin-pass`, for both sources: in sops it is the file of the secret
-# with that key, which the CLI finds in `TOH_CLI_SOPS`, and in OpenBao the
-# field of that name in the folder of the cluster or of a machine, which
-# `TOH_CLI_OPENBAO` names.
+# the secret store of the secrets capability, which is the default, and
+# `TOH_CLI_ROOT` to `true`, so that it runs as root, which can read them. A
+# secret is named by its key in cryl, like `valkey-admin-pass`, for both
+# sources: in sops it is the file of the secret with that key, which the CLI
+# finds in `TOH_CLI_SOPS`, and in the secret store the field of that name in
+# the folder of the cluster or of a machine, which `TOH_CLI_SECRET_STORE`
+# names. The secret store speaks the API of Vault, whatever implements it, so
+# the CLI talks to it with bao, the free client of that API.
 #
 # NOTE: Nushell keeps no state across the commands of a run, so what a run
 # collects (its log file, the secrets it handed out and the plan of a dry run)
@@ -337,7 +339,7 @@ export def --env "external secret" [
 ] {
   let value = match (secret-source) {
     "sops" => (system read-file $id $key (sops-path $key $machine))
-    _ => (openbao-secret $id $key $machine)
+    _ => (store-secret $id $key $machine)
   }
   remember $value
   $value
@@ -355,9 +357,9 @@ export def --env "external read-secret" [
 }
 
 # A file that holds a secret, for a program that reads it only from a file,
-# like a key of TLS. From sops, it is the file sops installed; from OpenBao, a
-# file only the user can read in `XDG_RUNTIME_DIR`, which `toh-cli action`
-# removes when the command ends. Its subject is its key.
+# like a key of TLS. From sops, it is the file sops installed; from the secret
+# store, a file only the user can read in `XDG_RUNTIME_DIR`, which
+# `toh-cli action` removes when the command ends. Its subject is its key.
 export def --env "external secret-file" [
   id: string # The id of the call site, like "kv-authority"
   key: string # Its key in cryl, like "valkey-admin-private"
@@ -677,7 +679,7 @@ export def "external pipe" [
 # Runs another command of the CLI as a step of this one, like `toh backup` runs
 # the backup of each capability, and returns its result. The step makes its
 # changes without asking, because this command asked already, and it gets the
-# tokens of OpenBao, which no other program does.
+# tokens of the secret store, which no other program does.
 export def --env "external step" [
   id: string # The id of the call site, like "backup-capability"
   what: string # What it does, like "Backing up database"
@@ -897,20 +899,26 @@ export def logfmt [fields: record]: nothing -> string {
     | str join " "
 }
 
-# The environment of bao: the address of OpenBao and the token, when one is in
-# the environment of the CLI, which no other program gets.
-export def openbao-environment []: nothing -> record {
-  { BAO_ADDR: (openbao-address) } | merge (tokens)
+# The environment of bao: the address of the secret store and the token, when
+# one is in the environment of the CLI, which no other program gets.
+export def secret-store-environment []: nothing -> record {
+  { BAO_ADDR: (secret-store-address) } | merge (tokens)
 }
 
-# The address of OpenBao, for the commands that talk to it, like `toh login`.
-export def openbao-address []: nothing -> string {
-  let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
-  let address = $openbao | get -o address
+# The address of the secret store, the proxy of the secrets capability, for
+# the commands that talk to it, like `toh login`.
+export def secret-store-address []: nothing -> string {
+  let address = secret-store | get -o address
   if $address == null {
-    error make { msg: "The cluster has no OpenBao to talk to" }
+    error make { msg: "The cluster has no secret store to talk to" }
   }
   $address
+}
+
+# Where the secret store keeps the secrets of the cluster: its mount, and the
+# folders of the cluster and of the machines.
+export def secret-store []: nothing -> record {
+  $env.TOH_CLI_SECRET_STORE? | default "{}" | from json
 }
 
 # NOTE: in script mode the log line on stderr says what failed already
@@ -958,7 +966,7 @@ def refuse-root [] {
 }
 
 def secret-source [] {
-  choose TOH_CLI_SECRET_SOURCE [openbao sops]
+  choose TOH_CLI_SECRET_SOURCE [store sops]
 }
 
 def sops-path [key: string, machine: any] {
@@ -979,19 +987,19 @@ def sops-path [key: string, machine: any] {
   $path
 }
 
-def openbao-secret [id: string, key: string, machine: any] {
-  let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
+def store-secret [id: string, key: string, machine: any] {
+  let store = secret-store
   let path = if $machine == null {
-    $openbao.cluster
+    $store.cluster
   } else {
-    $"($openbao.machines)/($machine)"
+    $"($store.machines)/($machine)"
   }
 
   let output = (
-    external execute $id $"Reading ($key) of ($path) from OpenBao"
-      [bao kv get $"-mount=($openbao.mount)" "-format=json" $path]
+    external execute $id $"Reading ($key) of ($path) from the secret store"
+      [bao kv get $"-mount=($store.mount)" "-format=json" $path]
       --subject $key
-      --environment (openbao-environment)
+      --environment (secret-store-environment)
       --secret
   )
   # NOTE: the error of a parse shows the text it could not parse, which is
@@ -1000,12 +1008,12 @@ def openbao-secret [id: string, key: string, machine: any] {
     $output | from json
   } catch {|error|
     stop-on-interrupt $error
-    error make { msg: $"OpenBao answered with no JSON for ($path)" }
+    error make { msg: $"The secret store answered with no JSON for ($path)" }
   }
 
   let value = $read | get -o data.data | default {} | get -o $key
   if $value == null {
-    error make { msg: $"OpenBao has no ($key) at ($path)" }
+    error make { msg: $"The secret store has no ($key) at ($path)" }
   }
   $value | into string
 }
@@ -1211,8 +1219,8 @@ def execute-once [
   }
 }
 
-# NOTE: the tokens of OpenBao and the state of the run reach only the programs
-# that get them through their environment
+# NOTE: the tokens of the secret store and the state of the run reach only the
+# programs that get them through their environment
 def --env hide-state [] {
   hide-env -i TOH_CLI_SECRETS TOH_CLI_LOG BAO_TOKEN VAULT_TOKEN
 }

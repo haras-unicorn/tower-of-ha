@@ -15,7 +15,7 @@
 # - `like`: the shared answer under `shared` it starts from
 # - `on.<subject>`: what differs for one subject of the call
 
-[shared.openbao]
+[shared.secret-store]
 stdout = '{"data": {"data": {"{{subject}}": "fake-{{subject}}"}}}'
 delay = 0.1
 
@@ -47,18 +47,18 @@ stdout = '''
 like = "nothing"
 
 [toh-cli-backup-password]
-like = "openbao"
+like = "secret-store"
 
 # toh status
 
 [status-authority]
-like = "openbao"
+like = "secret-store"
 
 [status-certificate]
-like = "openbao"
+like = "secret-store"
 
 [status-key]
-like = "openbao"
+like = "secret-store"
 
 [status-systemd]
 stdout = "running\n"
@@ -96,16 +96,16 @@ like = "restic-snapshots"
 # toh database
 
 [database-authority]
-like = "openbao"
+like = "secret-store"
 
 [database-certificate]
-like = "openbao"
+like = "secret-store"
 
 [database-key]
-like = "openbao"
+like = "secret-store"
 
 [database-password]
-like = "openbao"
+like = "secret-store"
 
 [database-session]
 like = "nothing"
@@ -147,16 +147,16 @@ stdout = '''
 # toh kv
 
 [kv-authority]
-like = "openbao"
+like = "secret-store"
 
 [kv-certificate]
-like = "openbao"
+like = "secret-store"
 
 [kv-key]
-like = "openbao"
+like = "secret-store"
 
 [kv-password]
-like = "openbao"
+like = "secret-store"
 
 [kv-session]
 like = "nothing"
@@ -168,16 +168,16 @@ delay = 0.1
 # toh s3
 
 [s3-access-key]
-like = "openbao"
+like = "secret-store"
 
 [s3-secret-key]
-like = "openbao"
+like = "secret-store"
 
 [s3-backup-access-key]
-like = "openbao"
+like = "secret-store"
 
 [s3-backup-secret-key]
-like = "openbao"
+like = "secret-store"
 
 [s3-command]
 delay = 0.3
@@ -240,7 +240,7 @@ like = "nothing"
 # toh backup filesystem and toh restore filesystem
 
 [filesystem-key]
-like = "openbao"
+like = "secret-store"
 
 [filesystem-backup-directory]
 mounted = false
@@ -278,7 +278,7 @@ delay = 3
 # toh email
 
 [email-password]
-like = "openbao"
+like = "secret-store"
 
 [email-command]
 delay = 0.6
@@ -292,7 +292,7 @@ stdout = """
 # toh ldap
 
 [ldap-password]
-like = "openbao"
+like = "secret-store"
 
 [ldap-search]
 delay = 0.3
@@ -329,10 +329,10 @@ like = "nothing"
 # toh git and toh actions
 
 [git-password]
-like = "openbao"
+like = "secret-store"
 
 [git-authority]
-like = "openbao"
+like = "secret-store"
 
 [git-command]
 delay = 0.4
@@ -342,10 +342,10 @@ stdout = """
 """
 
 [actions-password]
-like = "openbao"
+like = "secret-store"
 
 [actions-authority]
-like = "openbao"
+like = "secret-store"
 
 [actions-repositories]
 delay = 0.2
@@ -363,7 +363,7 @@ stdout = '''
 # toh share
 
 [share-password]
-like = "openbao"
+like = "secret-store"
 
 [share-session]
 like = "nothing"
@@ -379,10 +379,10 @@ stdout = """
 # toh chat
 
 [chat-password]
-like = "openbao"
+like = "secret-store"
 
 [chat-authority]
-like = "openbao"
+like = "secret-store"
 
 [chat-login]
 delay = 0.3
@@ -412,7 +412,7 @@ like = "nothing"
 # toh webchat
 
 [webchat-authority]
-like = "openbao"
+like = "secret-store"
 
 [webchat-check]
 stdout = "200"
@@ -421,7 +421,7 @@ delay = 0.2
 # toh alerts and toh alerts-chat
 
 [alerts-authority]
-like = "openbao"
+like = "secret-store"
 
 [alerts-command]
 delay = 0.3
@@ -431,7 +431,7 @@ DiskFull   2026-12-16 08:00:00 UTC  cedar has 3% disk left   active
 """
 
 [alerts-chat-authority]
-like = "openbao"
+like = "secret-store"
 
 [alerts-chat-test]
 like = "nothing"
@@ -439,7 +439,7 @@ like = "nothing"
 # toh metrics
 
 [metrics-authority]
-like = "openbao"
+like = "secret-store"
 
 [metrics-query]
 delay = 0.3
@@ -484,7 +484,7 @@ stdout = "inactive\ninactive\nactive\n"
 # toh oidc
 
 [oidc-authority]
-like = "openbao"
+like = "secret-store"
 
 [oidc-discovery]
 delay = 0.2
@@ -542,16 +542,16 @@ like = "nothing"
 # toh deploy and toh install
 
 [deploy-password]
-like = "openbao"
+like = "secret-store"
 
 [deploy-age-key]
-like = "openbao"
+like = "secret-store"
 
 [deploy-signing-key]
-like = "openbao"
+like = "secret-store"
 
 [install-age-key]
-like = "openbao"
+like = "secret-store"
 
 [deploy-as-root]
 delay = 0.5

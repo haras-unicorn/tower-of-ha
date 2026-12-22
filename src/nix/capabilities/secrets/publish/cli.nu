@@ -1,36 +1,37 @@
 use toh-cli
 
-# Copy every secret of the sops files of the deployment into OpenBao, where the
-# CLI and the machines read them: the file of the cluster into its folder and
-# the file of every machine into the folder of that machine. The folders of the
-# machines that the cluster no longer has are deleted, with every version of
-# them. Run it in a checkout of the repository of the deployment. The master age
-# key, which opens every sops file, comes from `--master-key-path`, then from
-# the environment variable TOH_CLI_MASTER_KEY_VALUE, then from the file that
-# TOH_CLI_MASTER_KEY_PATH names.
+# Copy every secret of the sops files of the deployment into the secret store
+# of the secrets capability, where the CLI and the machines read them: the file
+# of the cluster into its folder and the file of every machine into the folder
+# of that machine. The folders of the machines that the cluster no longer has
+# are deleted, with every version of them. Run it in a checkout of the
+# repository of the deployment. The master age key, which opens every sops
+# file, comes from `--master-key-path`, then from the environment variable
+# TOH_CLI_MASTER_KEY_VALUE, then from the file that TOH_CLI_MASTER_KEY_PATH
+# names.
 def "main secrets publish" [
   --master-key-path: string # The file of the master age key
 ] {
   toh-cli action {
     let publish = r#'{{{TOH_CLI_SECRETS_PUBLISH}}}'# | from json
-    let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
+    let store = toh-cli secret-store
     # NOTE: the part of `toh secrets generate`, which every CLI has, finds
     # the checkout
     let checkout = secrets-checkout
     let key = publish-master-key $master_key_path
 
     let files = (
-      [{ folder: $openbao.cluster, file: $publish.files.cluster }]
+      [{ folder: $store.cluster, file: $publish.files.cluster }]
       ++ ($publish.files.machines
         | items { |machine, file|
-            { folder: $"($openbao.machines)/($machine)", file: $file }
+            { folder: $"($store.machines)/($machine)", file: $file }
           })
     )
     let published = $files | each { |entry|
       $entry | insert secrets (publish-decrypt $checkout $entry.file $key)
     }
     let machines = $publish.files.machines | columns
-    let gone = publish-machines $openbao | where { |machine|
+    let gone = publish-machines $store | where { |machine|
       $machine not-in $machines
     }
 
@@ -44,13 +45,14 @@ def "main secrets publish" [
         + ", which the cluster no longer has")
     }
 
-    toh-cli change $"Publishing the secrets of ($checkout) to OpenBao($deleting)" {
+    let what = $"Publishing the secrets of ($checkout) to the secret store"
+    toh-cli change $"($what)($deleting)" {
       for entry in $published {
         (toh-cli external execute "publish-write"
-          $"Writing ($entry.file) to ($entry.folder) of OpenBao"
-          [bao kv put $"-mount=($openbao.mount)" $entry.folder -]
+          $"Writing ($entry.file) to ($entry.folder) of the secret store"
+          [bao kv put $"-mount=($store.mount)" $entry.folder -]
           --subject $entry.folder
-          --environment (toh-cli openbao-environment)
+          --environment (toh-cli secret-store-environment)
           --stdin ($entry.secrets | to json))
           | ignore
         (toh-cli output "secrets-publish"
@@ -63,12 +65,12 @@ def "main secrets publish" [
       }
 
       for machine in $gone {
-        let folder = $"($openbao.machines)/($machine)"
+        let folder = $"($store.machines)/($machine)"
         (toh-cli external execute "publish-delete"
-          $"Deleting ($folder) of OpenBao, with every version"
-          [bao kv metadata delete $"-mount=($openbao.mount)" $folder]
+          $"Deleting ($folder) of the secret store, with every version"
+          [bao kv metadata delete $"-mount=($store.mount)" $folder]
           --subject $machine
-          --environment (toh-cli openbao-environment))
+          --environment (toh-cli secret-store-environment))
           | ignore
         (toh-cli output "secrets-unpublish"
           { machine: $machine, folder: $folder }
@@ -113,13 +115,13 @@ def publish-decrypt [
   }
 }
 
-# The machines that have a folder in OpenBao, none when nothing was published
-# yet, which OpenBao answers like a folder it does not have
-def publish-machines [openbao: record]: nothing -> list<string> {
+# The machines that have a folder in the secret store, none when nothing was
+# published yet, which the API of Vault answers like a folder it does not have
+def publish-machines [store: record]: nothing -> list<string> {
   let listed = (toh-cli external execute "publish-machines"
-    "Listing the machines that have secrets in OpenBao"
-    [bao kv list "-format=json" $"-mount=($openbao.mount)" $openbao.machines]
-    --environment (toh-cli openbao-environment)
+    "Listing the machines that have secrets in the secret store"
+    [bao kv list "-format=json" $"-mount=($store.mount)" $store.machines]
+    --environment (toh-cli secret-store-environment)
     --complete)
   if $listed.exit_code == 0 {
     $listed.stdout
@@ -130,7 +132,7 @@ def publish-machines [openbao: record]: nothing -> list<string> {
   } else {
     error make {
       msg: (
-        "Listing the machines that have secrets in OpenBao failed: "
+        "Listing the machines that have secrets in the secret store failed: "
         + ($listed.stderr | str trim)
       )
     }

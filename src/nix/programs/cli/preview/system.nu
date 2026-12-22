@@ -98,7 +98,7 @@ def answer [id: string, subject: any]: nothing -> record {
 }
 
 # NOTE: an answer names the subject of its call with mustache, like a secret
-# that OpenBao answers under its key
+# that the secret store answers under its key
 def render [id: string, subject: any]: string -> string {
   let template = $in
   if not ($template | str contains "{{") {

@@ -40,8 +40,8 @@
       in
       {
         config.toh.programs.cli.parts = {
-          # NOTE: every deployment has its sops files, OpenBao or not, so the
-          # commands that make them are there without the capability
+          # NOTE: every deployment has its sops files, with the capability or
+          # not, so the commands that make them are there without it
           secrets = {
             runtimeInputs = [
               inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
@@ -124,7 +124,7 @@
                 description = ''
                   The sops file of the secrets of the cluster, relative to the
                   checkout of the repository of the deployment, which
-                  `toh secrets publish` copies into OpenBao.
+                  `toh secrets publish` copies into the secret store.
                 '';
               };
 
@@ -142,9 +142,9 @@
                 description = ''
                   The sops file of every machine of the cluster, by its name,
                   relative to the checkout of the repository of the
-                  deployment, which `toh secrets publish` copies into OpenBao.
-                  The machines that are not here lose their secrets in OpenBao
-                  when it runs.
+                  deployment, which `toh secrets publish` copies into the
+                  secret store. The machines that are not here lose their
+                  secrets in the secret store when it runs.
                 '';
               };
             };
