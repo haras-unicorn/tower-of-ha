@@ -379,7 +379,7 @@ Service work that fits no step so far.
 - **State of cryl in the cluster sops file.** Cryl keeps what it made, and when
   it made it, in its state file. The plan is to put that state in the sops file
   of the whole cluster, with the `sops` and `yaml` steps importing and exporting
-  it, so a run knows what exists. `toh secrets publish` needs it too.
+  it, so a run knows what exists.
 - Once everything goes through the proxies: harden and tune the stack for the
   topology of a deployment on its own, and rewrite the load balancing rules from
   latencies measured while it runs. Only an idea so far.

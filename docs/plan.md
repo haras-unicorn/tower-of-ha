@@ -1362,6 +1362,15 @@ default. The contract tests run the new commands, except those of the vpn, whose
 layouts of networks have no machine with the CLI, and of leasing, whose test has
 no shell to ask systemd through.
 
+Then, on 2026-12-22, `toh secrets publish`, which had waited for cryl, now that
+cryl encrypts a sops file to as many keys as it is given, like a master key (see
+the [design](./design.md#cli)). It copies the sops file of the cluster and of
+every machine from a checkout into OpenBao and deletes the folders of machines
+the cluster no longer has. The init of OpenBao no longer uploads the file of its
+own machine, which was all OpenBao held before, so a machine without OpenBao had
+nothing to fetch its age key from after a reboot; publish is now the only thing
+that writes them. `services-openbao-publish` tests it.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

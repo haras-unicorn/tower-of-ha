@@ -462,10 +462,10 @@ test module `src/nix/test/targets.nix`. A real machine would not have them.
   a comment, like Authelia's JWKS.
 - OpenBao, when enabled, does more than distribute. On the first machine it:
   initializes itself, stores its own root token and recovery keys in its own
-  key-value store, creates a user for every machine, and uploads the whole
-  decrypted sops file of that machine. Machines are then meant to fetch their
-  age key from OpenBao at boot, or from an "offerer" on the local network, which
-  does not exist in the code yet.
+  key-value store, and creates a user for every machine. `toh secrets publish`
+  copies the sops files into it. Machines fetch their age key from OpenBao at
+  boot, or are meant to from an "offerer" on the local network, which does not
+  exist in the code yet.
 
 ### Tests today
 
@@ -792,9 +792,11 @@ makes and renews the secrets.
    commits them.
 4. Each machine has its own age key on disk, put there before the first boot. It
    decrypts its sops file with that key through sops-nix.
-5. OpenBao gets a copy of what the CLI and other devices need to pull, made from
-   the sops files. Devices only read it. If OpenBao is lost, it is rebuilt from
-   the sops files and nothing is gone.
+5. OpenBao gets a copy of every sops file, the one of the cluster and the one of
+   every machine, from `toh secrets publish`, which is the only thing that
+   writes them (decided on 2026-12-22). Devices only read it. If OpenBao is
+   lost, it is rebuilt from the sops files and nothing is gone. Who reads which
+   secret is the ACL of step 12, and not a list of what gets copied.
 
 **Decided** on 2026-12-11: what cryl needs again on its next run, like the age
 key of every machine, the secrets of the cluster and the external ones, is in
@@ -951,6 +953,19 @@ should reach it.
   its own for now: the specifications of the cluster stay in the test module
   until the changes in cryl above are done, and a deployment wires its own until
   then.
+- **`toh secrets publish` copies the sops files into OpenBao** (decided on
+  2026-12-22). It runs in a checkout of the deployment, like the commands that
+  run cryl, and decrypts the file of the cluster and of every machine with the
+  master age key, at paths of the secrets capability, relative to the checkout.
+  Each file replaces its folder in OpenBao, whose key-value store keeps the
+  versions before, and the folders of machines that the cluster no longer has
+  are deleted with every version. It is one change, which asks the person to
+  type the hostname of the machine it runs on, so that it does not run by
+  accident, and in the workflows it runs after a deployment, with yes. The key
+  comes from a file named by `--master-key-path` or `TOH_CLI_MASTER_KEY_PATH`,
+  or from `TOH_CLI_MASTER_KEY_VALUE`, and never from an argument, which every
+  process of the machine can read. The command exists only in a cluster with the
+  secrets capability.
 - **Install and deploy go through NixOS itself** (decided on 2026-12-12), for
   one machine at a time, so deploy-rs is gone.
   - `toh install` builds `system.build.images.<variant>` of the machine, an SD

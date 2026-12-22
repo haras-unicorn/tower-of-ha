@@ -39,6 +39,7 @@ ignoreWords:
   - rustls
   - pipefail
   - nodename
+  - urandom
   - nixpak
   - Pgid
   - dhcpcd

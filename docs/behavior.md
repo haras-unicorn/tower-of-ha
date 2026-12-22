@@ -142,7 +142,8 @@ Tests: `services-cli`, `services-cli-secrets-generate`, `services-cli-deploy`,
 - **Holes:** left to step 10, which rewrites the CLI. Install and deploy run
   only dry: nothing builds an image, writes into it with `debugfs`, or copies,
   signs and switches a system. The workflows of step 13 do. Signing for real
-  needs the private key from OpenBao, which waits for `toh secrets publish`.
+  needs the private key from OpenBao, which `toh secrets publish` puts there,
+  see OpenBao.
 
 ## CoreDNS
 
@@ -306,14 +307,18 @@ in its `node` job.
 ## OpenBao
 
 Tests: `contracts-secrets-openbao`, `services-openbao`,
-`services-openbao-login`.
+`services-openbao-login`, `services-openbao-publish`.
 
 - **Shows:** with the token its machine fetched, the `bao` CLI writes and reads
   the secret of that machine through the proxy. `services-openbao` checks that
   the units run and that the first token fetch did not fail. In
   `services-openbao-login`, the admin of LLDAP logs in with `toh login`, through
   the LDAP login of OpenBao, gets the admin policy, and `bao` finds the token
-  the CLI kept.
+  the CLI kept. In `services-openbao-publish`, `toh secrets publish` refuses to
+  run without yes when nobody can answer, then copies the sops files of a
+  checkout, encrypted to a master key, into OpenBao and deletes the folder of a
+  machine the cluster does not have; the cluster value reads back, and a machine
+  reads its own age key with its own token, as it does at boot.
 - **Holes:**
   - the token refresh, which would catch the timer bug in the plan,
   - a machine cannot read the secret of another,
