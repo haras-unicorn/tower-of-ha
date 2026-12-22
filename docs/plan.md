@@ -243,7 +243,12 @@ brings them back.
    test no longer trips over `grep -c` under pipefail, and the Forgejo test
    makes an ECDSA key instead of an ed25519 one. A sweep of tier 1 then had 75
    of 78 passing; of the other three, Forgejo needed the ES384 fix and OpenBao
-   the nscd fix of the parked flake, and each passed alone.
+   the nscd fix of the parked flake, and each passed alone. **Done** on
+   2026-12-22: at `67dd309` every test of tier 1 passes with six at a time, and
+   every test of tier 2 too, but for the kill and freeze tests of the Maddy
+   contract, which passed one at a time, in 393 and 533 seconds. That commit is
+   the one to `dev test --compare` against for a change that should leave the
+   tests as they are.
 
 ## Step 2: Containers and service-independent tests
 
