@@ -32,8 +32,15 @@ ignoreWords:
   - deadnix
   - nixpkgs
   - nscd
+  - nsncd
+  - libc
   - resolv
   - resolvconf
+  - rustls
+  - pipefail
+  - nodename
+  - nixpak
+  - Pgid
   - dhcpcd
   - quitquitquit
   - keyspace

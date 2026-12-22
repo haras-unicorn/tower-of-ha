@@ -11,6 +11,11 @@
       age = "age-private";
     };
 
+    checkout = {
+      folder = "secrets";
+      cluster = "cluster.yaml";
+    };
+
     files = {
       token = "token.txt";
       response = "response.txt";
@@ -28,19 +33,42 @@
         pkgs,
         ...
       }:
+      let
+        cfg = config.toh.capabilities.secrets;
+
+        checkoutDefaults = selfLib.capabilities.secrets.checkout;
+      in
       {
-        # NOTE: every deployment has its sops files, OpenBao or not, so the
-        # commands that make them are there without the capability
-        config.toh.programs.cli.parts.secrets = {
-          runtimeInputs = [
-            inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
-            config.nix.package
-            pkgs.git
-            pkgs.curl
-            pkgs.openbao
-          ];
-          textFile = ./cli.nu;
-          outputDir = ./output;
+        config.toh.programs.cli.parts = {
+          # NOTE: every deployment has its sops files, OpenBao or not, so the
+          # commands that make them are there without the capability
+          secrets = {
+            runtimeInputs = [
+              inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
+              config.nix.package
+              pkgs.git
+              pkgs.curl
+              pkgs.openbao
+            ];
+            textFile = ./cli.nu;
+            outputDir = ./output;
+          };
+
+          secrets-publish = lib.mkIf (selfLib.implementing.provided config "secrets") {
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.git
+              pkgs.openbao
+              pkgs.sops
+            ];
+            textFile = ./publish/cli.nu;
+            outputDir = ./publish/output;
+            textVariables.TOH_CLI_SECRETS_PUBLISH = builtins.toJSON {
+              files = {
+                inherit (cfg.checkout) cluster machines;
+              };
+            };
+          };
         };
 
         options.toh.capabilities = {
@@ -89,14 +117,42 @@
               };
             };
 
+            checkout = {
+              cluster = lib.mkOption {
+                type = lib.types.str;
+                default = "${checkoutDefaults.folder}/${checkoutDefaults.cluster}";
+                description = ''
+                  The sops file of the secrets of the cluster, relative to the
+                  checkout of the repository of the deployment, which
+                  `toh secrets publish` copies into OpenBao.
+                '';
+              };
+
+              machines = lib.mkOption {
+                type = lib.types.attrsOf lib.types.str;
+                default = builtins.listToAttrs (
+                  builtins.map (machine: {
+                    name = machine.name;
+                    value = "${checkoutDefaults.folder}/${machine.name}.yaml";
+                  }) config.toh.meta.cluster.machineList
+                );
+                defaultText = lib.literalExpression ''
+                  { <machine> = "${checkoutDefaults.folder}/<machine>.yaml"; }
+                '';
+                description = ''
+                  The sops file of every machine of the cluster, by its name,
+                  relative to the checkout of the repository of the
+                  deployment, which `toh secrets publish` copies into OpenBao.
+                  The machines that are not here lose their secrets in OpenBao
+                  when it runs.
+                '';
+              };
+            };
+
             files = {
               age = lib.mkOption {
                 type = lib.types.str;
                 description = "Age key location";
-              };
-              sops = lib.mkOption {
-                type = lib.types.str;
-                description = "Sops file location";
               };
               token = lib.mkOption {
                 type = lib.types.str;

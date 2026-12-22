@@ -176,6 +176,8 @@ export def output [
 # `--environment` or `--stdin` and never through its arguments, which it checks.
 # The settings say how many times to try (`attempts`), how many seconds apart
 # (`delay`) and how many seconds each try may take (`timeout`, none when null).
+# With `--complete`, it fails never and returns what the program printed and
+# its exit code, like `complete`, for a caller that tells its failures apart.
 export def "external execute" [
   id: string # The id of the call site, like "database-names"
   what: string # What the program does, like "Listing the users"
@@ -185,6 +187,7 @@ export def "external execute" [
   --stdin: string = "" # What the program reads
   --secret # Whether its stdout is a secret, which the log leaves out
   --settings: record = {} # The attempts, delay and timeout
+  --complete # Return the record of `complete` instead of failing
 ] {
   if ($command | is-empty) {
     error make { msg: $"($what): there is no program to run" }
@@ -199,6 +202,11 @@ export def "external execute" [
     let output = (execute-once $id $subject $command $environment $stdin
       $settings.timeout)
     log-output $call $program $output $secret
+
+    if $complete {
+      log --quiet --fields $call $"($what): done"
+      return $output
+    }
 
     if $output.exit_code == 0 {
       log --quiet --fields $call $"($what): done"
@@ -331,6 +339,17 @@ export def --env "external secret" [
     "sops" => (system read-file $id $key (sops-path $key $machine))
     _ => (openbao-secret $id $key $machine)
   }
+  remember $value
+  $value
+}
+
+# A secret the person keeps in a file, like the master age key, which it reads
+# and remembers, so that the log redacts it. Its subject is the path.
+export def --env "external read-secret" [
+  id: string # The id of the call site, like "publish-master-key"
+  path: string # The path of the file
+] {
+  let value = system read-file $id $path $path
   remember $value
   $value
 }
@@ -878,6 +897,12 @@ export def logfmt [fields: record]: nothing -> string {
     | str join " "
 }
 
+# The environment of bao: the address of OpenBao and the token, when one is in
+# the environment of the CLI, which no other program gets.
+export def openbao-environment []: nothing -> record {
+  { BAO_ADDR: (openbao-address) } | merge (tokens)
+}
+
 # The address of OpenBao, for the commands that talk to it, like `toh login`.
 export def openbao-address []: nothing -> string {
   let openbao = $env.TOH_CLI_OPENBAO? | default "{}" | from json
@@ -966,7 +991,7 @@ def openbao-secret [id: string, key: string, machine: any] {
     external execute $id $"Reading ($key) of ($path) from OpenBao"
       [bao kv get $"-mount=($openbao.mount)" "-format=json" $path]
       --subject $key
-      --environment ({ BAO_ADDR: (openbao-address) } | merge (tokens))
+      --environment (openbao-environment)
       --secret
   )
   # NOTE: the error of a parse shows the text it could not parse, which is

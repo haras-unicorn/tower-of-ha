@@ -19,6 +19,14 @@ password = "toh-backup-pass"
 
 [environment.TOH_CLI_SOPS]
 
+[variables.TOH_CLI_SECRETS_PUBLISH.files]
+cluster = "secrets/cluster.yaml"
+
+[variables.TOH_CLI_SECRETS_PUBLISH.files.machines]
+ash = "secrets/ash.yaml"
+birch = "secrets/birch.yaml"
+cedar = "secrets/cedar.yaml"
+
 [variables.TOH_CLI_SHELL]
 port = 22
 

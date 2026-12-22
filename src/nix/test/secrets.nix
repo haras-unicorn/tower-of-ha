@@ -130,7 +130,6 @@
 
             toh.capabilities.secrets.files = {
               age = config.sops.age.keyFile;
-              sops = config.sops.defaultSopsFile;
               token = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.token}";
               response = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.response}";
               metadata = "${builtins.dirOf config.sops.age.keyFile}/${selfLib.capabilities.secrets.files.metadata}";

@@ -520,6 +520,25 @@ stdout = "[]"
 [secrets-cryl]
 delay = 3
 
+[publish-master-key]
+
+[publish-decrypt]
+delay = 0.5
+stdout = '{"{{subject}}-pass": "fake", "age-private": "fake"}'
+
+[publish-machines]
+delay = 0.3
+stdout = '["ash", "birch", "cedar", "dogwood"]'
+
+[publish-hostname]
+stdout = "ash\n"
+
+[publish-write]
+like = "nothing"
+
+[publish-delete]
+like = "nothing"
+
 # toh deploy and toh install
 
 [deploy-password]

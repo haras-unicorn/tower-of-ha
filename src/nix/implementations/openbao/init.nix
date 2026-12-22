@@ -88,23 +88,17 @@
           name = "openbao-init";
           runtimeInputs = [
             pkgs.openbao
-            pkgs.sops
           ];
           textFile = ./init.nu;
           textVariables = {
             TOH_OPENBAO_KEYS_MOUNT = mountKey;
-            TOH_OPENBAO_MACHINES_KEY = machinesKey;
             TOH_OPENBAO_ROOT_KEY = rootKey;
-            TOH_OPENBAO_AGE_KEY_PATH =
-              config.toh.meta.sops.secrets.${config.toh.capabilities.secrets.keys.age}.path;
             TOH_OPENBAO_ROOT_FAIL_PATH = config.toh.capabilities.secrets.files.root;
-            TOH_OPENBAO_SOPS_FILE = config.toh.capabilities.secrets.files.sops;
             TOH_OPENBAO_MACHINE_ACL_TEMPLATE_FILE = builtins.toString machineAclTemplate;
             TOH_OPENBAO_ADMIN_ACL_FILE = builtins.toString adminAcl;
             TOH_OPENBAO_ADDRESS =
               selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets-init.endpoint
                 { };
-            TOH_OPENBAO_MACHINE_NAME = config.toh.meta.machine.name;
             TOH_OPENBAO_MACHINE_PASSWORDS = builtins.toJSON (
               builtins.listToAttrs (
                 builtins.map (machine: {
