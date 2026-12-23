@@ -1478,6 +1478,10 @@ The test code combed through after chunk 5, on 2026-12-23:
   `src/nix/test/invariants/invariants.py`, which gets the values of the test as
   JSON, like the faults.
 
+A sweep of tiers 1 and 2 after both, on 2026-12-23, passed all 163 tests. Three
+of tier 1, the contracts of alerts-chat, chat and git, ran out of time with six
+jobs and passed alone. The VM tests of tier 3 did not run.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is
