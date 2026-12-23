@@ -1464,6 +1464,20 @@ Changed on the way:
 - The account of `toh.meta.user` is still made by the tests only; it may be
   every cluster's too, but that is a question for the user of a deployment.
 
+The test code combed through after chunk 5, on 2026-12-23:
+
+- `src/nix/test/` has a module per concern: `virtualisation.nix` for the kind of
+  the machines and what VMs and containers get, `workarounds.nix` for what
+  machines change because they run in the build sandbox, and `machine.nix` for
+  who a machine is and what every test sets on it.
+- The helpers of the contract tests and the library values of the tests, like
+  `makeNixosTest`, are in `src/nix/lib/`, with the rest of `self.lib`.
+- `src/nix/cluster/machine/` sets the host name and the state version from
+  `toh.meta.machine`, which only the tests did before.
+- The checks of the invariants on the running machines are Python in
+  `src/nix/test/invariants/invariants.py`, which gets the values of the test as
+  JSON, like the faults.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is
