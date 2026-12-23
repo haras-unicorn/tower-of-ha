@@ -51,7 +51,7 @@
               pkgs.openbao
             ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
           };
 
           secrets-publish = lib.mkIf (selfLib.implementing.provided config "secrets") {
@@ -62,7 +62,7 @@
               pkgs.sops
             ];
             textFile = ./publish/cli.nu;
-            outputDir = ./publish/output;
+            outputDir = ./publish;
             textVariables.TOH_CLI_SECRETS_PUBLISH = builtins.toJSON {
               files = {
                 inherit (cfg.checkout) cluster machines;

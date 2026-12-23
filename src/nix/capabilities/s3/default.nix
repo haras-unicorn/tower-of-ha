@@ -27,7 +27,7 @@
               pkgs.rclone
             ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_S3 = builtins.toJSON {
                 inherit (cfg)

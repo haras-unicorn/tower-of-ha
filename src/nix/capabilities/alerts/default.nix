@@ -15,7 +15,7 @@
           toh.programs.cli.parts.alerts = {
             runtimeInputs = [ pkgs.prometheus-alertmanager ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_ALERTS = builtins.toJSON {
                 inherit (config.toh.capabilities.alerts) url;

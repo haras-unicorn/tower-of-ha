@@ -24,7 +24,7 @@
           toh.programs.cli.parts.database = {
             runtimeInputs = [ pkgs.usql ] ++ lib.optional (cfg.backup.tools != null) cfg.backup.tools;
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_DATABASE = builtins.toJSON {
                 backup = {

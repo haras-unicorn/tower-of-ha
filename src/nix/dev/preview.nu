@@ -184,10 +184,16 @@ def check-templates [root: string]: nothing -> list<string> {
   ]
 }
 
-# NOTE: a template sits in the `output/` folder next to the `cli.nu` of its
-# part
+# NOTE: a template sits next to the `cli.nu` of its part, and the ones of the
+# core next to its module
 def template-files [root: string]: nothing -> list<string> {
-  glob ($root | path join src nix "**" output "*.mustache") | sort
+  let cli = $root | path join src nix programs cli
+  glob ($root | path join src nix "**" cli.nu)
+    | each {|file| $file | path dirname }
+    | append $cli
+    | each {|directory| glob ($directory | path join "*.mustache") }
+    | flatten
+    | sort
 }
 
 # The files of the parts of the CLI and of its core

@@ -51,7 +51,7 @@
           toh.programs.cli.parts.kv = {
             runtimeInputs = [ pkgs.valkey ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_KV = builtins.toJSON {
                 inherit (cfg)

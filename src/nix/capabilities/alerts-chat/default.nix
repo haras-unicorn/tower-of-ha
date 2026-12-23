@@ -18,7 +18,7 @@
           toh.programs.cli.parts.alerts-chat = {
             runtimeInputs = [ pkgs.curl ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_ALERTS_CHAT = builtins.toJSON {
                 inherit (cfg) url invite;

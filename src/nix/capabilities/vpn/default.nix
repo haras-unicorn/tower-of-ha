@@ -17,7 +17,7 @@
           toh.programs.cli.parts.vpn = {
             runtimeInputs = [ pkgs.iputils ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_VPN = builtins.toJSON {
                 members = selfLib.cluster.capabilityAddresses config "vpn";

@@ -54,7 +54,7 @@
               toh.programs.cli.parts.leasing = {
                 runtimeInputs = [ pkgs.openssh ];
                 textFile = ./cli.nu;
-                outputDir = ./output;
+                outputDir = ./.;
                 textVariables = {
                   TOH_CLI_LEASING = builtins.toJSON {
                     inherit (config.toh.capabilities.shell) port;

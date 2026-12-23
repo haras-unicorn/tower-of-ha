@@ -36,7 +36,7 @@
           toh.programs.cli.parts.dns = {
             runtimeInputs = [ pkgs.dig ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_DNS = builtins.toJSON {
                 servers = selfLib.cluster.capabilityAddresses config "dns";

@@ -71,7 +71,7 @@
                 pkgs.bash
               ];
               textFile = ./cli.nu;
-              outputDir = ./output;
+              outputDir = ./.;
             };
 
             toh.programs.cli.environment.TOH_CLI_BACKUP = builtins.toJSON {

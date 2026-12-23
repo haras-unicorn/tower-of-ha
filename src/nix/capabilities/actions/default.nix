@@ -21,7 +21,7 @@
               toh.programs.cli.parts.actions = {
                 runtimeInputs = [ pkgs.curl ];
                 textFile = ./cli.nu;
-                outputDir = ./output;
+                outputDir = ./.;
                 textVariables = {
                   TOH_CLI_ACTIONS = builtins.toJSON (selfLib.capabilities.git.cli config);
                 };

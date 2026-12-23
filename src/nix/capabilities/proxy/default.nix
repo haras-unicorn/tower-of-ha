@@ -28,7 +28,7 @@
           toh.programs.cli.parts.proxy = {
             runtimeInputs = [ pkgs.socat ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_PROXY = builtins.toJSON {
                 proxies = selfLib.cluster.capabilityAddresses config "proxy";

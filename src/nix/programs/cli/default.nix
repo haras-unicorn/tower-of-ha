@@ -84,6 +84,8 @@
                         Directory of the templates of the outputs of the part,
                         one `<tag>.mustache` for every tag it gives
                         `toh-cli output`, which makes Markdown of the record.
+                        Only its `.mustache` files count, and not those of
+                        its folders, so it is usually the folder of the part.
                       '';
                     };
                   };

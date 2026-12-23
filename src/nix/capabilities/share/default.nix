@@ -18,7 +18,7 @@
           toh.programs.cli.parts.share = {
             runtimeInputs = [ pkgs.samba ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_SHARE = builtins.toJSON {
                 inherit (cfg) host port logins;

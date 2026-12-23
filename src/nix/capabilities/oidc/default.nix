@@ -22,7 +22,7 @@
           toh.programs.cli.parts.oidc = {
             runtimeInputs = [ pkgs.curl ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_OIDC = builtins.toJSON {
                 inherit (config.toh.capabilities.oidc) issuer;

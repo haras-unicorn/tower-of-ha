@@ -15,7 +15,7 @@
           toh.programs.cli.parts.metrics = {
             runtimeInputs = [ pkgs.curl ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_METRICS = builtins.toJSON {
                 inherit (config.toh.capabilities.metrics) url;

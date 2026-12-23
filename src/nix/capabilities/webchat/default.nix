@@ -18,7 +18,7 @@
           toh.programs.cli.parts.webchat = {
             runtimeInputs = [ pkgs.curl ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_WEBCHAT = builtins.toJSON {
                 inherit (cfg) url;

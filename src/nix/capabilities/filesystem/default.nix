@@ -25,7 +25,7 @@
             # NOTE: ceph-client has no ceph-fuse
             runtimeInputs = [ pkgs.ceph ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_FILESYSTEM = builtins.toJSON {
                 inherit (cfg) type backup;

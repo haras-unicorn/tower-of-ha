@@ -35,7 +35,7 @@
           toh.programs.cli.parts.git = {
             runtimeInputs = [ pkgs.git ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_GIT = builtins.toJSON (selfLib.capabilities.git.cli config);
             };

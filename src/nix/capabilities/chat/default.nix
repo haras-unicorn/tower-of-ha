@@ -18,7 +18,7 @@
           toh.programs.cli.parts.chat = {
             runtimeInputs = [ pkgs.curl ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_CHAT = builtins.toJSON {
                 inherit (cfg) url logins;

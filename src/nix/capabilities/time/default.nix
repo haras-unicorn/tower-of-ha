@@ -21,7 +21,7 @@
           toh.programs.cli.parts.time = {
             runtimeInputs = [ pkgs.ntp ];
             textFile = ./cli.nu;
-            outputDir = ./output;
+            outputDir = ./.;
             textVariables = {
               TOH_CLI_TIME = builtins.toJSON {
                 servers = selfLib.cluster.capabilityAddresses config "time";
