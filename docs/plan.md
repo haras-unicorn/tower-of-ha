@@ -1268,11 +1268,16 @@ has four.
    - Only `src/nix/test/secrets.nix` turns `toh.meta.sops.secrets` into
      `sops.secrets` and orders `sops-install-secrets`, the fetch and shred of
      the age key, the CA bundle and `toh-secrets-initialized`, so a deployment
-     gets none of it. That ordering holds on every cluster.
-   - `toh.meta.sops` may go, with the modules setting `sops.secrets` of sops-nix
-     themselves, like cryl does. Its `public` follows from the mode, and the
-     invariant tests and the CLI, which read it, can read `sops.secrets`
-     instead.
+     gets none of it. That ordering holds on every cluster: what is sops goes to
+     `src/nix/cluster/secrets/`, and the fetch and shred of the age key, which
+     use the secret store, go with the capability, as the client side of secrets
+     of the to-do list.
+   - `toh.meta.sops` goes, with the modules setting `sops.secrets` of sops-nix
+     themselves, like cryl does, through constants of the modes in place of the
+     strings spread through the modules. Its `public` follows from the mode,
+     when others may read the file, and the invariant tests and the CLI, which
+     read it, read `sops.secrets` instead. It is mechanical and should change no
+     machine, so it is done in one go and then tested with every test.
    - `toh.capabilities.secrets.files` has no defaults, and only the tests set
      it, next to `sops.age.keyFile`, whose default cryl 0.6 dropped; both get
      defaults in the capability.
@@ -1394,6 +1399,24 @@ the secrets capability, but speaks of the secret store, through
 `TOH_CLI_SECRET_STORE` and `toh-cli secret-store`. It needs only the API of
 Vault, which any implementation serves, and `bao` stays as the free client of
 that API.
+
+**Chunk 4 done** on 2026-12-23. Both questions of the design were decided and
+built already, so the chunk was what was found on the way:
+
+- The templates of the outputs sit next to the `cli.nu` of their part, without
+  an `output/` folder.
+- Every part fakes its own for `dev preview`, in the `preview.toml` next to its
+  `cli.nu`: the answers of its call sites and the data its modules give it, so
+  the fakes no longer name the services of other parts in one shared file.
+- The secrets capability is the secret store, the Vault-like servers of the
+  cluster, and `toh secrets` the sops files and cryl, which every machine of a
+  cluster has. So what every machine of a cluster has, whatever it serves, goes
+  into `src/nix/cluster/`, behind `toh.meta.cluster.enable`: for now
+  `toh secrets generate` and the paths of sops for the core. `toh login` and
+  `toh secrets publish` stay with the capability. The CLI program keeps only its
+  core, and its environment is what the modules give it.
+- The three items of the to-do list for step 10, all about backups, moved to the
+  list of what is not placed yet.
 
 ## Step 11: Kubernetes experiment
 

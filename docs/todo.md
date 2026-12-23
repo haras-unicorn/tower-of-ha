@@ -106,7 +106,10 @@ From the human's read.
   `script.nu` of the anatomy since 2026-12-08. The `toh/` part, which the
   package of the flake builds too, stays a folder of its own until step 10.
 
-## Step 10: CLI
+## Not placed yet: backups
+
+Moved out of step 10 on 2026-12-23, so that the step can close; small next to
+what is left.
 
 - `src/nix/capabilities/database/cli.nu`: a backup holds the databases but not
   the users and roles that people made themselves through the CLI, because the
