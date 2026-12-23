@@ -54,6 +54,8 @@
         # test the kernel client
         toh.services.cephfs.mountDriver = lib.mkDefault "fuse";
 
+        toh.meta.cluster.enable = true;
+
         # NOTE: the tests run the CLI as root, which only they allow, with the
         # secrets that sops installed on the machine, so that a test of a
         # service needs no OpenBao, and as a script, since nobody answers;

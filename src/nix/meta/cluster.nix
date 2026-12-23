@@ -25,6 +25,12 @@
       {
         options.toh.meta = {
           cluster = {
+            enable = lib.mkEnableOption ''
+              what every machine of a ToH cluster has, the modules of
+              `src/nix/cluster/`, like the commands of the CLI that make the
+              secrets of the deployment
+            '';
+
             machines = lib.mkOption {
               type = lib.types.attrsOf (lib.types.submodule machineSubmodule);
               default = { };

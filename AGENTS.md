@@ -18,6 +18,12 @@ flake-parts module.
   under `self.unitTests`.
 - `src/nix/meta/`: the `toh.meta.*` options, which describe a machine and the
   cluster.
+- `src/nix/cluster/`: one folder per concern that every machine of a cluster
+  has, whatever it serves, behind the one switch `toh.meta.cluster.enable`, like
+  the sops files of a deployment and the commands of the CLI that make them.
+  What talks to a service of the cluster goes with its capability instead, like
+  the commands of the secret store with `secrets`, and the CLI program keeps
+  only its core.
 - `src/nix/capabilities/`: one file per capability, or a folder when it has
   commands of the CLI, which are in its `cli.nu`; a capability is something
   other machines or people connect to over a known interface, with its options

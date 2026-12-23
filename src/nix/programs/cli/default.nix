@@ -12,26 +12,6 @@
       }:
       let
         cfg = config.toh.programs.cli;
-
-        sopsPaths = builtins.listToAttrs (
-          builtins.map (secret: {
-            name = secret.key;
-            value = secret.path;
-          }) (builtins.attrValues config.toh.meta.sops.secrets)
-        );
-
-        defaultEnvironment = {
-          TOH_CLI_SOPS = builtins.toJSON sopsPaths;
-          TOH_CLI_SECRET_STORE = builtins.toJSON {
-            inherit (config.toh.capabilities.secrets.keys) mount cluster machines;
-            address =
-              if config.toh.meta.proxies ? secrets then
-                selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { }
-              else
-                null;
-          };
-        }
-        // cfg.environment;
       in
       {
         options.toh.programs = {
@@ -111,15 +91,17 @@
               };
               description = ''
                 Defaults of the environment of the CLI, which a variable that
-                is set already wins over. The tests read the secrets of their
-                machine from sops and run as root through it.
+                is set already wins over. The modules give the core the data
+                it reads itself through it, like where the secrets are, and
+                the tests read the secrets of their machine from sops and run
+                as root through it.
               '';
             };
 
             package = lib.mkOption {
               type = lib.types.package;
               readOnly = true;
-              default = selfLib.programs.cli.makePackage pkgs (builtins.attrValues cfg.parts) defaultEnvironment;
+              default = selfLib.programs.cli.makePackage pkgs (builtins.attrValues cfg.parts) cfg.environment;
               defaultText = lib.literalMD "the CLI made from `toh.programs.cli.parts`";
               description = "The CLI package.";
             };

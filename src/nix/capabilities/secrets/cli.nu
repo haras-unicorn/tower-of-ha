@@ -1,40 +1,82 @@
 use toh-cli
 
-# Make the secrets of the deployment that are missing, and the ones that ran
-# out, with cryl. It runs in a checkout of the repository of the deployment
-# and writes the sops files there, for a person to review and commit. Run it
-# in that checkout.
-def "main secrets generate" [
-  ...specifications: string # The cryl specifications of the flake, in order
+# Copy every secret of the sops files of the deployment into the secret store
+# of the secrets capability, where the CLI and the machines read them: the file
+# of the cluster into its folder and the file of every machine into the folder
+# of that machine. The folders of the machines that the cluster no longer has
+# are deleted, with every version of them. Run it in a checkout of the
+# repository of the deployment. The master age key, which opens every sops
+# file, comes from `--master-key-path`, then from the environment variable
+# TOH_CLI_MASTER_KEY_VALUE, then from the file that TOH_CLI_MASTER_KEY_PATH
+# names.
+def "main secrets publish" [
+  --master-key-path: string # The file of the master age key
 ] {
   toh-cli action {
+    let publish = r#'{{{TOH_CLI_SECRETS_PUBLISH}}}'# | from json
+    let store = toh-cli secret-store
+    # NOTE: the part of `toh secrets generate`, which every machine of a
+    # cluster has, finds the checkout
     let checkout = secrets-checkout
-    let flake = $"git+file://($checkout)"
-    let names = if ($specifications | is-empty) {
-      [default]
+    let key = publish-master-key $master_key_path
+
+    let files = (
+      [{ folder: $store.cluster, file: $publish.files.cluster }]
+      ++ ($publish.files.machines
+        | items { |machine, file|
+            { folder: $"($store.machines)/($machine)", file: $file }
+          })
+    )
+    let published = $files | each { |entry|
+      $entry | insert secrets (publish-decrypt $checkout $entry.file $key)
+    }
+    let machines = $publish.files.machines | columns
+    let gone = publish-machines $store | where { |machine|
+      $machine not-in $machines
+    }
+
+    let hostname = (toh-cli external execute "publish-hostname"
+      "Reading the name of this machine" [uname --nodename])
+      | str trim
+    let deleting = if ($gone | is-empty) {
+      ""
     } else {
-      $specifications
+      (", and deleting the secrets of " + ($gone | str join ", ")
+        + ", which the cluster no longer has")
     }
-    let arguments = secrets-cryl-arguments $flake $checkout
 
-    for name in $names {
-      let specification = (secrets-evaluate
-        $"Reading the cryl specification ($name)"
-        $flake $"cryl.rendered.($name)")
-
-      toh-cli change $"Generating the secrets of ($name)" {
-        (toh-cli external execute "secrets-cryl" $"Running cryl on ($name)"
-          [cryl stdin json ...$arguments]
-          --subject $name
-          --stdin $specification
-          --environment { out: $checkout }
-          --secret)
+    let what = $"Publishing the secrets of ($checkout) to the secret store"
+    toh-cli change $"($what)($deleting)" {
+      for entry in $published {
+        (toh-cli external execute "publish-write"
+          $"Writing ($entry.file) to ($entry.folder) of the secret store"
+          [bao kv put $"-mount=($store.mount)" $entry.folder -]
+          --subject $entry.folder
+          --environment (toh-cli secret-store-environment)
+          --stdin ($entry.secrets | to json))
           | ignore
-        (toh-cli output "secrets-generate"
-          { checkout: $checkout, specification: $name }
-          --subject $name)
+        (toh-cli output "secrets-publish"
+          {
+            file: $entry.file
+            folder: $entry.folder
+            keys: ($entry.secrets | columns | length)
+          }
+          --subject $entry.folder)
       }
-    }
+
+      for machine in $gone {
+        let folder = $"($store.machines)/($machine)"
+        (toh-cli external execute "publish-delete"
+          $"Deleting ($folder) of the secret store, with every version"
+          [bao kv metadata delete $"-mount=($store.mount)" $folder]
+          --subject $machine
+          --environment (toh-cli secret-store-environment))
+          | ignore
+        (toh-cli output "secrets-unpublish"
+          { machine: $machine, folder: $folder }
+          --subject $machine)
+      }
+    } --destructive $hostname
   }
 }
 
@@ -83,54 +125,61 @@ def "main login" [
   }
 }
 
-def secrets-checkout []: nothing -> string {
+# NOTE: a key given as an argument would be on the command line, where every
+# process of the machine can read it, so only its path is an argument
+def --env publish-master-key [path: any]: nothing -> string {
+  let path = $path | default (
+    if $env.TOH_CLI_MASTER_KEY_VALUE? == null {
+      $env.TOH_CLI_MASTER_KEY_PATH?
+    }
+  )
+  if $path == null {
+    return (toh-cli ask-secret "the master age key" TOH_CLI_MASTER_KEY_VALUE)
+  }
+  toh-cli external read-secret "publish-master-key" $path
+}
+
+def publish-decrypt [
+  checkout: string
+  file: string
+  key: string
+]: nothing -> record {
+  let decrypted = (toh-cli external execute "publish-decrypt"
+    $"Decrypting ($file)"
+    [sops decrypt --output-type json ($checkout | path join $file)]
+    --subject $file
+    --environment { SOPS_AGE_KEY: $key }
+    --secret)
+  # NOTE: the error of a parse shows the text it could not parse, which holds
+  # the secrets, so it gets an error of its own
   try {
-    (toh-cli external execute "secrets-checkout"
-      "Finding the checkout of the deployment"
-      [git rev-parse --show-toplevel])
-      | str trim
+    $decrypted | from json
   } catch {|error|
     toh-cli stop-on-interrupt $error
+    error make { msg: $"sops decrypted ($file) into no JSON" }
+  }
+}
+
+# The machines that have a folder in the secret store, none when nothing was
+# published yet, which the API of Vault answers like a folder it does not have
+def publish-machines [store: record]: nothing -> list<string> {
+  let listed = (toh-cli external execute "publish-machines"
+    "Listing the machines that have secrets in the secret store"
+    [bao kv list "-format=json" $"-mount=($store.mount)" $store.machines]
+    --environment (toh-cli secret-store-environment)
+    --complete)
+  if $listed.exit_code == 0 {
+    $listed.stdout
+      | from json
+      | where { |name| not ($name | str ends-with "/") }
+  } else if ($listed.stderr | str contains "No value found") {
+    []
+  } else {
     error make {
-      msg: "Run this in a checkout of the repository of the deployment"
+      msg: (
+        "Listing the machines that have secrets in the secret store failed: "
+        + ($listed.stderr | str trim)
+      )
     }
   }
-}
-
-# The arguments cryl gets from the flake, the same that the packages of cryl's
-# flake module give it, with `out` set to the checkout
-def secrets-cryl-arguments [
-  flake: string
-  checkout: string
-]: nothing -> list<string> {
-  let sandboxed = (secrets-evaluate
-    "Reading whether cryl runs sandboxed" $flake "cryl.sandboxed")
-    | from json
-  let extra = (secrets-evaluate
-    "Reading the arguments of cryl" $flake "cryl.extraArgs")
-    | from json
-  let sandbox = if $sandboxed {
-    let more = (secrets-evaluate
-      "Reading the arguments of the sandbox of cryl" $flake "cryl.sandboxArgs")
-      | from json
-    [--binds $checkout --env out ...$more]
-  } else {
-    [--nosandbox]
-  }
-
-  [--envsubst ...$sandbox ...$extra]
-}
-
-# NOTE: the flake is a git+file one, so that the files git ignores, like a key
-# of a person, stay out of the store, and the lock file stays as it is, so that
-# only the person changes it; the subject of an evaluation is its attribute
-def secrets-evaluate [
-  what: string
-  flake: string
-  attribute: string
-]: nothing -> string {
-  (toh-cli external execute "secrets-evaluate" $what
-    [nix --extra-experimental-features "nix-command flakes"
-      eval --json --no-write-lock-file $"($flake)#($attribute)"]
-    --subject $attribute)
 }

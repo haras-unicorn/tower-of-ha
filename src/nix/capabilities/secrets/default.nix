@@ -1,4 +1,4 @@
-{ selfLib, inputs, ... }:
+{ selfLib, ... }:
 
 {
   self.lib.capabilities.secrets = {
@@ -39,35 +39,34 @@
         checkoutDefaults = selfLib.capabilities.secrets.checkout;
       in
       {
-        config.toh.programs.cli.parts = {
-          # NOTE: every deployment has its sops files, with the capability or
-          # not, so the commands that make them are there without it
-          secrets = {
-            runtimeInputs = [
-              inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
-              config.nix.package
-              pkgs.git
-              pkgs.curl
-              pkgs.openbao
-            ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
-          };
-
-          secrets-publish = lib.mkIf (selfLib.implementing.provided config "secrets") {
+        config = lib.mkIf (selfLib.implementing.provided config "secrets") {
+          toh.programs.cli.parts.secrets = {
             runtimeInputs = [
               pkgs.coreutils
+              pkgs.curl
               pkgs.git
               pkgs.openbao
               pkgs.sops
             ];
-            textFile = ./publish/cli.nu;
-            outputDir = ./publish;
+            textFile = ./cli.nu;
+            outputDir = ./.;
             textVariables.TOH_CLI_SECRETS_PUBLISH = builtins.toJSON {
               files = {
                 inherit (cfg.checkout) cluster machines;
               };
             };
+          };
+
+          # NOTE: the core of the CLI reads the secrets of every command from
+          # the secret store, so this is in its environment and not in the
+          # text of the part
+          toh.programs.cli.environment.TOH_CLI_SECRET_STORE = builtins.toJSON {
+            inherit (cfg.keys) mount cluster machines;
+            address =
+              if config.toh.meta.proxies ? secrets then
+                selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { }
+              else
+                null;
           };
         };
 
