@@ -120,6 +120,12 @@ what is left.
   many objects restores slowly. A backup holds only the buckets the user of the
   backups may read, so a bucket that another user made through the CLI is left
   out without a word.
+- `src/nix/capabilities/filesystem/`: the backup and restore of the CLI work
+  only with CephFS: the capability has `cephfs` as its only type, and the CLI
+  mounts with the monitors and `client fs` of Ceph. Another implementation of
+  the capability needs a way to mount that the capability names and each
+  implementation fills in. Found on 2026-12-23, while the fakes stopped naming
+  implementations.
 - **One backup on its own.** `toh backup export` copies one snapshot with
   `restic copy` into a repository of its own, with a password of its own, so
   that a person can get that backup without the rest. Asked for on 2026-12-14.
