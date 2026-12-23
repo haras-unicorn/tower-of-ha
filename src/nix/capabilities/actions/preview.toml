@@ -27,5 +27,5 @@ url = "https://git.toh.example"
 authority = "openssl-ca-public"
 
 [variables.TOH_CLI_ACTIONS.logins]
-website = { password = "forgejo-website-pass" }
-builder = { password = "forgejo-builder-pass" }
+website = { password = "git-website-pass" }
+builder = { password = "git-builder-pass" }

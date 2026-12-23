@@ -28,7 +28,7 @@ stdout = """
 """
 
 [answers.database-names]
-stdout = "postgres\n__toh_initialization\nforgejo\nsynapse\n"
+stdout = "postgres\n__toh_initialization\ngit\nchat\n"
 delay = 0.2
 
 [answers.database-create]
@@ -47,8 +47,8 @@ delay = 1.5
 delay = 0.5
 stdout = '''
 [
-  {"id": "e5f6a7b8", "time": "2026-12-14T02:00:04.9Z", "paths": ["/forgejo.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]},
-  {"id": "f6a7b8c9", "time": "2026-12-14T02:00:08.7Z", "paths": ["/synapse.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]}
+  {"id": "e5f6a7b8", "time": "2026-12-14T02:00:04.9Z", "paths": ["/git.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]},
+  {"id": "f6a7b8c9", "time": "2026-12-14T02:00:08.7Z", "paths": ["/chat.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]}
 ]
 '''
 
@@ -64,13 +64,13 @@ skip = ["postgres", "__toh_initialization"]
 [variables.TOH_CLI_DATABASE.logins.postgres]
 database = "postgres"
 authority = "openssl-ca-public"
-certificate = "postgres-client-public"
-key = "postgres-client-private"
-password = "postgres-pass"
+certificate = "database-admin-public"
+key = "database-admin-private"
+password = "database-admin-pass"
 
-[variables.TOH_CLI_DATABASE.logins.forgejo]
-database = "forgejo"
+[variables.TOH_CLI_DATABASE.logins.git]
+database = "git"
 authority = "openssl-ca-public"
-certificate = "forgejo-database-public"
-key = "forgejo-database-private"
-password = "forgejo-database-pass"
+certificate = "database-git-public"
+key = "database-git-private"
+password = "database-git-pass"

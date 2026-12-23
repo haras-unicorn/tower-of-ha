@@ -11,5 +11,5 @@ stdout = "200"
 delay = 0.2
 
 [variables.TOH_CLI_WEBCHAT]
-url = "https://element.toh.example:443"
+url = "https://webchat.toh.example:443"
 authority = "openssl-ca-public"

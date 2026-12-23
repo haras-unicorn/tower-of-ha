@@ -27,8 +27,8 @@ protocol = "rediss"
 host = "kv.service.toh"
 port = 6379
 
-[variables.TOH_CLI_KV.logins.valkey]
+[variables.TOH_CLI_KV.logins.admin]
 authority = "openssl-ca-public"
-certificate = "valkey-admin-public"
-key = "valkey-admin-private"
-password = "valkey-admin-pass"
+certificate = "kv-admin-public"
+key = "kv-admin-private"
+password = "kv-admin-pass"

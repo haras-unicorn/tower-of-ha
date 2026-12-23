@@ -18,12 +18,12 @@ like = "secret-store"
 [answers.s3-command]
 delay = 0.3
 stdout = """
-                          DIR  s3://forgejo/
-                          DIR  s3://synapse-media/
+                          DIR  s3://git/
+                          DIR  s3://chat-media/
 """
 
 [answers.s3-buckets]
-stdout = "forgejo/\nsynapse-media/\n"
+stdout = "git/\nchat-media/\n"
 delay = 0.3
 
 [answers.s3-backup-directory]
@@ -52,12 +52,12 @@ delay = 0.3
 stdout = '''
 {"time": "2026-12-14T02:03:51.6Z", "paths": ["/run/user/1000/toh-mounts/s3"], "id": "b8c9d0e1", "struct_type": "snapshot"}
 {"name": "s3", "type": "dir", "path": "/run/user/1000/toh-mounts/s3", "struct_type": "node"}
-{"name": "forgejo", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/forgejo", "struct_type": "node"}
-{"name": "avatars", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/forgejo/avatars", "struct_type": "node"}
-{"name": "1.png", "type": "file", "path": "/run/user/1000/toh-mounts/s3/forgejo/avatars/1.png", "struct_type": "node"}
-{"name": "synapse-media", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/synapse-media", "struct_type": "node"}
-{"name": "local_content", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/synapse-media/local_content", "struct_type": "node"}
-{"name": "kitten.jpg", "type": "file", "path": "/run/user/1000/toh-mounts/s3/synapse-media/local_content/kitten.jpg", "struct_type": "node"}
+{"name": "git", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/git", "struct_type": "node"}
+{"name": "avatars", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/git/avatars", "struct_type": "node"}
+{"name": "1.png", "type": "file", "path": "/run/user/1000/toh-mounts/s3/git/avatars/1.png", "struct_type": "node"}
+{"name": "chat-media", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/chat-media", "struct_type": "node"}
+{"name": "uploads", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/chat-media/uploads", "struct_type": "node"}
+{"name": "kitten.jpg", "type": "file", "path": "/run/user/1000/toh-mounts/s3/chat-media/uploads/kitten.jpg", "struct_type": "node"}
 '''
 
 [answers.s3-restore-object]
@@ -67,8 +67,8 @@ delay = 0.3
 delay = 0.2
 stdout = "avatars/1.png\n"
 
-[answers.s3-restore-objects.on.synapse-media]
-stdout = "local_content/kitten.jpg\nlocal_content/written-after.jpg\n"
+[answers.s3-restore-objects.on.chat-media]
+stdout = "uploads/kitten.jpg\nuploads/written-after.jpg\n"
 
 [answers.s3-restore-delete]
 like = "nothing"
@@ -76,15 +76,15 @@ like = "nothing"
 [variables.TOH_CLI_S3]
 host = "s3.service.toh"
 port = 3900
-region = "garage"
+region = "toh"
 
 [variables.TOH_CLI_S3.backup]
 user = "admin"
 
 [variables.TOH_CLI_S3.logins.admin]
-accessKey = "garage-admin-access"
-secretKey = "garage-admin-secret"
+accessKey = "s3-admin-access"
+secretKey = "s3-admin-secret"
 
-[variables.TOH_CLI_S3.logins.forgejo]
-accessKey = "forgejo-s3-access"
-secretKey = "forgejo-s3-secret"
+[variables.TOH_CLI_S3.logins.git]
+accessKey = "s3-git-access"
+secretKey = "s3-git-secret"

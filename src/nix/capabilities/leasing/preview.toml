@@ -18,15 +18,15 @@ port = 22
 timeout = 5
 
 [variables.TOH_CLI_LEASING.apps]
-synapse = { services = [
-  "matrix-synapse",
-  "synapse-apps",
+chat = { services = [
+  "chat-server",
+  "chat-workers",
 ], machines = [
   "ash",
   "birch",
   "cedar",
 ] }
-samba = { services = ["samba-smbd"], machines = ["ash", "birch", "cedar"] }
+share = { services = ["share-server"], machines = ["ash", "birch", "cedar"] }
 
 [variables.TOH_CLI_LEASING.machines]
 ash = { address = "10.0.0.1", user = "toh" }

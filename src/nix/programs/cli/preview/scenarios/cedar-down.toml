@@ -11,7 +11,7 @@ delay = 5
 [status-systemd.on.birch]
 stdout = """
 degraded
-patroni.service loaded failed failed Patroni
+database.service loaded failed failed Database
 """
 
 [status-check-http.on.birch-database]
@@ -36,7 +36,7 @@ delay = 5
 stdout = '''
 [
   {"labels": {"alertname": "MachineDown", "severity": "critical", "instance": "cedar"}, "annotations": {"summary": "cedar has not answered for 5 minutes"}, "startsAt": "2026-12-15T08:12:03.512Z"},
-  {"labels": {"alertname": "ServiceFailed", "severity": "warning", "instance": "birch"}, "annotations": {"summary": "patroni.service failed on birch"}, "startsAt": "2026-12-15T08:14:41.020Z"}
+  {"labels": {"alertname": "ServiceFailed", "severity": "warning", "instance": "birch"}, "annotations": {"summary": "database.service failed on birch"}, "startsAt": "2026-12-15T08:14:41.020Z"}
 ]
 '''
 

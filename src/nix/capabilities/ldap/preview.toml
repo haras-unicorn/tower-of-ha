@@ -41,4 +41,4 @@ userShell = "loginShell"
 
 [variables.TOH_CLI_LDAP.logins.admin]
 distinguishedName = "uid=admin,ou=people,dc=toh,dc=example"
-password = "lldap-admin-pass"
+password = "ldap-admin-pass"

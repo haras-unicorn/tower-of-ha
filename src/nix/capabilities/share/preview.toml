@@ -22,4 +22,4 @@ host = "share.service.toh"
 port = 10445
 
 [variables.TOH_CLI_SHARE.logins]
-scanner = { share = "scanner", password = "samba-scanner-pass" }
+scanner = { share = "scanner", password = "share-scanner-pass" }

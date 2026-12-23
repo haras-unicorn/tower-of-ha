@@ -41,4 +41,4 @@ authority = "openssl-ca-public"
 [variables.TOH_CLI_CHAT.logins.alerts]
 name = "toh-alerts"
 room = "#toh-alerts:chat.toh.example"
-password = "synapse-alerts-pass"
+password = "chat-alerts-pass"

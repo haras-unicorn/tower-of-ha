@@ -11,18 +11,18 @@ timeout = 5
 proxies = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }
 ports = [
   { port = 25, services = [
-    "maddy-submit",
+    "email-submit",
   ] },
   { port = 443, services = [
-    "forgejo",
-    "synapse",
-    "element",
-    "authelia",
+    "git",
+    "chat",
+    "webchat",
+    "oidc",
   ] },
   { port = 15432, services = [
-    "patroni",
+    "database",
   ] },
   { port = 16379, services = [
-    "valkey",
+    "kv",
   ] },
 ]

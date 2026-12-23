@@ -17,5 +17,5 @@ issuer = "https://auth.toh.example"
 authority = "openssl-ca-public"
 
 [variables.TOH_CLI_OIDC.clients]
-forgejo = ["https://forgejo.toh.example/user/oauth2/forgejo/callback"]
-synapse = ["https://chat.toh.example/_synapse/client/oidc/callback"]
+git = ["https://git.toh.example/oidc/callback"]
+chat = ["https://chat.toh.example/oidc/callback"]
