@@ -1261,6 +1261,24 @@ has four.
 4. **Last questions (S).** The interactive commands and how text looks, the open
    questions of the design's CLI: decide each, then build it or move it to the
    to-do list.
+5. **Test code (M).** Added on 2026-12-23. Sort the code of the tests into what
+   only tests use, what sets a test up, and what every cluster sets, which tests
+   set to fake values; the last moves into the modules, with defaults, so that a
+   deployment gets it too. Known so far:
+   - Only `src/nix/test/secrets.nix` turns `toh.meta.sops.secrets` into
+     `sops.secrets` and orders `sops-install-secrets`, the fetch and shred of
+     the age key, the CA bundle and `toh-secrets-initialized`, so a deployment
+     gets none of it. That ordering holds on every cluster.
+   - `toh.meta.sops` may go, with the modules setting `sops.secrets` of sops-nix
+     themselves, like cryl does. Its `public` follows from the mode, and the
+     invariant tests and the CLI, which read it, can read `sops.secrets`
+     instead.
+   - `toh.capabilities.secrets.files` has no defaults, and only the tests set
+     it, next to `sops.age.keyFile`, whose default cryl 0.6 dropped; both get
+     defaults in the capability.
+   - The packages of other flakes, like cryl, come from their overlays, through
+     the package set of the flake and the machines, like
+     `pkgs.crylPackages.cryl`, and not from `inputs.<flake>.packages`.
 
 **Chunk 1 done** on 2026-12-10: the module `cli` in
 `src/nix/programs/cli/library/`, with 19 tests in `dev check`. Changed on the
@@ -1370,6 +1388,12 @@ the cluster no longer has. The init of OpenBao no longer uploads the file of its
 own machine, which was all OpenBao held before, so a machine without OpenBao had
 nothing to fetch its age key from after a reboot; publish is now the only thing
 that writes them. `services-openbao-publish` tests it.
+
+Changed on 2026-12-23: the CLI no longer names OpenBao, the implementation of
+the secrets capability, but speaks of the secret store, through
+`TOH_CLI_SECRET_STORE` and `toh-cli secret-store`. It needs only the API of
+Vault, which any implementation serves, and `bao` stays as the free client of
+that API.
 
 ## Step 11: Kubernetes experiment
 
