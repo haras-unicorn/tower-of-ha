@@ -28,23 +28,26 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "s3") {
-          toh.programs.cli.parts.s3 = selfLib.programs.cli.parts.s3 // {
-            runtimeInputs = [
-              pkgs.s3cmd
-              pkgs.rclone
-            ];
-            textVariables = {
-              TOH_CLI_S3 = builtins.toJSON {
-                inherit (cfg)
-                  host
-                  port
-                  region
-                  logins
-                  backup
-                  ;
+          toh.programs.cli.parts.s3 = lib.mkMerge [
+            selfLib.programs.cli.parts.s3
+            {
+              runtimeInputs = [
+                pkgs.s3cmd
+                pkgs.rclone
+              ];
+              textVariables = {
+                TOH_CLI_S3 = builtins.toJSON {
+                  inherit (cfg)
+                    host
+                    port
+                    region
+                    logins
+                    backup
+                    ;
+                };
               };
-            };
-          };
+            }
+          ];
 
           toh.programs.backup.capabilities.s3 = lib.mkIf (cfg.backup.user != null) {
             order = 300;

@@ -22,15 +22,18 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "webchat") {
-          toh.programs.cli.parts.webchat = selfLib.programs.cli.parts.webchat // {
-            runtimeInputs = [ pkgs.curl ];
-            textVariables = {
-              TOH_CLI_WEBCHAT = builtins.toJSON {
-                inherit (cfg) url;
-                authority = selfLib.programs.pki.authority;
+          toh.programs.cli.parts.webchat = lib.mkMerge [
+            selfLib.programs.cli.parts.webchat
+            {
+              runtimeInputs = [ pkgs.curl ];
+              textVariables = {
+                TOH_CLI_WEBCHAT = builtins.toJSON {
+                  inherit (cfg) url;
+                  authority = selfLib.programs.pki.authority;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.webchat = {

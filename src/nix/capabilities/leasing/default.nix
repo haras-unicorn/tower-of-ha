@@ -58,16 +58,19 @@
           lib.mkIf
             (selfLib.implementing.provided config "leasing" && selfLib.implementing.provided config "shell")
             {
-              toh.programs.cli.parts.leasing = selfLib.programs.cli.parts.leasing // {
-                runtimeInputs = [ pkgs.openssh ];
-                textVariables = {
-                  TOH_CLI_LEASING = builtins.toJSON {
-                    inherit (config.toh.capabilities.shell) port;
-                    inherit (config.toh.programs.cli) timeout;
-                    inherit apps machines;
+              toh.programs.cli.parts.leasing = lib.mkMerge [
+                selfLib.programs.cli.parts.leasing
+                {
+                  runtimeInputs = [ pkgs.openssh ];
+                  textVariables = {
+                    TOH_CLI_LEASING = builtins.toJSON {
+                      inherit (config.toh.capabilities.shell) port;
+                      inherit (config.toh.programs.cli) timeout;
+                      inherit apps machines;
+                    };
                   };
-                };
-              };
+                }
+              ];
             };
 
         options.toh.capabilities.leasing = {

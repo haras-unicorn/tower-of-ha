@@ -22,15 +22,18 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "alerts-chat") {
-          toh.programs.cli.parts.alerts-chat = selfLib.programs.cli.parts.alerts-chat // {
-            runtimeInputs = [ pkgs.curl ];
-            textVariables = {
-              TOH_CLI_ALERTS_CHAT = builtins.toJSON {
-                inherit (cfg) url invite;
-                authority = selfLib.programs.pki.authority;
+          toh.programs.cli.parts.alerts-chat = lib.mkMerge [
+            selfLib.programs.cli.parts.alerts-chat
+            {
+              runtimeInputs = [ pkgs.curl ];
+              textVariables = {
+                TOH_CLI_ALERTS_CHAT = builtins.toJSON {
+                  inherit (cfg) url invite;
+                  authority = selfLib.programs.pki.authority;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.alerts-chat = {

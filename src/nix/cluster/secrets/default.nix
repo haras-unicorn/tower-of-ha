@@ -27,13 +27,16 @@
       in
       {
         config = lib.mkIf config.toh.meta.cluster.enable {
-          toh.programs.cli.parts.cluster-secrets = selfLib.programs.cli.parts.cluster-secrets // {
-            runtimeInputs = [
-              inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
-              config.nix.package
-              pkgs.git
-            ];
-          };
+          toh.programs.cli.parts.cluster-secrets = lib.mkMerge [
+            selfLib.programs.cli.parts.cluster-secrets
+            {
+              runtimeInputs = [
+                inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
+                config.nix.package
+                pkgs.git
+              ];
+            }
+          ];
 
           # NOTE: the core of the CLI reads the secrets that sops installed
           # from here, when the tests have it read them from sops

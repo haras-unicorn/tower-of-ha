@@ -22,15 +22,18 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "chat") {
-          toh.programs.cli.parts.chat = selfLib.programs.cli.parts.chat // {
-            runtimeInputs = [ pkgs.curl ];
-            textVariables = {
-              TOH_CLI_CHAT = builtins.toJSON {
-                inherit (cfg) url logins;
-                authority = selfLib.programs.pki.authority;
+          toh.programs.cli.parts.chat = lib.mkMerge [
+            selfLib.programs.cli.parts.chat
+            {
+              runtimeInputs = [ pkgs.curl ];
+              textVariables = {
+                TOH_CLI_CHAT = builtins.toJSON {
+                  inherit (cfg) url logins;
+                  authority = selfLib.programs.pki.authority;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

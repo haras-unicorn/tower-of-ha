@@ -1449,7 +1449,9 @@ def wait-for-spinner [] {
 }
 
 def spinner []: nothing -> any {
-  job list | where description == $spinner_job | get -o 0.id
+  # NOTE: `job list` has a description column only while a job has one, so
+  # with no job, or only jobs without one, there is no column to read
+  job list | where description? == $spinner_job | get -o 0.id
 }
 
 # The loop of the background job of the spinner, which draws a frame every

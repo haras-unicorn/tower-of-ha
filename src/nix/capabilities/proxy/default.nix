@@ -32,16 +32,19 @@
         # NOTE: a proxy is up for a port when it takes a connection there,
         # which the CLI tries on every port of every proxy
         config = lib.mkIf (selfLib.implementing.provided config "proxy") {
-          toh.programs.cli.parts.proxy = selfLib.programs.cli.parts.proxy // {
-            runtimeInputs = [ pkgs.socat ];
-            textVariables = {
-              TOH_CLI_PROXY = builtins.toJSON {
-                proxies = selfLib.cluster.capabilityAddresses config "proxy";
-                inherit ports;
-                inherit (config.toh.programs.cli) timeout;
+          toh.programs.cli.parts.proxy = lib.mkMerge [
+            selfLib.programs.cli.parts.proxy
+            {
+              runtimeInputs = [ pkgs.socat ];
+              textVariables = {
+                TOH_CLI_PROXY = builtins.toJSON {
+                  proxies = selfLib.cluster.capabilityAddresses config "proxy";
+                  inherit ports;
+                  inherit (config.toh.programs.cli) timeout;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.proxy = {

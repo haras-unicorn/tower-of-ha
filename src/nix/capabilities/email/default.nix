@@ -32,21 +32,24 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "email") {
-          toh.programs.cli.parts.email = selfLib.programs.cli.parts.email // {
-            runtimeInputs = [
-              pkgs.himalaya
-              pkgs.coreutils
-            ];
-            textVariables = {
-              TOH_CLI_EMAIL = builtins.toJSON {
-                inherit (cfg)
-                  submission
-                  imap
-                  logins
-                  ;
+          toh.programs.cli.parts.email = lib.mkMerge [
+            selfLib.programs.cli.parts.email
+            {
+              runtimeInputs = [
+                pkgs.himalaya
+                pkgs.coreutils
+              ];
+              textVariables = {
+                TOH_CLI_EMAIL = builtins.toJSON {
+                  inherit (cfg)
+                    submission
+                    imap
+                    logins
+                    ;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

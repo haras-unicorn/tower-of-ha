@@ -170,27 +170,30 @@
             ];
           })
           (lib.mkIf (selfLib.implementing.provided config "shell") {
-            toh.programs.cli.parts.deploy = selfLib.programs.cli.parts.deploy // {
-              runtimeInputs = [
-                config.nix.package
-                pkgs.openssh
-                pkgs.e2fsprogs
-                pkgs.util-linux
-                pkgs.findutils
-              ];
-              textVariables = {
-                TOH_CLI_DEPLOY = builtins.toJSON {
-                  inherit (config.toh.meta.source) flake;
-                  inherit (config.toh.capabilities.shell) port;
-                  inherit machines;
-                  keys = {
-                    age = config.toh.capabilities.secrets.keys.age;
-                    password = "toh-user-pass";
-                    signing = "nix-signing-private";
+            toh.programs.cli.parts.deploy = lib.mkMerge [
+              selfLib.programs.cli.parts.deploy
+              {
+                runtimeInputs = [
+                  config.nix.package
+                  pkgs.openssh
+                  pkgs.e2fsprogs
+                  pkgs.util-linux
+                  pkgs.findutils
+                ];
+                textVariables = {
+                  TOH_CLI_DEPLOY = builtins.toJSON {
+                    inherit (config.toh.meta.source) flake;
+                    inherit (config.toh.capabilities.shell) port;
+                    inherit machines;
+                    keys = {
+                      age = config.toh.capabilities.secrets.keys.age;
+                      password = "toh-user-pass";
+                      signing = "nix-signing-private";
+                    };
                   };
                 };
-              };
-            };
+              }
+            ];
           })
         ];
       };

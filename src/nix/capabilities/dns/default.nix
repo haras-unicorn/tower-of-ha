@@ -40,15 +40,18 @@
       }:
       {
         config = lib.mkIf (selfLib.implementing.provided config "dns") {
-          toh.programs.cli.parts.dns = selfLib.programs.cli.parts.dns // {
-            runtimeInputs = [ pkgs.dig ];
-            textVariables = {
-              TOH_CLI_DNS = builtins.toJSON {
-                servers = selfLib.cluster.capabilityAddresses config "dns";
-                inherit (config.toh.programs.cli) timeout;
+          toh.programs.cli.parts.dns = lib.mkMerge [
+            selfLib.programs.cli.parts.dns
+            {
+              runtimeInputs = [ pkgs.dig ];
+              textVariables = {
+                TOH_CLI_DNS = builtins.toJSON {
+                  servers = selfLib.cluster.capabilityAddresses config "dns";
+                  inherit (config.toh.programs.cli) timeout;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.dns = {

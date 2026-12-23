@@ -25,12 +25,15 @@
           lib.mkIf
             (selfLib.implementing.provided config "actions" && selfLib.implementing.provided config "git")
             {
-              toh.programs.cli.parts.actions = selfLib.programs.cli.parts.actions // {
-                runtimeInputs = [ pkgs.curl ];
-                textVariables = {
-                  TOH_CLI_ACTIONS = builtins.toJSON (selfLib.capabilities.git.cli config);
-                };
-              };
+              toh.programs.cli.parts.actions = lib.mkMerge [
+                selfLib.programs.cli.parts.actions
+                {
+                  runtimeInputs = [ pkgs.curl ];
+                  textVariables = {
+                    TOH_CLI_ACTIONS = builtins.toJSON (selfLib.capabilities.git.cli config);
+                  };
+                }
+              ];
             };
 
         options.toh.capabilities.actions = {

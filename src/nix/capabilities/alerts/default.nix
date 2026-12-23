@@ -19,15 +19,18 @@
       }:
       {
         config = lib.mkIf (selfLib.implementing.provided config "alerts") {
-          toh.programs.cli.parts.alerts = selfLib.programs.cli.parts.alerts // {
-            runtimeInputs = [ pkgs.prometheus-alertmanager ];
-            textVariables = {
-              TOH_CLI_ALERTS = builtins.toJSON {
-                inherit (config.toh.capabilities.alerts) url;
-                authority = selfLib.programs.pki.authority;
+          toh.programs.cli.parts.alerts = lib.mkMerge [
+            selfLib.programs.cli.parts.alerts
+            {
+              runtimeInputs = [ pkgs.prometheus-alertmanager ];
+              textVariables = {
+                TOH_CLI_ALERTS = builtins.toJSON {
+                  inherit (config.toh.capabilities.alerts) url;
+                  authority = selfLib.programs.pki.authority;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

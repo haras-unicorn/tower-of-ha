@@ -111,26 +111,29 @@
             ];
           })
           (lib.mkIf (selfLib.implementing.provided config "shell") {
-            toh.programs.cli.parts.status = selfLib.programs.cli.parts.status // {
-              runtimeInputs = [
-                pkgs.openssh
-                pkgs.curl
-                pkgs.socat
-              ];
-              textVariables = {
-                TOH_CLI_STATUS = builtins.toJSON {
-                  inherit (config.toh.capabilities.shell) port;
-                  inherit (cfg) timeout;
-                  inherit machines;
-                  inherit alerts;
-                  keys = {
-                    ca = selfLib.programs.pki.authority;
-                    public = "toh-cli-public";
-                    private = "toh-cli-private";
+            toh.programs.cli.parts.status = lib.mkMerge [
+              selfLib.programs.cli.parts.status
+              {
+                runtimeInputs = [
+                  pkgs.openssh
+                  pkgs.curl
+                  pkgs.socat
+                ];
+                textVariables = {
+                  TOH_CLI_STATUS = builtins.toJSON {
+                    inherit (config.toh.capabilities.shell) port;
+                    inherit (cfg) timeout;
+                    inherit machines;
+                    inherit alerts;
+                    keys = {
+                      ca = selfLib.programs.pki.authority;
+                      public = "toh-cli-public";
+                      private = "toh-cli-private";
+                    };
                   };
                 };
-              };
-            };
+              }
+            ];
           })
         ];
       };

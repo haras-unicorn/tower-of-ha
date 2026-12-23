@@ -56,10 +56,10 @@
     /**
       The parts of the CLI by name, which every owner of commands of the CLI
       registers here next to its `cli.nu`, with what needs no `pkgs` and no
-      `config`: its `textFile` and its `outputDir`. Its module sets
-      `toh.programs.cli.parts.<name>` to this with its `runtimeInputs` and
-      `textVariables`, and `dev preview` puts the CLI together from all of
-      them, with the fakes of each in `previews.<name>`.
+      `config`: its `textFile` and its `outputDir`. Its module merges this,
+      with `lib.mkMerge`, into `toh.programs.cli.parts.<name>` with its
+      `runtimeInputs` and `textVariables`, and `dev preview` puts the CLI
+      together from all of them, with the fakes of each in `previews.<name>`.
 
       The part of the CLI that every machine and the flake package have: its
       help, its version and the modes that run another command, like

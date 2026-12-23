@@ -25,15 +25,18 @@
       {
         # NOTE: ntpdate only asks in its query mode, and sets no clock
         config = lib.mkIf (selfLib.implementing.provided config "time") {
-          toh.programs.cli.parts.time = selfLib.programs.cli.parts.time // {
-            runtimeInputs = [ pkgs.ntp ];
-            textVariables = {
-              TOH_CLI_TIME = builtins.toJSON {
-                servers = selfLib.cluster.capabilityAddresses config "time";
-                inherit (config.toh.programs.cli) timeout;
+          toh.programs.cli.parts.time = lib.mkMerge [
+            selfLib.programs.cli.parts.time
+            {
+              runtimeInputs = [ pkgs.ntp ];
+              textVariables = {
+                TOH_CLI_TIME = builtins.toJSON {
+                  servers = selfLib.cluster.capabilityAddresses config "time";
+                  inherit (config.toh.programs.cli) timeout;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.time = {

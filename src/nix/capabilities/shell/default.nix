@@ -36,15 +36,18 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "shell") {
-          toh.programs.cli.parts.shell = selfLib.programs.cli.parts.shell // {
-            runtimeInputs = [ pkgs.openssh ];
-            textVariables = {
-              TOH_CLI_SHELL = builtins.toJSON {
-                inherit (cfg) port;
-                machines = logins;
+          toh.programs.cli.parts.shell = lib.mkMerge [
+            selfLib.programs.cli.parts.shell
+            {
+              runtimeInputs = [ pkgs.openssh ];
+              textVariables = {
+                TOH_CLI_SHELL = builtins.toJSON {
+                  inherit (cfg) port;
+                  machines = logins;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.shell = {

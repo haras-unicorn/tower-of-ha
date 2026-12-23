@@ -29,27 +29,30 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "ldap") {
-          toh.programs.cli.parts.ldap = selfLib.programs.cli.parts.ldap // {
-            runtimeInputs = [ pkgs.openldap ];
-            textVariables = {
-              TOH_CLI_LDAP = builtins.toJSON {
-                inherit (cfg)
-                  url
-                  baseDistinguishedName
-                  additionalUsersDn
-                  userObjectClass
-                  usernameAttribute
-                  displayNameAttribute
-                  mailAttribute
-                  userUidNumber
-                  userGidNumber
-                  userHomeDirectory
-                  userShell
-                  logins
-                  ;
+          toh.programs.cli.parts.ldap = lib.mkMerge [
+            selfLib.programs.cli.parts.ldap
+            {
+              runtimeInputs = [ pkgs.openldap ];
+              textVariables = {
+                TOH_CLI_LDAP = builtins.toJSON {
+                  inherit (cfg)
+                    url
+                    baseDistinguishedName
+                    additionalUsersDn
+                    userObjectClass
+                    usernameAttribute
+                    displayNameAttribute
+                    mailAttribute
+                    userUidNumber
+                    userGidNumber
+                    userHomeDirectory
+                    userShell
+                    logins
+                    ;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

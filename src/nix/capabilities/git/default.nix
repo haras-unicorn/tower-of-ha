@@ -39,12 +39,15 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "git") {
-          toh.programs.cli.parts.git = selfLib.programs.cli.parts.git // {
-            runtimeInputs = [ pkgs.git ];
-            textVariables = {
-              TOH_CLI_GIT = builtins.toJSON (selfLib.capabilities.git.cli config);
-            };
-          };
+          toh.programs.cli.parts.git = lib.mkMerge [
+            selfLib.programs.cli.parts.git
+            {
+              runtimeInputs = [ pkgs.git ];
+              textVariables = {
+                TOH_CLI_GIT = builtins.toJSON (selfLib.capabilities.git.cli config);
+              };
+            }
+          ];
         };
 
         options.toh.capabilities = {

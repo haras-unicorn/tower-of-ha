@@ -28,22 +28,25 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "database") {
-          toh.programs.cli.parts.database = selfLib.programs.cli.parts.database // {
-            runtimeInputs = [ pkgs.usql ] ++ lib.optional (cfg.backup.tools != null) cfg.backup.tools;
-            textVariables = {
-              TOH_CLI_DATABASE = builtins.toJSON {
-                backup = {
-                  inherit (cfg.backup) user skip;
+          toh.programs.cli.parts.database = lib.mkMerge [
+            selfLib.programs.cli.parts.database
+            {
+              runtimeInputs = [ pkgs.usql ] ++ lib.optional (cfg.backup.tools != null) cfg.backup.tools;
+              textVariables = {
+                TOH_CLI_DATABASE = builtins.toJSON {
+                  backup = {
+                    inherit (cfg.backup) user skip;
+                  };
+                  inherit (cfg)
+                    protocol
+                    host
+                    port
+                    logins
+                    ;
                 };
-                inherit (cfg)
-                  protocol
-                  host
-                  port
-                  logins
-                  ;
               };
-            };
-          };
+            }
+          ];
 
           toh.programs.backup.capabilities.database = lib.mkIf (cfg.backup.user != null) {
             order = 100;

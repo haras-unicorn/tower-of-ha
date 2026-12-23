@@ -47,20 +47,23 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "secrets") {
-          toh.programs.cli.parts.secrets = selfLib.programs.cli.parts.secrets // {
-            runtimeInputs = [
-              pkgs.coreutils
-              pkgs.curl
-              pkgs.git
-              pkgs.openbao
-              pkgs.sops
-            ];
-            textVariables.TOH_CLI_SECRETS_PUBLISH = builtins.toJSON {
-              files = {
-                inherit (cfg.checkout) cluster machines;
+          toh.programs.cli.parts.secrets = lib.mkMerge [
+            selfLib.programs.cli.parts.secrets
+            {
+              runtimeInputs = [
+                pkgs.coreutils
+                pkgs.curl
+                pkgs.git
+                pkgs.openbao
+                pkgs.sops
+              ];
+              textVariables.TOH_CLI_SECRETS_PUBLISH = builtins.toJSON {
+                files = {
+                  inherit (cfg.checkout) cluster machines;
+                };
               };
-            };
-          };
+            }
+          ];
 
           # NOTE: the core of the CLI reads the secrets of every command from
           # the secret store, so this is in its environment and not in the

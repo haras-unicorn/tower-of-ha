@@ -55,19 +55,22 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "kv") {
-          toh.programs.cli.parts.kv = selfLib.programs.cli.parts.kv // {
-            runtimeInputs = [ pkgs.valkey ];
-            textVariables = {
-              TOH_CLI_KV = builtins.toJSON {
-                inherit (cfg)
-                  protocol
-                  host
-                  port
-                  logins
-                  ;
+          toh.programs.cli.parts.kv = lib.mkMerge [
+            selfLib.programs.cli.parts.kv
+            {
+              runtimeInputs = [ pkgs.valkey ];
+              textVariables = {
+                TOH_CLI_KV = builtins.toJSON {
+                  inherit (cfg)
+                    protocol
+                    host
+                    port
+                    logins
+                    ;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

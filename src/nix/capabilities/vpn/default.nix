@@ -21,15 +21,18 @@
         # NOTE: what the vpn gives is that every member reaches every other
         # at its address, so the CLI pings them
         config = lib.mkIf (selfLib.implementing.provided config "vpn") {
-          toh.programs.cli.parts.vpn = selfLib.programs.cli.parts.vpn // {
-            runtimeInputs = [ pkgs.iputils ];
-            textVariables = {
-              TOH_CLI_VPN = builtins.toJSON {
-                members = selfLib.cluster.capabilityAddresses config "vpn";
-                inherit (config.toh.programs.cli) timeout;
+          toh.programs.cli.parts.vpn = lib.mkMerge [
+            selfLib.programs.cli.parts.vpn
+            {
+              runtimeInputs = [ pkgs.iputils ];
+              textVariables = {
+                TOH_CLI_VPN = builtins.toJSON {
+                  members = selfLib.cluster.capabilityAddresses config "vpn";
+                  inherit (config.toh.programs.cli) timeout;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities.vpn = {

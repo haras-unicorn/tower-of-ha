@@ -72,12 +72,15 @@
 
         config = lib.mkMerge [
           {
-            toh.programs.cli.parts.backup = selfLib.programs.cli.parts.backup // {
-              runtimeInputs = [
-                pkgs.restic
-                pkgs.bash
-              ];
-            };
+            toh.programs.cli.parts.backup = lib.mkMerge [
+              selfLib.programs.cli.parts.backup
+              {
+                runtimeInputs = [
+                  pkgs.restic
+                  pkgs.bash
+                ];
+              }
+            ];
 
             toh.programs.cli.environment.TOH_CLI_BACKUP = builtins.toJSON {
               inherit (cfg) repository;

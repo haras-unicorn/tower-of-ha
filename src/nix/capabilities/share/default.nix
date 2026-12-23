@@ -22,14 +22,17 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "share") {
-          toh.programs.cli.parts.share = selfLib.programs.cli.parts.share // {
-            runtimeInputs = [ pkgs.samba ];
-            textVariables = {
-              TOH_CLI_SHARE = builtins.toJSON {
-                inherit (cfg) host port logins;
+          toh.programs.cli.parts.share = lib.mkMerge [
+            selfLib.programs.cli.parts.share
+            {
+              runtimeInputs = [ pkgs.samba ];
+              textVariables = {
+                TOH_CLI_SHARE = builtins.toJSON {
+                  inherit (cfg) host port logins;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

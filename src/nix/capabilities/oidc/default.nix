@@ -26,16 +26,19 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "oidc") {
-          toh.programs.cli.parts.oidc = selfLib.programs.cli.parts.oidc // {
-            runtimeInputs = [ pkgs.curl ];
-            textVariables = {
-              TOH_CLI_OIDC = builtins.toJSON {
-                inherit (config.toh.capabilities.oidc) issuer;
-                inherit clients;
-                authority = selfLib.programs.pki.authority;
+          toh.programs.cli.parts.oidc = lib.mkMerge [
+            selfLib.programs.cli.parts.oidc
+            {
+              runtimeInputs = [ pkgs.curl ];
+              textVariables = {
+                TOH_CLI_OIDC = builtins.toJSON {
+                  inherit (config.toh.capabilities.oidc) issuer;
+                  inherit clients;
+                  authority = selfLib.programs.pki.authority;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

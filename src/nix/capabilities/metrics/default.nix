@@ -19,15 +19,18 @@
       }:
       {
         config = lib.mkIf (selfLib.implementing.provided config "metrics") {
-          toh.programs.cli.parts.metrics = selfLib.programs.cli.parts.metrics // {
-            runtimeInputs = [ pkgs.curl ];
-            textVariables = {
-              TOH_CLI_METRICS = builtins.toJSON {
-                inherit (config.toh.capabilities.metrics) url;
-                authority = selfLib.programs.pki.authority;
+          toh.programs.cli.parts.metrics = lib.mkMerge [
+            selfLib.programs.cli.parts.metrics
+            {
+              runtimeInputs = [ pkgs.curl ];
+              textVariables = {
+                TOH_CLI_METRICS = builtins.toJSON {
+                  inherit (config.toh.capabilities.metrics) url;
+                  authority = selfLib.programs.pki.authority;
+                };
               };
-            };
-          };
+            }
+          ];
         };
 
         options.toh.capabilities = {

@@ -28,15 +28,18 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "filesystem" && cfg.backup != null) {
-          toh.programs.cli.parts.filesystem = selfLib.programs.cli.parts.filesystem // {
-            # NOTE: ceph-client has no ceph-fuse
-            runtimeInputs = [ pkgs.ceph ];
-            textVariables = {
-              TOH_CLI_FILESYSTEM = builtins.toJSON {
-                inherit (cfg) type backup;
+          toh.programs.cli.parts.filesystem = lib.mkMerge [
+            selfLib.programs.cli.parts.filesystem
+            {
+              # NOTE: ceph-client has no ceph-fuse
+              runtimeInputs = [ pkgs.ceph ];
+              textVariables = {
+                TOH_CLI_FILESYSTEM = builtins.toJSON {
+                  inherit (cfg) type backup;
+                };
               };
-            };
-          };
+            }
+          ];
 
           toh.programs.backup.capabilities.filesystem.order = 200;
         };
