@@ -404,8 +404,11 @@ Service work that fits no step so far.
   (around 2027-05), move the CA and the leaves over. Left: the SSH keys, which
   cryl makes ecdsa-p384 because OpenSSH has no post-quantum keys yet, and the
   scripts that make ed25519 keys themselves: the key that signs what
-  `toh deploy` copies (`src/nix/programs/deploy/default.nix`) and the node keys
-  of Garage (`src/nix/implementations/garage/default.nix`). Nix signs only with
-  ed25519 and Garage takes only ed25519 node keys, so those two keep ed25519
-  until their software moves. Not checked yet: which leaves can be ML-DSA today,
-  that is, which have no Envoy between them and their clients.
+  `toh deploy` copies (`src/nix/programs/deploy/default.nix`), the node keys of
+  Garage (`src/nix/implementations/garage/default.nix`) and the signing key of
+  Synapse (`src/nix/implementations/synapse/init.nu`). Nix signs only with
+  ed25519, Garage takes only ed25519 node keys, and the Matrix protocol signs
+  events and requests between servers only with ed25519, so those three keep
+  ed25519 until their software or protocol moves. Not checked yet: which leaves
+  can be ML-DSA today, that is, which have no Envoy between them and their
+  clients.
