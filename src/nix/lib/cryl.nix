@@ -1,5 +1,3 @@
-{ ... }:
-
 let
   /**
     The step of a machine that brings files of the run it is in, the ones its
