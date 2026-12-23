@@ -1,0 +1,25 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.share-password]
+like = "secret-store"
+
+[answers.share-session]
+like = "nothing"
+
+[answers.share-command]
+delay = 0.3
+stdout = """
+  .                                   D        0  Tue Dec 15 18:30:02 2026
+  ..                                  D        0  Tue Dec 15 18:30:02 2026
+  scan-0042.pdf                       N   482311  Wed Dec 16 08:14:55 2026
+"""
+
+[variables.TOH_CLI_SHARE]
+host = "share.service.toh"
+port = 10445
+
+[variables.TOH_CLI_SHARE.logins]
+scanner = { share = "scanner", password = "samba-scanner-pass" }

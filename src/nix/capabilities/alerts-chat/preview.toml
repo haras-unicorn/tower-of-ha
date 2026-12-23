@@ -1,0 +1,15 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.alerts-chat-authority]
+like = "secret-store"
+
+[answers.alerts-chat-test]
+like = "nothing"
+
+[variables.TOH_CLI_ALERTS_CHAT]
+url = "https://alerts-chat.toh.example:443/alerts/toh"
+invite = ["@alice:chat.toh.example"]
+authority = "openssl-ca-public"

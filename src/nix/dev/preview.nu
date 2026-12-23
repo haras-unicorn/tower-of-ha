@@ -1,13 +1,17 @@
 # Runs the real CLI of the repository against a fake cluster, to see how its
 # commands look: `dev preview status`, `dev preview json backup list` or
 # `dev preview --scenario cedar-down status`. It puts the script of the CLI
-# together from every part in the repository, renders the data of the fake
-# cluster into it with mustache, and swaps the `system.nu` of its core for the
+# together from every part in the repository, renders the fake data of each
+# part into it with mustache, and swaps the `system.nu` of its core for the
 # fake one in `src/nix/programs/cli/preview/`, which answers every call that
-# reaches outside from `answers.toml` and the scenario. Nothing is built, so a
-# change of the CLI shows right away. With `--check`, it checks instead that
-# every call site has an answer and every answer a call site, and that every
-# tag of an output has a template and every template a tag.
+# reaches outside from the answers and the scenario. Every part fakes its own
+# in the `preview.toml` next to its `cli.nu`: the answers of its call sites
+# under `answers`, and the data its modules give it under `variables` and
+# `environment`; the answers of the core, and the shared ones, are in
+# `preview/answers.toml`. Nothing is built, so a change of the CLI shows right
+# away. With `--check`, it checks instead that every call site has an answer
+# next to it and every answer a call site, and that every tag of an output has
+# a template and every template a tag.
 #
 # NOTE: the CLI of a deployment gets its parts and their data from the modules
 # of a machine; here the parts are every `cli.nu` of the repository and the
@@ -26,10 +30,11 @@ def --wrapped main [
   }
 
   let directory = directory
-  let answers = answers $preview $scenario
+  let parts = parts $root
+  let answers = answers $preview $parts $scenario
   let answers_file = $directory | path join answers.json
   $answers | to json | save --force $answers_file
-  let cluster = open ($preview | path join cluster.toml)
+  let cluster = cluster $parts
   let script = assemble $root $preview $directory $cluster
   let templates = templates $root $directory
 
@@ -97,9 +102,46 @@ def templates [root: string, directory: string]: nothing -> string {
   $templates
 }
 
-# The answers, with the ones of the scenario over them
-def answers [preview: string, scenario: any]: nothing -> record {
-  let answers = open ($preview | path join answers.toml)
+# The fakes of every part, from the `preview.toml` next to its `cli.nu`, with
+# the call sites of its `cli.nu`
+def parts [root: string]: nothing -> list<record> {
+  glob ($root | path join src nix "**" cli.nu)
+    | sort
+    | each {|file|
+        let directory = $file | path dirname
+        let preview = $directory | path join preview.toml
+        let fakes = if ($preview | path exists) { open $preview } else { {} }
+        {
+          directory: $directory
+          sites: (call-sites-in [$file])
+          answers: ($fakes.answers? | default {})
+          variables: ($fakes.variables? | default {})
+          environment: ($fakes.environment? | default {})
+        }
+      }
+}
+
+# The data of the fake cluster: what the modules give every part, and the
+# environment the CLI starts with
+def cluster [parts: list<record>]: nothing -> record {
+  {
+    variables: ($parts | get variables | reduce --fold {} {|it, all| $all | merge $it })
+    environment: ($parts | get environment | reduce --fold {} {|it, all| $all | merge $it })
+  }
+}
+
+# The answers of the core and of every part, with the ones of the scenario
+# over them
+def answers [
+  preview: string
+  parts: list<record>
+  scenario: any
+]: nothing -> record {
+  let answers = $parts
+    | get answers
+    | reduce --fold (open ($preview | path join answers.toml)) {|it, all|
+        $all | merge $it
+      }
   if $scenario == null {
     return $answers
   }
@@ -114,18 +156,40 @@ def answers [preview: string, scenario: any]: nothing -> record {
   $answers | merge deep (open $file)
 }
 
-# Fails when a call site has no answer, or an answer of `answers.toml` or of a
-# scenario has no call site, or is like a shared answer that is not there
+# Fails when a call site has no answer next to it, or an answer has no call
+# site next to it, or an answer of a scenario no call site, or an answer is
+# like a shared answer that is not there
 def check [root: string, preview: string] {
-  let sites = call-sites $root
-  let answers = open ($preview | path join answers.toml)
-  let answered = $answers | columns | where {|id| $id != "shared" }
-  let shared = $answers.shared | columns
+  let core = open ($preview | path join answers.toml)
+  let parts = [
+    {
+      directory: $preview
+      sites: (call-sites-in (core-files $root))
+      answers: ($core | reject shared)
+    }
+    ...(parts $root)
+  ]
+  let sites = $parts | get sites | flatten
+  let answers = $parts | get answers | reduce --fold {} {|it, all| $all | merge $it }
+  let answered = $answers | columns
+  let shared = $core.shared | columns
 
-  let missing = $sites | where {|id| $id not-in $answered }
-  let unused = $answered | where {|id| $id not-in $sites }
+  let missing = $parts
+    | each {|part|
+        $part.sites
+          | where {|id| $id not-in ($part.answers | columns) }
+          | each {|id| $"($id), in ($part.directory | path relative-to $root)" }
+      }
+    | flatten
+  let unused = $parts
+    | each {|part|
+        $part.answers
+          | columns
+          | where {|id| $id not-in $part.sites }
+          | each {|id| $"($id), in ($part.directory | path relative-to $root)" }
+      }
+    | flatten
   let unknown_shared = $answers
-    | reject shared
     | items {|id, answer| { id: $id, like: $answer.like? } }
     | where {|answer| $answer.like != null and $answer.like not-in $shared }
     | each {|answer| $"($answer.id) is like ($answer.like)" }
@@ -198,17 +262,18 @@ def template-files [root: string]: nothing -> list<string> {
 
 # The files of the parts of the CLI and of its core
 def cli-files [root: string]: nothing -> list<string> {
-  let cli = $root | path join src nix programs cli
-  (
-    (glob ($cli | path join toh "*.nu"))
-    ++ (glob ($root | path join src nix "**" cli.nu))
-    ++ [($cli | path join library toh-cli mod.nu)]
-  )
+  (core-files $root) ++ (glob ($root | path join src nix "**" cli.nu))
 }
 
-# The ids of every call site of the CLI, from its parts and its core
-def call-sites [root: string]: nothing -> list<string> {
-  cli-files $root
+# The files of the core of the CLI, and of the `toh/` part every CLI has
+def core-files [root: string]: nothing -> list<string> {
+  let cli = $root | path join src nix programs cli
+  (glob ($cli | path join toh "*.nu")) ++ [($cli | path join library toh-cli mod.nu)]
+}
+
+# The ids of the call sites of some files of the CLI
+def call-sites-in [files: list<string>]: nothing -> list<string> {
+  $files
     | each {|file|
         open --raw $file
           | parse --regex 'external [a-z-]+ "(?<id>[a-z0-9-]+)"'

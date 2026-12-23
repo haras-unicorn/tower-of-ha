@@ -1,0 +1,28 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.proxy-connect]
+like = "nothing"
+
+[variables.TOH_CLI_PROXY]
+timeout = 5
+proxies = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }
+ports = [
+  { port = 25, services = [
+    "maddy-submit",
+  ] },
+  { port = 443, services = [
+    "forgejo",
+    "synapse",
+    "element",
+    "authelia",
+  ] },
+  { port = 15432, services = [
+    "patroni",
+  ] },
+  { port = 16379, services = [
+    "valkey",
+  ] },
+]

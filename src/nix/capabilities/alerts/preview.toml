@@ -1,0 +1,18 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.alerts-authority]
+like = "secret-store"
+
+[answers.alerts-command]
+delay = 0.3
+stdout = """
+Alertname  Starts At                Summary                  State
+DiskFull   2026-12-16 08:00:00 UTC  cedar has 3% disk left   active
+"""
+
+[variables.TOH_CLI_ALERTS]
+url = "https://alerts.toh.example:443"
+authority = "openssl-ca-public"

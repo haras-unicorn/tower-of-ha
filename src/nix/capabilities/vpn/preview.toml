@@ -1,0 +1,15 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.vpn-ping]
+delay = 0.1
+stdout = """
+PING {{subject}} 56(84) bytes of data.
+64 bytes from {{subject}}: icmp_seq=1 ttl=64 time=0.84 ms
+"""
+
+[variables.TOH_CLI_VPN]
+timeout = 5
+members = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }

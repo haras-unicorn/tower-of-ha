@@ -1,7 +1,7 @@
 # cedar does not answer at all, and birch lost its copy of the database: what
 # `toh status` shows then, what the read-only commands like `toh vpn` and
 # `toh leasing` show, and what `toh deploy --machine cedar` fails with.
-# Changes the answers of `answers.toml`, in the same shape.
+# Changes the answers of the parts and of `answers.toml`, in their shape.
 
 [status-systemd.on.cedar]
 exit_code = 255

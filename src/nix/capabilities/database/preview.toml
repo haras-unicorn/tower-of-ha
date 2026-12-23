@@ -1,0 +1,76 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.database-authority]
+like = "secret-store"
+
+[answers.database-certificate]
+like = "secret-store"
+
+[answers.database-key]
+like = "secret-store"
+
+[answers.database-password]
+like = "secret-store"
+
+[answers.database-session]
+like = "nothing"
+
+[answers.database-command]
+delay = 0.3
+stdout = """
+ ?column?
+----------
+ toh-42
+(1 row)
+"""
+
+[answers.database-names]
+stdout = "postgres\n__toh_initialization\nforgejo\nsynapse\n"
+delay = 0.2
+
+[answers.database-create]
+like = "nothing"
+
+[answers.database-backup-dump]
+like = "restic-summary"
+
+[answers.database-backup-check]
+delay = 0.8
+
+[answers.database-restore-dump]
+delay = 1.5
+
+[answers.database-restore-backup]
+delay = 0.5
+stdout = '''
+[
+  {"id": "e5f6a7b8", "time": "2026-12-14T02:00:04.9Z", "paths": ["/forgejo.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]},
+  {"id": "f6a7b8c9", "time": "2026-12-14T02:00:08.7Z", "paths": ["/synapse.dump"], "tags": ["toh-capability=database", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+[variables.TOH_CLI_DATABASE]
+protocol = "postgresql"
+host = "database.service.toh"
+port = 5432
+
+[variables.TOH_CLI_DATABASE.backup]
+user = "postgres"
+skip = ["postgres", "__toh_initialization"]
+
+[variables.TOH_CLI_DATABASE.logins.postgres]
+database = "postgres"
+authority = "openssl-ca-public"
+certificate = "postgres-client-public"
+key = "postgres-client-private"
+password = "postgres-pass"
+
+[variables.TOH_CLI_DATABASE.logins.forgejo]
+database = "forgejo"
+authority = "openssl-ca-public"
+certificate = "forgejo-database-public"
+key = "forgejo-database-private"
+password = "forgejo-database-pass"

@@ -1,0 +1,21 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.oidc-authority]
+like = "secret-store"
+
+[answers.oidc-discovery]
+delay = 0.2
+stdout = '''
+{"issuer": "https://auth.toh.example", "authorization_endpoint": "https://auth.toh.example/api/oidc/authorization", "token_endpoint": "https://auth.toh.example/api/oidc/token", "userinfo_endpoint": "https://auth.toh.example/api/oidc/userinfo"}
+'''
+
+[variables.TOH_CLI_OIDC]
+issuer = "https://auth.toh.example"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_OIDC.clients]
+forgejo = ["https://forgejo.toh.example/user/oauth2/forgejo/callback"]
+synapse = ["https://chat.toh.example/_synapse/client/oidc/callback"]

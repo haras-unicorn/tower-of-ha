@@ -1,0 +1,24 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.backup-capability]
+real = true
+
+[answers.restore-capability]
+real = true
+
+[answers.backup-init]
+like = "nothing"
+
+[answers.backup-list]
+like = "restic-snapshots"
+
+[answers.restore-backups]
+like = "restic-snapshots"
+
+[environment.TOH_CLI_BACKUP]
+repository = "sftp:backup@backup.example:/srv/toh"
+capabilities = ["database", "filesystem", "s3"]
+password = "toh-backup-pass"

@@ -1,0 +1,79 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.deploy-password]
+like = "secret-store"
+
+[answers.deploy-age-key]
+like = "secret-store"
+
+[answers.deploy-signing-key]
+like = "secret-store"
+
+[answers.install-age-key]
+like = "secret-store"
+
+[answers.deploy-as-root]
+delay = 0.5
+
+[answers.deploy-build]
+delay = 4
+stdout = "/nix/store/0vq3mxqz1kl7d2f3w9h8a5r6c4n2b1yx-nixos-system-26.11\n"
+
+[answers.deploy-build.on.image]
+stdout = "/nix/store/7c2k9w4x1m8n3b5v6z0q2r4t6y8u0i1o-nixos-image-26.11\n"
+
+[answers.deploy-sign]
+delay = 1
+
+[answers.deploy-copy]
+delay = 3
+
+[answers.install-find-image]
+stdout = "/nix/store/7c2k9w4x1m8n3b5v6z0q2r4t6y8u0i1o-nixos-image-26.11/nixos.img\n"
+
+[answers.install-copy-image]
+delay = 2
+
+[answers.install-partitions]
+stdout = '''
+{"partitiontable": {"label": "gpt", "sectorsize": 512, "partitions": [
+  {"node": "nixos.img1", "start": 2048, "size": 1048576, "type": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"},
+  {"node": "nixos.img2", "start": 1050624, "size": 8388608, "type": "0FC63DAF-8483-4772-8E79-3D69D8477DE4"}
+]}}
+'''
+
+[answers.install-write-age-key]
+like = "nothing"
+
+[variables.TOH_CLI_DEPLOY]
+flake = "git+https://git.toh.example/ops/deployment"
+port = 22
+
+[variables.TOH_CLI_DEPLOY.keys]
+age = "toh-age-private"
+password = "toh-user-pass"
+signing = "nix-signing-private"
+
+[variables.TOH_CLI_DEPLOY.machines.ash]
+address = "10.0.0.1"
+user = "toh"
+configuration = "ash"
+imageVariant = "raw-efi"
+ageKeyPath = "/var/lib/toh/age/key.txt"
+
+[variables.TOH_CLI_DEPLOY.machines.birch]
+address = "10.0.0.2"
+user = "toh"
+configuration = "birch"
+imageVariant = "raw-efi"
+ageKeyPath = "/var/lib/toh/age/key.txt"
+
+[variables.TOH_CLI_DEPLOY.machines.cedar]
+address = "10.0.0.3"
+user = "toh"
+configuration = "cedar"
+imageVariant = "raw-efi"
+ageKeyPath = "/var/lib/toh/age/key.txt"

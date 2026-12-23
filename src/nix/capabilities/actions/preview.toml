@@ -1,0 +1,31 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.actions-password]
+like = "secret-store"
+
+[answers.actions-authority]
+like = "secret-store"
+
+[answers.actions-repositories]
+delay = 0.2
+stdout = '[{"full_name": "website/site"}, {"full_name": "website/notes"}]'
+
+[answers.actions-runs]
+delay = 0.3
+stdout = '''
+{"total_count": 2, "workflow_runs": [
+  {"run_number": 12, "name": "build.yaml", "display_title": "Publish the notes of the meeting", "head_branch": "main", "event": "push", "status": "success", "created_at": "2026-12-16T09:12:40Z"},
+  {"run_number": 11, "name": "build.yaml", "display_title": "Add the page about the cluster", "head_branch": "main", "event": "push", "status": "failure", "created_at": "2026-12-15T17:03:12Z"}
+]}
+'''
+
+[variables.TOH_CLI_ACTIONS]
+url = "https://git.toh.example"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_ACTIONS.logins]
+website = { password = "forgejo-website-pass" }
+builder = { password = "forgejo-builder-pass" }

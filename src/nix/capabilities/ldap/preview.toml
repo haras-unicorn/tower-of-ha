@@ -1,0 +1,44 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.ldap-password]
+like = "secret-store"
+
+[answers.ldap-search]
+delay = 0.3
+stdout = """
+dn: uid=alice,ou=people,dc=toh,dc=example
+uid: alice
+cn: Alice
+mail: alice@toh.example
+
+dn: uid=bob,ou=people,dc=toh,dc=example
+uid: bob
+cn: Bob
+mail: bob@toh.example
+"""
+
+[answers.ldap-user-add]
+like = "nothing"
+
+[answers.ldap-user-password]
+like = "nothing"
+
+[variables.TOH_CLI_LDAP]
+url = "ldaps://ldap.service.toh:636"
+baseDistinguishedName = "dc=toh,dc=example"
+additionalUsersDn = "ou=people"
+userObjectClass = "person"
+usernameAttribute = "uid"
+displayNameAttribute = "cn"
+mailAttribute = "mail"
+userUidNumber = "uidNumber"
+userGidNumber = "gidNumber"
+userHomeDirectory = "homeDirectory"
+userShell = "loginShell"
+
+[variables.TOH_CLI_LDAP.logins.admin]
+distinguishedName = "uid=admin,ou=people,dc=toh,dc=example"
+password = "lldap-admin-pass"

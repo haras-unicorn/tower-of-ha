@@ -1,0 +1,34 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.kv-authority]
+like = "secret-store"
+
+[answers.kv-certificate]
+like = "secret-store"
+
+[answers.kv-key]
+like = "secret-store"
+
+[answers.kv-password]
+like = "secret-store"
+
+[answers.kv-session]
+like = "nothing"
+
+[answers.kv-command]
+stdout = "PONG\n"
+delay = 0.1
+
+[variables.TOH_CLI_KV]
+protocol = "rediss"
+host = "kv.service.toh"
+port = 6379
+
+[variables.TOH_CLI_KV.logins.valkey]
+authority = "openssl-ca-public"
+certificate = "valkey-admin-public"
+key = "valkey-admin-private"
+password = "valkey-admin-pass"

@@ -1,0 +1,21 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.metrics-authority]
+like = "secret-store"
+
+[answers.metrics-query]
+delay = 0.3
+stdout = '''
+{"status": "success", "data": {"resultType": "vector", "result": [
+  {"metric": {"__name__": "up", "job": "node", "machine": "ash"}, "value": [1797415200, "1"]},
+  {"metric": {"__name__": "up", "job": "node", "machine": "birch"}, "value": [1797415200, "1"]},
+  {"metric": {"__name__": "up", "job": "node", "machine": "cedar"}, "value": [1797415200, "1"]}
+]}}
+'''
+
+[variables.TOH_CLI_METRICS]
+url = "https://metrics.toh.example:443"
+authority = "openssl-ca-public"

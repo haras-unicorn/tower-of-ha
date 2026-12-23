@@ -1,6 +1,7 @@
 # The fake of `toh-cli/system.nu` that `dev preview` runs the CLI with: every
 # call that would reach the system outside of the CLI gets the answer of its id
-# and subject from `answers.toml` instead, merged with the scenario, which
+# and subject from the answers of its part and of the core instead, merged
+# with the scenario, which
 # `dev preview` hands it in TOH_CLI_PREVIEW_ANSWERS. It reaches nothing outside
 # itself, apart from a call whose answer says `real`, like a step of the CLI,
 # which runs the CLI again.
@@ -68,8 +69,8 @@ def answer [id: string, subject: any]: nothing -> record {
   if $own == null {
     error make {
       msg: (
-        $"The preview has no answer for ($id); add one to"
-        + " src/nix/programs/cli/preview/answers.toml"
+        $"The preview has no answer for ($id); add one to the"
+        + " preview.toml next to the cli.nu of its part"
       )
     }
   }

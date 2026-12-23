@@ -1,0 +1,34 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.leasing-services]
+delay = 0.3
+stdout = "inactive\ninactive\ninactive\n"
+
+[answers.leasing-services.on.ash]
+stdout = "active\nactive\ninactive\n"
+
+[answers.leasing-services.on.birch]
+stdout = "inactive\ninactive\nactive\n"
+
+[variables.TOH_CLI_LEASING]
+port = 22
+timeout = 5
+
+[variables.TOH_CLI_LEASING.apps]
+synapse = { services = [
+  "matrix-synapse",
+  "synapse-apps",
+], machines = [
+  "ash",
+  "birch",
+  "cedar",
+] }
+samba = { services = ["samba-smbd"], machines = ["ash", "birch", "cedar"] }
+
+[variables.TOH_CLI_LEASING.machines]
+ash = { address = "10.0.0.1", user = "toh" }
+birch = { address = "10.0.0.2", user = "toh" }
+cedar = { address = "10.0.0.3", user = "toh" }

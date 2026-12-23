@@ -1,0 +1,15 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.webchat-authority]
+like = "secret-store"
+
+[answers.webchat-check]
+stdout = "200"
+delay = 0.2
+
+[variables.TOH_CLI_WEBCHAT]
+url = "https://element.toh.example:443"
+authority = "openssl-ca-public"

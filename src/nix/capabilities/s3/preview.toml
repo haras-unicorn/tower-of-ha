@@ -1,0 +1,90 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.s3-access-key]
+like = "secret-store"
+
+[answers.s3-secret-key]
+like = "secret-store"
+
+[answers.s3-backup-access-key]
+like = "secret-store"
+
+[answers.s3-backup-secret-key]
+like = "secret-store"
+
+[answers.s3-command]
+delay = 0.3
+stdout = """
+                          DIR  s3://forgejo/
+                          DIR  s3://synapse-media/
+"""
+
+[answers.s3-buckets]
+stdout = "forgejo/\nsynapse-media/\n"
+delay = 0.3
+
+[answers.s3-backup-directory]
+mounted = false
+
+[answers.s3-backup-mount]
+mounted = true
+delay = 0.5
+
+[answers.s3-backup-buckets]
+like = "restic-summary"
+
+[answers.s3-backup-read]
+delay = 1
+
+[answers.s3-restore-snapshots]
+delay = 0.5
+stdout = '''
+[
+  {"id": "b8c9d0e1", "time": "2026-12-14T02:03:51.6Z", "paths": ["/run/user/1000/toh-mounts/s3"], "tags": ["toh-capability=s3", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+[answers.s3-restore-files]
+delay = 0.3
+stdout = '''
+{"time": "2026-12-14T02:03:51.6Z", "paths": ["/run/user/1000/toh-mounts/s3"], "id": "b8c9d0e1", "struct_type": "snapshot"}
+{"name": "s3", "type": "dir", "path": "/run/user/1000/toh-mounts/s3", "struct_type": "node"}
+{"name": "forgejo", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/forgejo", "struct_type": "node"}
+{"name": "avatars", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/forgejo/avatars", "struct_type": "node"}
+{"name": "1.png", "type": "file", "path": "/run/user/1000/toh-mounts/s3/forgejo/avatars/1.png", "struct_type": "node"}
+{"name": "synapse-media", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/synapse-media", "struct_type": "node"}
+{"name": "local_content", "type": "dir", "path": "/run/user/1000/toh-mounts/s3/synapse-media/local_content", "struct_type": "node"}
+{"name": "kitten.jpg", "type": "file", "path": "/run/user/1000/toh-mounts/s3/synapse-media/local_content/kitten.jpg", "struct_type": "node"}
+'''
+
+[answers.s3-restore-object]
+delay = 0.3
+
+[answers.s3-restore-objects]
+delay = 0.2
+stdout = "avatars/1.png\n"
+
+[answers.s3-restore-objects.on.synapse-media]
+stdout = "local_content/kitten.jpg\nlocal_content/written-after.jpg\n"
+
+[answers.s3-restore-delete]
+like = "nothing"
+
+[variables.TOH_CLI_S3]
+host = "s3.service.toh"
+port = 3900
+region = "garage"
+
+[variables.TOH_CLI_S3.backup]
+user = "admin"
+
+[variables.TOH_CLI_S3.logins.admin]
+accessKey = "garage-admin-access"
+secretKey = "garage-admin-secret"
+
+[variables.TOH_CLI_S3.logins.forgejo]
+accessKey = "forgejo-s3-access"
+secretKey = "forgejo-s3-secret"

@@ -1,0 +1,78 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.status-authority]
+like = "secret-store"
+
+[answers.status-certificate]
+like = "secret-store"
+
+[answers.status-key]
+like = "secret-store"
+
+[answers.status-systemd]
+stdout = "running\n"
+delay = 0.4
+
+[answers.status-check-http]
+stdout = "200"
+delay = 0.1
+
+[answers.status-check-tcp]
+stdout = "+PONG\r\n"
+delay = 0.1
+
+[answers.status-alerts]
+stdout = "[]"
+delay = 0.2
+
+[variables.TOH_CLI_STATUS]
+port = 22
+timeout = 5
+alerts = "https://alerts.toh.example:9093"
+
+[variables.TOH_CLI_STATUS.keys]
+ca = "openssl-ca-public"
+public = "toh-cli-public"
+private = "toh-cli-private"
+
+[variables.TOH_CLI_STATUS.machines.ash]
+address = "10.0.0.1"
+user = "toh"
+checks = [
+  { backend = "database", protocol = "https", host = "10.0.0.1", port = 8008, tls = true, path = "/health", method = "GET", status = 200, send = "", expect = [
+  ] },
+  { backend = "kv", protocol = "tcp", host = "10.0.0.1", port = 6379, tls = true, path = "/", method = "GET", status = 200, send = "PING\r\n", expect = [
+    "+PONG",
+  ] },
+  { backend = "s3", protocol = "https", host = "10.0.0.1", port = 3903, tls = true, path = "/health", method = "GET", status = 200, send = "", expect = [
+  ] },
+]
+
+[variables.TOH_CLI_STATUS.machines.birch]
+address = "10.0.0.2"
+user = "toh"
+checks = [
+  { backend = "database", protocol = "https", host = "10.0.0.2", port = 8008, tls = true, path = "/health", method = "GET", status = 200, send = "", expect = [
+  ] },
+  { backend = "kv", protocol = "tcp", host = "10.0.0.2", port = 6379, tls = true, path = "/", method = "GET", status = 200, send = "PING\r\n", expect = [
+    "+PONG",
+  ] },
+  { backend = "s3", protocol = "https", host = "10.0.0.2", port = 3903, tls = true, path = "/health", method = "GET", status = 200, send = "", expect = [
+  ] },
+]
+
+[variables.TOH_CLI_STATUS.machines.cedar]
+address = "10.0.0.3"
+user = "toh"
+checks = [
+  { backend = "database", protocol = "https", host = "10.0.0.3", port = 8008, tls = true, path = "/health", method = "GET", status = 200, send = "", expect = [
+  ] },
+  { backend = "kv", protocol = "tcp", host = "10.0.0.3", port = 6379, tls = true, path = "/", method = "GET", status = 200, send = "PING\r\n", expect = [
+    "+PONG",
+  ] },
+  { backend = "s3", protocol = "https", host = "10.0.0.3", port = 3903, tls = true, path = "/health", method = "GET", status = 200, send = "", expect = [
+  ] },
+]

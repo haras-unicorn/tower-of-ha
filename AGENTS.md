@@ -68,12 +68,14 @@ The dev shell loads through direnv. It provides one `dev` command:
   generated-file checks, and the tests of the Nushell libraries.
 - `dev test` runs the NixOS tests, see below.
 - `dev preview` runs the CLI of the repository, put together from every
-  `cli.nu`, so it needs no build, against a fake cluster: the data of its parts
-  is in `preview/cluster.toml`, and every call that reaches outside answers from
-  `preview/answers.toml`, by its id and subject, through a fake `system.nu`.
-  `--scenario <name>` changes some answers with a file of `preview/scenarios/`,
-  like `dev preview --scenario cedar-down status`. `dev check` fails when a call
-  site has no answer or an answer no call site.
+  `cli.nu`, so it needs no build, against a fake cluster. Every part fakes its
+  own in the `preview.toml` next to its `cli.nu`: the data its modules give it,
+  and the answers of its calls that reach outside, by their id and subject,
+  through a fake `system.nu`; those of the core and the shared ones are in
+  `preview/answers.toml`. `--scenario <name>` changes some answers with a file
+  of `preview/scenarios/`, like `dev preview --scenario cedar-down status`.
+  `dev check` fails when a call site has no answer next to it or an answer no
+  call site.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS
 tests. Evaluating all of them in one process takes tens of GB of RAM, because

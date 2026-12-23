@@ -1,0 +1,44 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.chat-password]
+like = "secret-store"
+
+[answers.chat-authority]
+like = "secret-store"
+
+[answers.chat-login]
+delay = 0.3
+stdout = '{"user_id": "@toh-alerts:chat.toh.example", "access_token": "fake-token", "device_id": "PREVIEW"}'
+
+[answers.chat-room]
+delay = 0.1
+stdout = '{"room_id": "!alerts:chat.toh.example", "servers": ["chat.toh.example"]}'
+
+[answers.chat-messages]
+delay = 0.2
+stdout = '''
+{"chunk": [
+  {"type": "m.room.message", "sender": "@toh-alerts:chat.toh.example", "origin_server_ts": 1797415200000, "content": {"msgtype": "m.text", "body": "Resolved: DiskFull on cedar"}},
+  {"type": "m.room.member", "sender": "@alice:chat.toh.example", "origin_server_ts": 1797411600000, "content": {"membership": "join"}},
+  {"type": "m.room.message", "sender": "@toh-alerts:chat.toh.example", "origin_server_ts": 1797408000000, "content": {"msgtype": "m.text", "body": "Firing: DiskFull on cedar"}}
+]}
+'''
+
+[answers.chat-send]
+delay = 0.2
+stdout = '{"event_id": "$fake"}'
+
+[answers.chat-logout]
+like = "nothing"
+
+[variables.TOH_CLI_CHAT]
+url = "https://chat.toh.example:443"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_CHAT.logins.alerts]
+name = "toh-alerts"
+room = "#toh-alerts:chat.toh.example"
+password = "synapse-alerts-pass"

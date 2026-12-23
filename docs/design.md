@@ -1074,7 +1074,8 @@ built in step 10 or go to the to-do list:
    that reaches outside is `toh-cli external <command>`, with a fixed id of its
    call site first and a subject, and reaches the system only through
    `system.nu`, which the preview swaps for a fake that answers each call by its
-   id and subject from `src/nix/programs/cli/preview/answers.toml`, with a
+   id and subject from the `preview.toml` next to the `cli.nu` of its part, or
+   from `src/nix/programs/cli/preview/answers.toml` for the core, with a
    scenario over it. So the results are the real ones of fake answers, and
    `dev check` makes sure every call site has an answer. **Decided** on
    2026-12-15, by looking at it: an opaque record cannot look good, so a command

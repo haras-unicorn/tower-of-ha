@@ -1,0 +1,12 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.time-query]
+stdout = "server {{subject}}, stratum 3, offset +0.000412, delay 0.00183\n"
+delay = 0.2
+
+[variables.TOH_CLI_TIME]
+timeout = 5
+servers = { ash = "10.0.0.1", birch = "10.0.0.2", cedar = "10.0.0.3" }

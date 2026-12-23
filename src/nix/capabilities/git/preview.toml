@@ -1,0 +1,25 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.git-password]
+like = "secret-store"
+
+[answers.git-authority]
+like = "secret-store"
+
+[answers.git-command]
+delay = 0.4
+stdout = """
+3f9c2e1 Publish the notes of the meeting
+8a7b6c5 Add the page about the cluster
+"""
+
+[variables.TOH_CLI_GIT]
+url = "https://git.toh.example"
+authority = "openssl-ca-public"
+
+[variables.TOH_CLI_GIT.logins]
+website = { password = "forgejo-website-pass" }
+builder = { password = "forgejo-builder-pass" }

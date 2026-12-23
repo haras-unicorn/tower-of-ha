@@ -1,0 +1,24 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.email-password]
+like = "secret-store"
+
+[answers.email-command]
+delay = 0.6
+stdout = """
+| ID | FLAGS | SUBJECT                 | FROM          | DATE             |
+|----|-------|-------------------------|---------------|------------------|
+| 2  | *     | The backups of tonight  | toh@toh.example | 2026-12-15 02:04 |
+| 1  |       | Welcome to the cluster  | bob@toh.example | 2026-12-14 18:30 |
+"""
+
+[variables.TOH_CLI_EMAIL]
+submission = { host = "mail.service.toh", port = 465 }
+imap = { host = "mail.service.toh", port = 993 }
+
+[variables.TOH_CLI_EMAIL.logins.alice]
+address = "alice@toh.example"
+password = "alice-email-pass"

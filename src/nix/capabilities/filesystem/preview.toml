@@ -1,0 +1,49 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.filesystem-key]
+like = "secret-store"
+
+[answers.filesystem-backup-directory]
+mounted = false
+
+[answers.filesystem-restore-directory]
+mounted = false
+
+[answers.filesystem-mount]
+mounted = true
+delay = 1
+
+[answers.filesystem-snapshot-take]
+like = "nothing"
+
+[answers.filesystem-snapshot-drop]
+like = "nothing"
+
+[answers.filesystem-backup]
+like = "restic-summary"
+
+[answers.filesystem-backup-read]
+delay = 1.5
+
+[answers.filesystem-restore]
+delay = 0.5
+stdout = '''
+[
+  {"id": "a7b8c9d0", "time": "2026-12-14T02:01:15.3Z", "paths": ["/run/user/1000/toh-mounts/filesystem/.snap/toh-backup"], "tags": ["toh-capability=filesystem", "toh-backup=2026-12-14T02-00-03Z"]}
+]
+'''
+
+[answers.filesystem-restore-files]
+delay = 3
+
+[variables.TOH_CLI_FILESYSTEM]
+type = "cephfs"
+
+[variables.TOH_CLI_FILESYSTEM.backup]
+name = "ceph"
+monitors = "10.0.0.1:6789,10.0.0.2:6789,10.0.0.3:6789"
+user = "admin"
+key = "cephfs-admin-key"

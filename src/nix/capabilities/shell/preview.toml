@@ -1,0 +1,22 @@
+# What `dev preview` fakes for the commands of this part: under `answers`
+# what each call site answers, in the shape of
+# `src/nix/programs/cli/preview/answers.toml`, and under `variables` and
+# `environment` the data the modules hand the part and the core.
+
+[answers.shell-session]
+like = "nothing"
+
+[answers.shell-command]
+stdout = "{{subject}}\n"
+delay = 0.3
+
+[answers.shell-copy]
+like = "nothing"
+
+[variables.TOH_CLI_SHELL]
+port = 22
+
+[variables.TOH_CLI_SHELL.machines]
+ash = { address = "10.0.0.1", user = "toh" }
+birch = { address = "10.0.0.2", user = "toh" }
+cedar = { address = "10.0.0.3", user = "toh" }
