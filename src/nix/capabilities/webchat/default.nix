@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.webchat = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.webchat = ./preview.toml;
+
   self.nixosModules.capabilities-webchat = {
     flake = true;
     value =
@@ -15,10 +22,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "webchat") {
-          toh.programs.cli.parts.webchat = {
+          toh.programs.cli.parts.webchat = selfLib.programs.cli.parts.webchat // {
             runtimeInputs = [ pkgs.curl ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_WEBCHAT = builtins.toJSON {
                 inherit (cfg) url;

@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.oidc = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.oidc = ./preview.toml;
+
   self.nixosModules.capabilities-oidc = {
     flake = true;
     value =
@@ -19,10 +26,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "oidc") {
-          toh.programs.cli.parts.oidc = {
+          toh.programs.cli.parts.oidc = selfLib.programs.cli.parts.oidc // {
             runtimeInputs = [ pkgs.curl ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_OIDC = builtins.toJSON {
                 inherit (config.toh.capabilities.oidc) issuer;

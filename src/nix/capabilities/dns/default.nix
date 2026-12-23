@@ -1,6 +1,13 @@
 { selfLib, lib, ... }:
 
 {
+  self.lib.programs.cli.parts.dns = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.dns = ./preview.toml;
+
   self.lib.capabilities.dns.routeToIp =
     domains: ip:
     builtins.mapAttrs
@@ -33,10 +40,8 @@
       }:
       {
         config = lib.mkIf (selfLib.implementing.provided config "dns") {
-          toh.programs.cli.parts.dns = {
+          toh.programs.cli.parts.dns = selfLib.programs.cli.parts.dns // {
             runtimeInputs = [ pkgs.dig ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_DNS = builtins.toJSON {
                 servers = selfLib.cluster.capabilityAddresses config "dns";

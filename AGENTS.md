@@ -25,10 +25,11 @@ flake-parts module.
   the commands of the secret store with `secrets`, and the CLI program keeps
   only its core.
 - `src/nix/capabilities/`: one file per capability, or a folder when it has
-  commands of the CLI, which are in its `cli.nu`; a capability is something
-  other machines or people connect to over a known interface, with its options
-  in `toh.capabilities.<name>` and its values in `self.lib.capabilities.<name>`.
-  An implementation registers itself in `self.lib.implementations` from its
+  commands of the CLI, which are in its `cli.nu`, a part it registers in
+  `self.lib.programs.cli.parts`; a capability is something other machines or
+  people connect to over a known interface, with its options in
+  `toh.capabilities.<name>` and its values in `self.lib.capabilities.<name>`. An
+  implementation registers itself in `self.lib.implementations` from its
   `lib.nix`, and `self.lib.implementing` holds the helpers over that registry.
 - `src/nix/implementations/`: one folder per implementation of a capability, a
   service that serves it, like Patroni for `database`. `default.nix` is the
@@ -67,15 +68,17 @@ The dev shell loads through direnv. It provides one `dev` command:
 - `dev check` runs spelling, markdown, `nil`, `deadnix`, `ruff` and
   generated-file checks, and the tests of the Nushell libraries.
 - `dev test` runs the NixOS tests, see below.
-- `dev preview` runs the CLI of the repository, put together from every
-  `cli.nu`, so it needs no build, against a fake cluster. Every part fakes its
-  own in the `preview.toml` next to its `cli.nu`: the data its modules give it,
-  and the answers of its calls that reach outside, by their id and subject,
-  through a fake `system.nu`; those of the core and the shared ones are in
-  `preview/answers.toml`. `--scenario <name>` changes some answers with a file
-  of `preview/scenarios/`, like `dev preview --scenario cedar-down status`.
-  `dev check` fails when a call site has no answer next to it or an answer no
-  call site.
+- `dev preview` runs the CLI of the repository, put together from every part in
+  `self.lib.programs.cli.parts`, against a fake cluster. The dev shell gives it
+  their files from the root, so it reads them from the working tree and needs no
+  build. Every part fakes its own in the file under its name in
+  `self.lib.programs.cli.previews`, the `preview.toml` next to its `cli.nu`: the
+  data its modules give it, and the answers of its calls that reach outside, by
+  their id and subject, through a fake `system.nu`; those of the core and the
+  shared ones are in `preview/answers.toml`. `--scenario <name>` changes some
+  answers with a file of `preview/scenarios/`, like
+  `dev preview --scenario cedar-down status`. `dev check` fails when a call site
+  has no answer next to it or an answer no call site.
 
 `nix flake check` runs the unit tests and the other checks, but not the NixOS
 tests. Evaluating all of them in one process takes tens of GB of RAM, because

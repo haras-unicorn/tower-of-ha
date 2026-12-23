@@ -1,41 +1,48 @@
 # Runs the real CLI of the repository against a fake cluster, to see how its
 # commands look: `dev preview status`, `dev preview json backup list` or
 # `dev preview --scenario cedar-down status`. It puts the script of the CLI
-# together from every part in the repository, renders the fake data of each
-# part into it with mustache, and swaps the `system.nu` of its core for the
-# fake one in `src/nix/programs/cli/preview/`, which answers every call that
-# reaches outside from the answers and the scenario. Every part fakes its own
-# in the `preview.toml` next to its `cli.nu`: the answers of its call sites
-# under `answers`, and the data its modules give it under `variables` and
+# together from every part that `self.lib.programs.cli.parts` holds, renders
+# the fake data of each part into it with mustache, and swaps the `system.nu`
+# of its core for the fake one in `src/nix/programs/cli/preview/`, which
+# answers every call that reaches outside from the answers and the scenario.
+# Every part fakes its own in the file of `self.lib.programs.cli.previews`
+# under its name, its `preview.toml`: the answers of its call sites under
+# `answers`, and the data its modules give it under `variables` and
 # `environment`; the answers of the core, and the shared ones, are in
 # `preview/answers.toml`. Nothing is built, so a change of the CLI shows right
 # away. With `--check`, it checks instead that every call site has an answer
-# next to it and every answer a call site, and that every tag of an output has
-# a template and every template a tag.
+# in its part and every answer a call site, and that every tag of an output
+# has a template and every template a tag.
 #
 # NOTE: the CLI of a deployment gets its parts and their data from the modules
-# of a machine; here the parts are every `cli.nu` of the repository
+# of a machine; here it gets every part of selfLib, from the dev shell, which
+# writes their files as paths from the root of the repository, so that the
+# preview reads them from the working tree
 def --wrapped main [
   --scenario: string # A scenario of `preview/scenarios/`, by its name
   --check # Check the answers instead of running the CLI
   --root: string # The root of the repository, the one of git by default
+  --parts: string # The JSON file of the parts of the CLI, from the dev shell
   ...arguments: string # The command of the CLI and its arguments
 ] {
+  if $parts == null {
+    error make { msg: "Missing --parts, which the dev shell passes" }
+  }
   let root = $root | default (flake-root | str trim)
   let preview = $root | path join src nix programs cli preview
+  let parts = parts $root $parts
   if $check {
-    check $root $preview
+    check $root $preview $parts
     return
   }
 
   let directory = directory
-  let parts = parts $root
   let answers = answers $preview $parts $scenario
   let answers_file = $directory | path join answers.json
   $answers | to json | save --force $answers_file
   let cluster = cluster $parts
-  let script = assemble $root $preview $directory $cluster
-  let templates = templates $root $directory
+  let script = assemble $root $preview $directory $parts $cluster
+  let templates = templates $parts $directory
 
   let environment = $cluster.environment
     | items {|name, value| { name: $name, value: ($value | to json --raw) } }
@@ -58,6 +65,7 @@ def assemble [
   root: string
   preview: string
   directory: string
+  parts: list<record>
   cluster: record
 ]: nothing -> string {
   let cli = $root | path join src nix programs cli
@@ -66,18 +74,12 @@ def assemble [
   cp --recursive ($cli | path join library) $library
   cp --force ($preview | path join system.nu) ($library | path join toh-cli system.nu)
 
-  let files = glob ($root | path join src nix "**" cli.nu) | sort
   let template = $directory | path join toh.mustache
-  $files
-    | each {|file| open --raw $file }
+  $parts
+    | each {|part| open --raw $part.file }
     | str join "\n\n"
     | save --force $template
-  let variables = $cluster.variables
-    | items {|name, value| { name: $name, value: ($value | to json --raw) } }
-    | reduce --fold {
-        TOH_CLI_VERSION: (open ($root | path join VERSION.txt) | str trim)
-      } {|variable, variables| $variables | insert $variable.name $variable.value }
-  let text = $variables | to json | ^mustache $template
+  let text = $cluster.variables | to json | ^mustache $template
 
   # NOTE: nu reads no NU_LIB_DIRS of the environment for a script, so the
   # script names the library of the CLI, the one it uses, itself
@@ -90,28 +92,46 @@ def assemble [
 
 # The templates of the outputs of every part, in one folder, like the package
 # of the CLI has them
-def templates [root: string, directory: string]: nothing -> string {
+def templates [parts: list<record>, directory: string]: nothing -> string {
   let templates = $directory | path join templates
   rm --recursive --force $templates
   mkdir $templates
-  template-files $root | each {|file| cp $file $templates } | ignore
+  template-files $parts | each {|file| cp $file $templates } | ignore
   $templates
 }
 
-# The fakes of every part, from the `preview.toml` next to its `cli.nu`, with
-# the call sites of its `cli.nu`
-def parts [root: string]: nothing -> list<record> {
-  glob ($root | path join src nix "**" cli.nu)
-    | sort
-    | each {|file|
-        let directory = $file | path dirname
-        let preview = $directory | path join preview.toml
-        let fakes = if ($preview | path exists) { open $preview } else { {} }
+# The parts of the CLI in their order, with their files from the root, the
+# call sites of their text, and their fakes
+#
+# NOTE: the variables of a part in selfLib are the text the module renders,
+# like the version of the CLI; a fake is data, which the module would turn
+# into JSON, so the fakes become JSON here
+def parts [root: string, file: string]: nothing -> list<record> {
+  open $file
+    | each {|part|
+        let fakes = if $part.preview == null {
+          {}
+        } else {
+          open ($root | path join $part.preview)
+        }
+        let fake_variables = $fakes.variables?
+          | default {}
+          | items {|name, value| { name: $name, value: ($value | to json --raw) } }
+          | reduce --fold {} {|variable, variables|
+              $variables | insert $variable.name $variable.value
+            }
+        let text = $root | path join $part.file
         {
-          directory: $directory
-          sites: (call-sites-in [$file])
+          name: $part.name
+          file: $text
+          outputDir: (if $part.outputDir == null {
+            null
+          } else {
+            $root | path join $part.outputDir
+          })
+          sites: (call-sites-in [$text])
           answers: ($fakes.answers? | default {})
-          variables: ($fakes.variables? | default {})
+          variables: ($part.variables | merge $fake_variables)
           environment: ($fakes.environment? | default {})
         }
       }
@@ -152,37 +172,37 @@ def answers [
   $answers | merge deep (open $file)
 }
 
-# Fails when a call site has no answer next to it, or an answer has no call
-# site next to it, or an answer of a scenario no call site, or an answer is
+# Fails when a call site has no answer in its part, or an answer has no call
+# site in its part, or an answer of a scenario no call site, or an answer is
 # like a shared answer that is not there
-def check [root: string, preview: string] {
+def check [root: string, preview: string, parts: list<record>] {
   let core = open ($preview | path join answers.toml)
-  let parts = [
+  let answering = [
     {
-      directory: $preview
+      name: "core, in preview/answers.toml"
       sites: (call-sites-in (core-files $root))
       answers: ($core | reject shared)
     }
-    ...(parts $root)
+    ...$parts
   ]
-  let sites = $parts | get sites | flatten
-  let answers = $parts | get answers | reduce --fold {} {|it, all| $all | merge $it }
+  let sites = $answering | get sites | flatten
+  let answers = $answering | get answers | reduce --fold {} {|it, all| $all | merge $it }
   let answered = $answers | columns
   let shared = $core.shared | columns
 
-  let missing = $parts
+  let missing = $answering
     | each {|part|
         $part.sites
           | where {|id| $id not-in ($part.answers | columns) }
-          | each {|id| $"($id), in ($part.directory | path relative-to $root)" }
+          | each {|id| $"($id), in the part ($part.name)" }
       }
     | flatten
-  let unused = $parts
+  let unused = $answering
     | each {|part|
         $part.answers
           | columns
           | where {|id| $id not-in $part.sites }
-          | each {|id| $"($id), in ($part.directory | path relative-to $root)" }
+          | each {|id| $"($id), in the part ($part.name)" }
       }
     | flatten
   let unknown_shared = $answers
@@ -203,7 +223,7 @@ def check [root: string, preview: string] {
     ...($unused | each {|id| $"No call site for the answer ($id)" })
     ...($unknown_shared | each {|line| $"No shared answer: ($line)" })
     ...($stale | each {|line| $"No call site for ($line)" })
-    ...(check-templates $root)
+    ...(check-templates $root $parts)
   ]
   if ($problems | is-not-empty) {
     $problems | each {|problem| print -e $problem } | ignore
@@ -220,8 +240,8 @@ def check [root: string, preview: string] {
 #
 # NOTE: the core calls `output` without `toh-cli` in front, and shows what went
 # wrong with templates too, through `show-problem`
-def check-templates [root: string]: nothing -> list<string> {
-  let tags = cli-files $root
+def check-templates [root: string, parts: list<record>]: nothing -> list<string> {
+  let tags = (core-files $root) ++ ($parts | get file)
     | each {|file|
         open --raw $file
           | parse --regex (
@@ -232,7 +252,7 @@ def check-templates [root: string]: nothing -> list<string> {
       }
     | flatten
     | uniq
-  let templates = template-files $root
+  let templates = template-files $parts
     | each {|file| $file | path parse | get stem }
   let doubled = $templates | uniq --repeated
   [
@@ -244,19 +264,15 @@ def check-templates [root: string]: nothing -> list<string> {
   ]
 }
 
-# NOTE: a template sits next to the `cli.nu` of its part, and the ones of the
-# core next to the `cli.nu` of the `toh` part
-def template-files [root: string]: nothing -> list<string> {
-  glob ($root | path join src nix "**" cli.nu)
-    | each {|file| $file | path dirname }
+# NOTE: like the package of the CLI, only the `.mustache` files right in the
+# `outputDir` of a part, and not those of its folders
+def template-files [parts: list<record>]: nothing -> list<string> {
+  $parts
+    | get outputDir
+    | compact
     | each {|directory| glob ($directory | path join "*.mustache") }
     | flatten
     | sort
-}
-
-# The files of the parts of the CLI and of its core
-def cli-files [root: string]: nothing -> list<string> {
-  (core-files $root) ++ (glob ($root | path join src nix "**" cli.nu))
 }
 
 # The files of the core of the CLI

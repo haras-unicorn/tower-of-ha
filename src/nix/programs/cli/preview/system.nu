@@ -70,7 +70,7 @@ def answer [id: string, subject: any]: nothing -> record {
     error make {
       msg: (
         $"The preview has no answer for ($id); add one to the"
-        + " preview.toml next to the cli.nu of its part"
+        + " preview.toml of its part, in self.lib.programs.cli.previews"
       )
     }
   }

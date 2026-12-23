@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.kv = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.kv = ./preview.toml;
+
   self.lib.capabilities.kv = {
     protocols = [
       "redis"
@@ -48,10 +55,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "kv") {
-          toh.programs.cli.parts.kv = {
+          toh.programs.cli.parts.kv = selfLib.programs.cli.parts.kv // {
             runtimeInputs = [ pkgs.valkey ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_KV = builtins.toJSON {
                 inherit (cfg)

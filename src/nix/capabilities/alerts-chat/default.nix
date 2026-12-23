@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.alerts-chat = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.alerts-chat = ./preview.toml;
+
   self.nixosModules.capabilities-alerts-chat = {
     flake = true;
     value =
@@ -15,10 +22,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "alerts-chat") {
-          toh.programs.cli.parts.alerts-chat = {
+          toh.programs.cli.parts.alerts-chat = selfLib.programs.cli.parts.alerts-chat // {
             runtimeInputs = [ pkgs.curl ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_ALERTS_CHAT = builtins.toJSON {
                 inherit (cfg) url invite;

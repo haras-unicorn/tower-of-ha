@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.ldap = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.ldap = ./preview.toml;
+
   self.lib.capabilities.ldap = {
     permissions = {
       readOnly = "read-only";
@@ -22,10 +29,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "ldap") {
-          toh.programs.cli.parts.ldap = {
+          toh.programs.cli.parts.ldap = selfLib.programs.cli.parts.ldap // {
             runtimeInputs = [ pkgs.openldap ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_LDAP = builtins.toJSON {
                 inherit (cfg)

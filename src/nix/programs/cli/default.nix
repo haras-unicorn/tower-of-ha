@@ -21,8 +21,9 @@
             parts = lib.mkOption {
               default = { };
               description = ''
-                Parts of the CLI, joined in the order of their names. Services
-                add their commands to the CLI here.
+                Parts of the CLI, joined in the order of their names. The
+                owners of commands add them to the CLI here, from what they
+                registered in `self.lib.programs.cli.parts`.
               '';
               type = lib.types.attrsOf (
                 lib.types.submodule {

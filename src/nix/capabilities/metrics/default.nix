@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.metrics = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.metrics = ./preview.toml;
+
   self.nixosModules.capabilities-metrics = {
     flake = true;
     value =
@@ -12,10 +19,8 @@
       }:
       {
         config = lib.mkIf (selfLib.implementing.provided config "metrics") {
-          toh.programs.cli.parts.metrics = {
+          toh.programs.cli.parts.metrics = selfLib.programs.cli.parts.metrics // {
             runtimeInputs = [ pkgs.curl ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_METRICS = builtins.toJSON {
                 inherit (config.toh.capabilities.metrics) url;

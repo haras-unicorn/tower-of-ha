@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.time = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.time = ./preview.toml;
+
   self.nixosModules.capabilities-time = {
     flake = true;
     value =
@@ -18,10 +25,8 @@
       {
         # NOTE: ntpdate only asks in its query mode, and sets no clock
         config = lib.mkIf (selfLib.implementing.provided config "time") {
-          toh.programs.cli.parts.time = {
+          toh.programs.cli.parts.time = selfLib.programs.cli.parts.time // {
             runtimeInputs = [ pkgs.ntp ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_TIME = builtins.toJSON {
                 servers = selfLib.cluster.capabilityAddresses config "time";

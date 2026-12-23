@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.status = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.status = ./preview.toml;
+
   self.nixosModules.programs-status = {
     flake = true;
     value =
@@ -104,14 +111,12 @@
             ];
           })
           (lib.mkIf (selfLib.implementing.provided config "shell") {
-            toh.programs.cli.parts.status = {
+            toh.programs.cli.parts.status = selfLib.programs.cli.parts.status // {
               runtimeInputs = [
                 pkgs.openssh
                 pkgs.curl
                 pkgs.socat
               ];
-              textFile = ./cli.nu;
-              outputDir = ./.;
               textVariables = {
                 TOH_CLI_STATUS = builtins.toJSON {
                   inherit (config.toh.capabilities.shell) port;

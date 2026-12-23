@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.share = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.share = ./preview.toml;
+
   self.nixosModules.capabilities-share = {
     flake = true;
     value =
@@ -15,10 +22,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "share") {
-          toh.programs.cli.parts.share = {
+          toh.programs.cli.parts.share = selfLib.programs.cli.parts.share // {
             runtimeInputs = [ pkgs.samba ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_SHARE = builtins.toJSON {
                 inherit (cfg) host port logins;

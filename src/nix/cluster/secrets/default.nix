@@ -1,6 +1,13 @@
-{ inputs, ... }:
+{ inputs, selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.cluster-secrets = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.cluster-secrets = ./preview.toml;
+
   self.nixosModules.cluster-secrets = {
     flake = true;
     value =
@@ -20,14 +27,12 @@
       in
       {
         config = lib.mkIf config.toh.meta.cluster.enable {
-          toh.programs.cli.parts.cluster-secrets = {
+          toh.programs.cli.parts.cluster-secrets = selfLib.programs.cli.parts.cluster-secrets // {
             runtimeInputs = [
               inputs.cryl.packages.${pkgs.stdenv.hostPlatform.system}.cryl
               config.nix.package
               pkgs.git
             ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
           };
 
           # NOTE: the core of the CLI reads the secrets that sops installed

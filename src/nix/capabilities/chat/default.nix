@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.chat = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.chat = ./preview.toml;
+
   self.nixosModules.capabilities-chat = {
     flake = true;
     value =
@@ -15,10 +22,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "chat") {
-          toh.programs.cli.parts.chat = {
+          toh.programs.cli.parts.chat = selfLib.programs.cli.parts.chat // {
             runtimeInputs = [ pkgs.curl ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_CHAT = builtins.toJSON {
                 inherit (cfg) url logins;

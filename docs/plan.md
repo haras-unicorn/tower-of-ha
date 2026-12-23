@@ -1418,6 +1418,18 @@ built already, so the chunk was what was found on the way:
 - The three items of the to-do list for step 10, all about backups, moved to the
   list of what is not placed yet.
 
+Changed after the review of chunk 4, on 2026-12-23:
+
+- The fakes name capabilities and not implementations, like `kv-admin-pass` and
+  not `valkey-admin-pass`, and so do the examples of the options of the
+  capabilities.
+- The `toh/` part is the `cli.nu` of `src/nix/programs/cli/`, like every other
+  part.
+- Every part registers itself in `self.lib.programs.cli.parts`, with its
+  `textFile` and `outputDir`, and its fakes in `self.lib.programs.cli.previews`;
+  its module adds what needs `pkgs` or `config`. `dev preview` gets that list
+  from the dev shell, instead of looking for every `cli.nu`.
+
 ## Step 11: Kubernetes experiment
 
 Added on 2026-12-10. Nix decides what exists and builds it; the question is

@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.leasing = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.leasing = ./preview.toml;
+
   self.nixosModules.capabilities-leasing = {
     flake = true;
     value =
@@ -51,10 +58,8 @@
           lib.mkIf
             (selfLib.implementing.provided config "leasing" && selfLib.implementing.provided config "shell")
             {
-              toh.programs.cli.parts.leasing = {
+              toh.programs.cli.parts.leasing = selfLib.programs.cli.parts.leasing // {
                 runtimeInputs = [ pkgs.openssh ];
-                textFile = ./cli.nu;
-                outputDir = ./.;
                 textVariables = {
                   TOH_CLI_LEASING = builtins.toJSON {
                     inherit (config.toh.capabilities.shell) port;

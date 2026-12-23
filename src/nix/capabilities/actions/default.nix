@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.actions = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.actions = ./preview.toml;
+
   self.nixosModules.capabilities-actions = {
     flake = true;
     value =
@@ -18,10 +25,8 @@
           lib.mkIf
             (selfLib.implementing.provided config "actions" && selfLib.implementing.provided config "git")
             {
-              toh.programs.cli.parts.actions = {
+              toh.programs.cli.parts.actions = selfLib.programs.cli.parts.actions // {
                 runtimeInputs = [ pkgs.curl ];
-                textFile = ./cli.nu;
-                outputDir = ./.;
                 textVariables = {
                   TOH_CLI_ACTIONS = builtins.toJSON (selfLib.capabilities.git.cli config);
                 };

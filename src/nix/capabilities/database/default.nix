@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.database = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.database = ./preview.toml;
+
   self.lib.capabilities.database.protocols = [
     "postgresql"
     "mysql"
@@ -21,10 +28,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "database") {
-          toh.programs.cli.parts.database = {
+          toh.programs.cli.parts.database = selfLib.programs.cli.parts.database // {
             runtimeInputs = [ pkgs.usql ] ++ lib.optional (cfg.backup.tools != null) cfg.backup.tools;
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_DATABASE = builtins.toJSON {
                 backup = {

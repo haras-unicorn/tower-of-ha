@@ -1,3 +1,5 @@
+{ self, selfLib, ... }:
+
 {
   self.devShells.default = {
     flake = true;
@@ -130,6 +132,32 @@
           runtimeInputs = [ pkgs.nix ];
           text = builtins.readFile ./profile.nu;
         };
+
+        # NOTE: the preview reads the files of the parts from the working tree,
+        # so it gets their paths from the root of the repository and not the
+        # ones of the store, and a change of a part shows without a reload
+        relativeToRoot =
+          path:
+          let
+            root = "${builtins.toString self}/";
+            absolute = builtins.toString path;
+          in
+          if path == null then
+            null
+          else if lib.hasPrefix root absolute then
+            lib.removePrefix root absolute
+          else
+            builtins.throw "The file ${absolute} of a part of the CLI is not in the repository.";
+
+        cliParts = json.generate "toh-cli-parts.json" (
+          lib.mapAttrsToList (name: part: {
+            inherit name;
+            file = relativeToRoot part.textFile;
+            outputDir = relativeToRoot (part.outputDir or null);
+            preview = relativeToRoot (selfLib.programs.cli.previews.${name} or null);
+            variables = part.textVariables or { };
+          }) selfLib.programs.cli.parts
+        );
 
         # NOTE: gum and glow, because the preview runs the pickers and shows the
         # outputs of the CLI for real
@@ -362,7 +390,7 @@
           preview = {
             description = "Run the CLI of the repository against a fake cluster (--scenario, --check).";
             packages = [ previewRunner ];
-            commands = ''dev-preview "$@"'';
+            commands = ''dev-preview --parts ${cliParts} "$@"'';
           };
         };
 
@@ -456,7 +484,7 @@
               pkgs.nushell
             ];
             commands = ''
-              nu src/nix/dev/preview.nu --check --root "$PWD"
+              nu src/nix/dev/preview.nu --check --root "$PWD" --parts ${cliParts}
             '';
           };
 

@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.git = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.git = ./preview.toml;
+
   /**
     The data the commands of the git capability in the CLI get, which the
     commands of the actions capability share, since runners serve the git
@@ -32,10 +39,8 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "git") {
-          toh.programs.cli.parts.git = {
+          toh.programs.cli.parts.git = selfLib.programs.cli.parts.git // {
             runtimeInputs = [ pkgs.git ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_GIT = builtins.toJSON (selfLib.capabilities.git.cli config);
             };

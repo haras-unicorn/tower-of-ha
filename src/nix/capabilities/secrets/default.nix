@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.secrets = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.secrets = ./preview.toml;
+
   self.lib.capabilities.secrets = {
     keys = {
       mount = "kv";
@@ -40,7 +47,7 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "secrets") {
-          toh.programs.cli.parts.secrets = {
+          toh.programs.cli.parts.secrets = selfLib.programs.cli.parts.secrets // {
             runtimeInputs = [
               pkgs.coreutils
               pkgs.curl
@@ -48,8 +55,6 @@
               pkgs.openbao
               pkgs.sops
             ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables.TOH_CLI_SECRETS_PUBLISH = builtins.toJSON {
               files = {
                 inherit (cfg.checkout) cluster machines;

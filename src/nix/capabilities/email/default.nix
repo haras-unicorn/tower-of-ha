@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.email = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.email = ./preview.toml;
+
   self.lib.capabilities.email = {
     makeAddress =
       {
@@ -25,13 +32,11 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "email") {
-          toh.programs.cli.parts.email = {
+          toh.programs.cli.parts.email = selfLib.programs.cli.parts.email // {
             runtimeInputs = [
               pkgs.himalaya
               pkgs.coreutils
             ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_EMAIL = builtins.toJSON {
                 inherit (cfg)

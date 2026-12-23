@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.deploy = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.deploy = ./preview.toml;
+
   self.nixosModules.programs-deploy = {
     flake = true;
     value =
@@ -163,7 +170,7 @@
             ];
           })
           (lib.mkIf (selfLib.implementing.provided config "shell") {
-            toh.programs.cli.parts.deploy = {
+            toh.programs.cli.parts.deploy = selfLib.programs.cli.parts.deploy // {
               runtimeInputs = [
                 config.nix.package
                 pkgs.openssh
@@ -171,8 +178,6 @@
                 pkgs.util-linux
                 pkgs.findutils
               ];
-              textFile = ./cli.nu;
-              outputDir = ./.;
               textVariables = {
                 TOH_CLI_DEPLOY = builtins.toJSON {
                   inherit (config.toh.meta.source) flake;

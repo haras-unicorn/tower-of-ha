@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.alerts = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.alerts = ./preview.toml;
+
   self.nixosModules.capabilities-alerts = {
     flake = true;
     value =
@@ -12,10 +19,8 @@
       }:
       {
         config = lib.mkIf (selfLib.implementing.provided config "alerts") {
-          toh.programs.cli.parts.alerts = {
+          toh.programs.cli.parts.alerts = selfLib.programs.cli.parts.alerts // {
             runtimeInputs = [ pkgs.prometheus-alertmanager ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_ALERTS = builtins.toJSON {
                 inherit (config.toh.capabilities.alerts) url;

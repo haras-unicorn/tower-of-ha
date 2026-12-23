@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.s3 = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.s3 = ./preview.toml;
+
   self.lib.capabilities.s3 = {
     protocols = [
       "s3"
@@ -21,13 +28,11 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "s3") {
-          toh.programs.cli.parts.s3 = {
+          toh.programs.cli.parts.s3 = selfLib.programs.cli.parts.s3 // {
             runtimeInputs = [
               pkgs.s3cmd
               pkgs.rclone
             ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_S3 = builtins.toJSON {
                 inherit (cfg)

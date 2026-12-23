@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.backup = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.backup = ./preview.toml;
+
   self.nixosModules.programs-backup = {
     flake = true;
     value =
@@ -65,13 +72,11 @@
 
         config = lib.mkMerge [
           {
-            toh.programs.cli.parts.backup = {
+            toh.programs.cli.parts.backup = selfLib.programs.cli.parts.backup // {
               runtimeInputs = [
                 pkgs.restic
                 pkgs.bash
               ];
-              textFile = ./cli.nu;
-              outputDir = ./.;
             };
 
             toh.programs.cli.environment.TOH_CLI_BACKUP = builtins.toJSON {

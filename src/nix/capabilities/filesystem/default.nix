@@ -1,6 +1,13 @@
 { selfLib, ... }:
 
 {
+  self.lib.programs.cli.parts.filesystem = {
+    textFile = ./cli.nu;
+    outputDir = ./.;
+  };
+
+  self.lib.programs.cli.previews.filesystem = ./preview.toml;
+
   self.lib.capabilities.filesystem = {
     types = [
       "cephfs"
@@ -21,11 +28,9 @@
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "filesystem" && cfg.backup != null) {
-          toh.programs.cli.parts.filesystem = {
+          toh.programs.cli.parts.filesystem = selfLib.programs.cli.parts.filesystem // {
             # NOTE: ceph-client has no ceph-fuse
             runtimeInputs = [ pkgs.ceph ];
-            textFile = ./cli.nu;
-            outputDir = ./.;
             textVariables = {
               TOH_CLI_FILESYSTEM = builtins.toJSON {
                 inherit (cfg) type backup;
