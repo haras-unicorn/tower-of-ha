@@ -1,22 +1,46 @@
 { selfLib, ... }:
 
 {
-  self.lib.test.testModules.machine = {
-    nodeDefaults =
-      { lib, ... }:
-      {
-        virtualisation.memorySize = 8192; # 8 GiB
-        virtualisation.cores = 4;
-        virtualisation.graphics = false;
-        # NOTE: needed for raft consensus so clock doesn't drift
-        # requires VT‑x / AMD‑V enabled in BIOS
-        virtualisation.qemu.options = [ "-cpu host,+kvmclock" ];
-        boot.kernelParams = lib.mkAfter [
-          "clocksource=kvm-clock"
-          "tsc=nowatchdog"
-        ];
+  self.lib.test.testModules.machine =
+    { nodes, containers, ... }:
+    let
+      machines = nodes // containers;
+    in
+    {
+      _module.args = {
+        inherit machines;
+        machineList = builtins.attrValues machines;
       };
-  };
+
+      node.pkgsReadOnly = false;
+
+      defaults =
+        { lib, ... }:
+        {
+          imports = [
+            selfLib.nixosModules.default
+          ]
+          ++ (builtins.attrValues selfLib.test.nixosModules);
+
+          toh.meta.cluster.enable = true;
+
+          # NOTE: the tests run the CLI as root, which only they allow, with the
+          # secrets that sops installed on the machine, so that a test of a
+          # service needs no OpenBao, and as a script, since nobody answers;
+          # root has no login session in a test, so no runtime folder of its
+          # own for the private files of the CLI, and /run is root's
+          toh.programs.cli.environment = {
+            TOH_CLI_ROOT = "true";
+            TOH_CLI_SECRET_SOURCE = "sops";
+            TOH_CLI_INTERACTION = "script";
+            XDG_RUNTIME_DIR = "/run";
+          };
+
+          toh.capabilities = builtins.mapAttrs (_: implementation: {
+            implementation = lib.mkDefault implementation;
+          }) selfLib.test.implementations;
+        };
+    };
 
   self.lib.test.nixosModules.machine =
     {
@@ -51,13 +75,6 @@
         home = config.toh.meta.user.home;
         createHome = true;
       };
-
-      networking.hostName = config.toh.meta.machine.name;
-
-      # Workaround for nixpkgs gzip/install-info issue
-      documentation.info.enable = false;
-
-      system.stateVersion = config.toh.meta.machine.version;
 
       environment.variables = {
         PAGER = "cat";

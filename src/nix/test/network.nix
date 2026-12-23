@@ -52,6 +52,13 @@
           defaults = {
             toh.meta.network.subnet = cfg.subnet;
           };
+
+          # NOTE: the test network gives every machine a static address, like
+          # in the containers, which run no DHCP client; dhcpcd would listen on
+          # port 68, which the firewall does not open
+          nodeDefaults = {
+            networking.useDHCP = lib.mkDefault false;
+          };
         }
         (lib.mkIf cfg.enable (
           # NOTE: the test framework gives the machine with node number n the

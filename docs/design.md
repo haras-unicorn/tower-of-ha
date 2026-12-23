@@ -1180,7 +1180,7 @@ once.
 
 `server` is an internal `deferredModule` that the contract imports on each of
 its servers, so the contract keeps the names and number of its machines to
-itself. `selfLib.test.contract` (`src/nix/test/contract.nix`) holds what every
+itself. `selfLib.test.contract` (`src/nix/lib/contract.nix`) holds what every
 contract shares: the options above, the servers and DNS names (`base`), and the
 test module an implementation plugs in with (`implementation`). An
 implementation that needs more from the test, like a helper server, passes it as
