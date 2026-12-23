@@ -103,8 +103,8 @@ From the human's read.
   parked), so it stays a file of its own. `build.nix` is the module that builds
   the bundle, and its script is the `script.nu` of the program since 2026-12-07.
 - `src/nix/programs/cli/`: the commands of the CLI on a machine are the one
-  `script.nu` of the anatomy since 2026-12-08. The `toh/` part, which the
-  package of the flake builds too, stays a folder of its own until step 10.
+  `script.nu` of the anatomy since 2026-12-08, and the `toh` part, which the
+  package of the flake builds too, is its `cli.nu` since 2026-12-23.
 
 ## Not placed yet: backups
 

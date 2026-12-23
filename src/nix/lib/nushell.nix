@@ -1,14 +1,5 @@
 { selfLib, lib, ... }:
 
-let
-  readDirText =
-    dir:
-    builtins.concatStringsSep "\n\n" (
-      builtins.map (script: builtins.readFile (lib.path.append dir script)) (
-        builtins.filter (lib.hasSuffix ".nu") (builtins.attrNames (builtins.readDir dir))
-      )
-    );
-in
 {
   self.lib.nushell = {
     /**
@@ -62,7 +53,6 @@ in
         runtimeInputs ? [ ],
         text ? "",
         textFile ? null,
-        textDir ? null,
         textVariables ? null,
       }:
       selfLib.nushell.makeApplicationOfParts pkgs {
@@ -73,7 +63,6 @@ in
               runtimeInputs
               text
               textFile
-              textDir
               textVariables
               ;
           }
@@ -82,12 +71,11 @@ in
 
     /**
       A Nushell application of ToH, with the text of every part in order. A
-      part has
-      runtimeInputs, and its text is text, the file textFile and every `.nu`
-      file in textDir, rendered with mustache from textVariables when that is
-      not null. Every attribute of a part may be left out. Besides the shared
-      library, the scripts find the libraries in libraries, and the
-      environment starts from defaultEnvironment where it is not set.
+      part has runtimeInputs, and its text is text and the file textFile,
+      rendered with mustache from textVariables when that is not null. Every
+      attribute of a part may be left out. Besides the shared library, the
+      scripts find the libraries in libraries, and the environment starts
+      from defaultEnvironment where it is not set.
     */
     makeApplicationOfParts =
       pkgs:
@@ -104,7 +92,6 @@ in
             text = builtins.concatStringsSep "\n\n" [
               (part.text or "")
               (if (part.textFile or null) == null then "" else builtins.readFile part.textFile)
-              (if (part.textDir or null) == null then "" else readDirText part.textDir)
             ];
           in
           if (part.textVariables or null) == null then

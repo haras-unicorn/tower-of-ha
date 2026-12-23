@@ -45,12 +45,6 @@
                       description = "Nushell file of the part.";
                     };
 
-                    textDir = lib.mkOption {
-                      type = lib.types.nullOr lib.types.path;
-                      default = null;
-                      description = "Directory whose `.nu` files are part of the part.";
-                    };
-
                     textVariables = lib.mkOption {
                       type = lib.types.nullOr (lib.types.attrsOf lib.types.str);
                       default = null;

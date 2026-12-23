@@ -13,8 +13,8 @@
       environment. A part is what `self.lib.nushell.makeApplicationOfParts`
       takes, and its `outputDir`, when it has one, holds the templates of its
       outputs, one `<tag>.mustache` per tag of `toh-cli output`, next to its
-      other files; the templates of the core and of `toh/` are in the folder
-      of this file.
+      other files; the templates of the core are in the folder of this file,
+      the `outputDir` of the `toh` part, which every CLI has.
     */
     makePackage =
       pkgs: parts: defaultEnvironment:
@@ -30,10 +30,7 @@
         templates = pkgs.symlinkJoin {
           name = "toh-cli-templates";
           paths = builtins.map templatesIn (
-            [ ./. ]
-            ++ builtins.filter (directory: directory != null) (
-              builtins.map (part: part.outputDir or null) parts
-            )
+            builtins.filter (directory: directory != null) (builtins.map (part: part.outputDir or null) parts)
           );
         };
 
@@ -57,11 +54,13 @@
       };
 
     /**
-      The part of the CLI that every machine and the flake package have, with
-      the scripts in `toh/`.
+      The part of the CLI that every machine and the flake package have: its
+      help, its version and the modes that run another command, like
+      `toh json`, and the templates of the core.
     */
     parts.toh = {
-      textDir = ./toh;
+      textFile = ./cli.nu;
+      outputDir = ./.;
       textVariables = {
         TOH_CLI_VERSION = lib.trim (builtins.readFile "${self}/VERSION.txt");
       };

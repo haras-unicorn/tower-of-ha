@@ -14,8 +14,7 @@
 # a template and every template a tag.
 #
 # NOTE: the CLI of a deployment gets its parts and their data from the modules
-# of a machine; here the parts are every `cli.nu` of the repository and the
-# files of `toh/`
+# of a machine; here the parts are every `cli.nu` of the repository
 def --wrapped main [
   --scenario: string # A scenario of `preview/scenarios/`, by its name
   --check # Check the answers instead of running the CLI
@@ -67,10 +66,7 @@ def assemble [
   cp --recursive ($cli | path join library) $library
   cp --force ($preview | path join system.nu) ($library | path join toh-cli system.nu)
 
-  let files = (
-    (glob ($cli | path join toh "*.nu") | sort)
-    ++ (glob ($root | path join src nix "**" cli.nu) | sort)
-  )
+  let files = glob ($root | path join src nix "**" cli.nu) | sort
   let template = $directory | path join toh.mustache
   $files
     | each {|file| open --raw $file }
@@ -249,12 +245,10 @@ def check-templates [root: string]: nothing -> list<string> {
 }
 
 # NOTE: a template sits next to the `cli.nu` of its part, and the ones of the
-# core next to its module
+# core next to the `cli.nu` of the `toh` part
 def template-files [root: string]: nothing -> list<string> {
-  let cli = $root | path join src nix programs cli
   glob ($root | path join src nix "**" cli.nu)
     | each {|file| $file | path dirname }
-    | append $cli
     | each {|directory| glob ($directory | path join "*.mustache") }
     | flatten
     | sort
@@ -265,10 +259,9 @@ def cli-files [root: string]: nothing -> list<string> {
   (core-files $root) ++ (glob ($root | path join src nix "**" cli.nu))
 }
 
-# The files of the core of the CLI, and of the `toh/` part every CLI has
+# The files of the core of the CLI
 def core-files [root: string]: nothing -> list<string> {
-  let cli = $root | path join src nix programs cli
-  (glob ($cli | path join toh "*.nu")) ++ [($cli | path join library toh-cli mod.nu)]
+  [($root | path join src nix programs cli library toh-cli mod.nu)]
 }
 
 # The ids of the call sites of some files of the CLI
