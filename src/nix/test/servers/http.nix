@@ -152,8 +152,8 @@ in
 
         ${lib.optionalString cfg.ssl ''
           HTTPS_PORTS = [ ${lib.concatMapStringsSep ", " builtins.toString httpsPorts} ]
-          SSL_CERT = "${config.toh.meta.sops.secrets."http-public".path}"
-          SSL_KEY = "${config.toh.meta.sops.secrets."http-private".path}"
+          SSL_CERT = "${config.sops.secrets."http-public".path}"
+          SSL_KEY = "${config.sops.secrets."http-private".path}"
         ''}
 
         LOG_FILE = "/var/lib/${stateDir}/log.jsonl"
@@ -368,16 +368,16 @@ in
 
         users.groups.http = { };
 
-        toh.meta.sops.secrets."http-public" = lib.mkIf cfg.ssl {
+        sops.secrets."http-public" = lib.mkIf cfg.ssl {
           owner = "http";
           group = "http";
-          mode = "0400";
+          mode = selfLib.sops.modes.private;
         };
 
-        toh.meta.sops.secrets."http-private" = lib.mkIf cfg.ssl {
+        sops.secrets."http-private" = lib.mkIf cfg.ssl {
           owner = "http";
           group = "http";
-          mode = "0400";
+          mode = selfLib.sops.modes.private;
         };
 
         cryl.machineSteps.http = lib.mkIf cfg.ssl [

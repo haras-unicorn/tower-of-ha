@@ -78,7 +78,7 @@
           inherit (cfg.ldap) group tokenTtl tokenMaxTtl;
           bindDn = ldap.users.openbao.dn;
           bindPasswordPath = ldap.users.openbao.password;
-          certificatePath = config.toh.meta.sops.secrets."openssl-ca-public".path;
+          certificatePath = config.sops.secrets."openssl-ca-public".path;
           usersDn = "${ldap.additionalUsersDn},${ldap.baseDistinguishedName}";
           groupsDn = "${ldap.additionalGroupsDn},${ldap.baseDistinguishedName}";
           groupFilter = "(&(objectClass=${ldap.groupObjectClass})(${ldap.groupMemberAttribute}={{.UserDN}}))";
@@ -103,11 +103,11 @@
               builtins.listToAttrs (
                 builtins.map (machine: {
                   name = machine.name;
-                  value = builtins.toString config.toh.meta.sops.secrets."openbao-machine-${machine.name}-pass".path;
+                  value = builtins.toString config.sops.secrets."openbao-machine-${machine.name}-pass".path;
                 }) config.toh.meta.cluster.machineList
               )
             );
-            TOH_OPENBAO_ADMIN_PASSWORD = config.toh.meta.sops.secrets."openbao-admin-pass".path;
+            TOH_OPENBAO_ADMIN_PASSWORD = config.sops.secrets."openbao-admin-pass".path;
             TOH_OPENBAO_LDAP = builtins.toJSON (if cfg.ldap.enable then ldapLogin else null);
             TOH_OPENBAO_RETRIES = builtins.toJSON config.toh.services.openbao.retries;
           };
@@ -146,13 +146,13 @@
             };
           };
 
-          toh.meta.sops.secrets = lib.mkMerge (
+          sops.secrets = lib.mkMerge (
             [
               {
                 "openbao-admin-pass" = {
                   owner = user;
                   group = group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ]
@@ -160,7 +160,7 @@
               "openbao-machine-${machine.name}-pass" = {
                 owner = user;
                 group = group;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
             }) config.toh.meta.cluster.machineList
           );

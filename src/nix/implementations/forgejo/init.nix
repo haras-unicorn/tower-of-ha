@@ -88,7 +88,7 @@
             TOH_FORGEJO_RUNNERS = builtins.toJSON (
               builtins.map (machine: {
                 name = machine.name;
-                secret = config.toh.meta.sops.secrets."forgejo-runner-machine-${machine.name}-secret".path;
+                secret = config.sops.secrets."forgejo-runner-machine-${machine.name}-secret".path;
               }) runnerMachines
             );
           };
@@ -280,18 +280,18 @@
 
             systemd.targets.toh-git-online = selfLib.systemd.boundTo [ "forgejo-config.service" ];
 
-            toh.meta.sops.secrets = {
+            sops.secrets = {
               "forgejo-secret-key" = {
                 inherit owner group;
-                mode = "0440";
+                mode = selfLib.sops.modes.group;
               };
               "forgejo-internal-token" = {
                 inherit owner group;
-                mode = "0440";
+                mode = selfLib.sops.modes.group;
               };
               "forgejo-lfs-jwt-secret" = {
                 inherit owner group;
-                mode = "0440";
+                mode = selfLib.sops.modes.group;
               };
             };
 
@@ -463,11 +463,11 @@
               "forgejo-actions.service"
             ];
 
-            toh.meta.sops.secrets = lib.mkMerge (
+            sops.secrets = lib.mkMerge (
               builtins.map (machine: {
                 "forgejo-runner-machine-${machine.name}-secret" = {
                   inherit owner group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }) runnerMachines
             );

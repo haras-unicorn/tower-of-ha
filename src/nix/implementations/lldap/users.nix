@@ -36,14 +36,14 @@
           })
           (lib.mkIf cfg.installAdminSecret {
             services.lldap.environment = {
-              LLDAP_LDAP_USER_PASS_FILE = config.toh.meta.sops.secrets."lldap-admin-pass".path;
+              LLDAP_LDAP_USER_PASS_FILE = config.sops.secrets."lldap-admin-pass".path;
             };
 
-            toh.capabilities.ldap.adminPassword = config.toh.meta.sops.secrets."lldap-admin-pass".path;
+            toh.capabilities.ldap.adminPassword = config.sops.secrets."lldap-admin-pass".path;
 
-            toh.meta.sops.secrets."lldap-admin-pass" = {
+            sops.secrets."lldap-admin-pass" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             toh.services.lldap.createUserGroup = true;

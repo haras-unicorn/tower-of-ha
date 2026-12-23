@@ -98,9 +98,9 @@
           # NOTE: on a machine, the CLI reads its secrets from sops, as the
           # user of the cluster
           (lib.mkIf config.toh.programs.cli.enable {
-            toh.meta.sops.secrets.${cfg.passwordKey} = {
+            sops.secrets.${cfg.passwordKey} = {
               owner = config.toh.meta.user.user;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             cryl.machineSteps.toh-backup = [

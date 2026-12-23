@@ -16,7 +16,7 @@
         dbConfig = config.toh.capabilities.database;
         dbInstance = config.toh.capabilities.database.instances.synapse;
 
-        secrets = config.toh.meta.sops.secrets;
+        secrets = config.sops.secrets;
 
         owner = "matrix-synapse";
         group = "matrix-synapse";
@@ -143,22 +143,22 @@
             mode = "0750";
           };
 
-          toh.meta.sops.secrets = {
+          sops.secrets = {
             "synapse-registration-shared-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
             "synapse-macaroon-secret-key" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
             "synapse-worker-replication-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
             "synapse-signing-key-seed" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
           };
 

@@ -17,7 +17,7 @@ let
   statusTlsServer =
     { config, pkgs, ... }:
     let
-      secrets = config.toh.meta.sops.secrets;
+      secrets = config.sops.secrets;
     in
     {
       toh.capabilities.shell.enable = true;
@@ -52,7 +52,7 @@ let
         };
       };
 
-      toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
+      sops.secrets = selfLib.programs.pki.sopsSecrets {
         name = "status-tls";
         ca = "status-tls-ca";
       };

@@ -144,7 +144,9 @@ def offerers [] {
 }
 
 def "save age key" [] {
-  $in | save -f $response_path
+  let key = $in
+  make folder
+  $key | save -f $response_path
   mv $response_path $age_path
   chmod 400 $age_path
   chown root:root $age_path
@@ -152,11 +154,23 @@ def "save age key" [] {
 }
 
 def "save token" [] {
-  $in | save -f $response_path
+  let token = $in
+  make folder
+  $token | save -f $response_path
   mv $response_path $token_path
   chmod 400 $token_path
   chown root:root $token_path
   print "The token is saved"
+}
+
+# NOTE: the folder of the age key and the files of OpenBao is not there on
+# the first boot of a machine, and only root may look into it
+def "make folder" [] {
+  let folder = $response_path | path dirname
+  if not ($folder | path exists) {
+    mkdir $folder
+    chmod 700 $folder
+  }
 }
 
 def shred [path: path] {

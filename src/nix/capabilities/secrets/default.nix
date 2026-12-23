@@ -44,6 +44,18 @@
         cfg = config.toh.capabilities.secrets;
 
         checkoutDefaults = selfLib.capabilities.secrets.checkout;
+
+        fileNextToAgeKey =
+          name: description:
+          let
+            file = selfLib.capabilities.secrets.files.${name};
+          in
+          {
+            type = lib.types.str;
+            default = "${builtins.dirOf cfg.files.age}/${file}";
+            defaultText = lib.literalMD "`${file}` in the folder of `files.age`";
+            inherit description;
+          };
       in
       {
         config = lib.mkIf (selfLib.implementing.provided config "secrets") {
@@ -159,24 +171,17 @@
             files = {
               age = lib.mkOption {
                 type = lib.types.str;
-                description = "Age key location";
+                default = config.sops.age.keyFile;
+                defaultText = lib.literalExpression "config.sops.age.keyFile";
+                description = ''
+                  Where the client of the secret store puts the age key of the
+                  machine, for sops, and shreds it after.
+                '';
               };
-              token = lib.mkOption {
-                type = lib.types.str;
-                description = "Secret store token location";
-              };
-              response = lib.mkOption {
-                type = lib.types.str;
-                description = "Secret store token response location";
-              };
-              metadata = lib.mkOption {
-                type = lib.types.str;
-                description = "Secret store metadata location";
-              };
-              root = lib.mkOption {
-                type = lib.types.str;
-                description = "Secret store root location";
-              };
+              token = lib.mkOption (fileNextToAgeKey "token" "Secret store token location");
+              response = lib.mkOption (fileNextToAgeKey "response" "Secret store token response location");
+              metadata = lib.mkOption (fileNextToAgeKey "metadata" "Secret store metadata location");
+              root = lib.mkOption (fileNextToAgeKey "root" "Secret store root location");
             };
           };
         };

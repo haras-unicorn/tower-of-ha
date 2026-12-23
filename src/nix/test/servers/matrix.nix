@@ -94,7 +94,7 @@ in
 
       synapseCfg = config.services.matrix-synapse;
 
-      secrets = config.toh.meta.sops.secrets;
+      secrets = config.sops.secrets;
 
       owner = "matrix-synapse";
 
@@ -214,21 +214,21 @@ in
 
         toh.programs.pki.installCa = true;
 
-        toh.meta.sops.secrets = {
+        sops.secrets = {
           "matrix-public" = {
             inherit owner;
             group = owner;
-            mode = "0400";
+            mode = selfLib.sops.modes.private;
           };
           "matrix-private" = {
             inherit owner;
             group = owner;
-            mode = "0400";
+            mode = selfLib.sops.modes.private;
           };
           "matrix-registration" = {
             inherit owner;
             group = owner;
-            mode = "0400";
+            mode = selfLib.sops.modes.private;
           };
         };
 

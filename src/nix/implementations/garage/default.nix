@@ -31,7 +31,7 @@
         owner = selfLib.services.garage.user;
         group = selfLib.services.garage.group;
 
-        rpcSecret = config.toh.meta.sops.secrets."garage-rpc-secret".path;
+        rpcSecret = config.sops.secrets."garage-rpc-secret".path;
 
         proxyAttrs = selfLib.endpoints.endpoint.toAttrs config.toh.meta.proxies.garage.endpoint;
 
@@ -160,7 +160,7 @@
 
                 admin = {
                   api_bind_addr = "${config.toh.meta.network.ip}:${builtins.toString adminPort}";
-                  admin_token_file = config.toh.meta.sops.secrets."garage-admin-token".path;
+                  admin_token_file = config.sops.secrets."garage-admin-token".path;
                 };
               };
             };
@@ -183,7 +183,7 @@
               description = "Garage config file generation";
               wantedBy = [ "garage.service" ];
               before = [ "garage.service" ];
-              unitConfig.ConditionPathExists = config.toh.meta.sops.secrets."garage-node-key".path;
+              unitConfig.ConditionPathExists = config.sops.secrets."garage-node-key".path;
               serviceConfig = {
                 Type = "oneshot";
                 RemainAfterExit = true;
@@ -192,13 +192,13 @@
                 pkgs.harasPackages.writeNushellApplication {
                   name = "garage-config";
                   text = ''
-                    open -r ${config.toh.meta.sops.secrets."garage-node-key".path}
+                    open -r ${config.sops.secrets."garage-node-key".path}
                       | decode hex
                       | save -fr /run/secrets/garage-node-key-decoded
                     chown ${owner}:${group} /run/secrets/garage-node-key-decoded
                     chmod 0400 /run/secrets/garage-node-key-decoded
 
-                    open -r ${config.toh.meta.sops.secrets."garage-node-id".path}
+                    open -r ${config.sops.secrets."garage-node-id".path}
                       | decode hex
                       | save -fr /run/secrets/garage-node-id-decoded
                     chown ${owner}:${group} /run/secrets/garage-node-id-decoded
@@ -214,7 +214,7 @@
                       /run/secrets/garage-node-id-decoded
                       "${config.services.garage.settings.metadata_dir}/node_key.pub")
 
-                    open -r ${config.toh.meta.sops.secrets."garage-bootstrap-peers".path} /etc/garage.toml
+                    open -r ${config.sops.secrets."garage-bootstrap-peers".path} /etc/garage.toml
                       | str join "\n"
                       | save -fr /run/secrets/garage.toml
                     chown ${owner}:${group} /run/secrets/garage.toml
@@ -261,29 +261,29 @@
               };
             };
 
-            toh.meta.sops.secrets."garage-rpc-secret" = {
+            sops.secrets."garage-rpc-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
-            toh.meta.sops.secrets."garage-admin-token" = {
+            sops.secrets."garage-admin-token" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
-            toh.meta.sops.secrets."garage-node-key" = {
+            sops.secrets."garage-node-key" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
-            toh.meta.sops.secrets."garage-node-id" = {
+            sops.secrets."garage-node-id" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
-            toh.meta.sops.secrets."garage-bootstrap-peers" = {
+            sops.secrets."garage-bootstrap-peers" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             cryl.machineSteps.garage = [

@@ -49,7 +49,7 @@
                     name = chatName name;
                     alias = chatName name;
                     inherit invite;
-                    password = config.toh.meta.sops.secrets."synapse-app-${name}-pass".path;
+                    password = config.sops.secrets."synapse-app-${name}-pass".path;
                   }
                 ) clusterApps;
               };
@@ -73,7 +73,7 @@
             {
               ${name} = {
                 name = chatName name;
-                password = config.toh.meta.sops.secrets."synapse-${name}-pass".path;
+                password = config.sops.secrets."synapse-${name}-pass".path;
                 room = roomOf name;
               };
             }
@@ -121,13 +121,13 @@
             }
           );
 
-          toh.meta.sops.secrets = lib.mkMerge [
+          sops.secrets = lib.mkMerge [
             (mergeByClusterApps (
               { name, ... }:
               {
                 "synapse-app-${name}-pass" = {
                   inherit owner group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ))
@@ -137,7 +137,7 @@
                 "synapse-${name}-pass" = {
                   owner = app.user;
                   group = app.group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ))

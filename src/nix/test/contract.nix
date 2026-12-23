@@ -64,9 +64,7 @@ in
       }:
       let
         machine = machines.${server};
-        installed = builtins.map (sopsSecret: sopsSecret.key) (
-          builtins.attrValues machine.toh.meta.sops.secrets
-        );
+        installed = builtins.map (sopsSecret: sopsSecret.key) (builtins.attrValues machine.sops.secrets);
         logins = machine.toh.capabilities.${capability}.logins;
         hasSecret = name: builtins.elem logins.${name}.${secret} installed;
         user = builtins.head (builtins.filter hasSecret (builtins.attrNames logins));

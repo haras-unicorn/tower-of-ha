@@ -20,7 +20,7 @@
         publicSecret = "${secretsName}-public";
         privateSecret = "${secretsName}-private";
 
-        secretPath = name: config.toh.meta.sops.secrets.${name}.path;
+        secretPath = name: config.sops.secrets.${name}.path;
 
         leaseService = name: "toh-lease-${name}";
       in
@@ -83,7 +83,7 @@
             )
           );
 
-          toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
+          sops.secrets = selfLib.programs.pki.sopsSecrets {
             name = secretsName;
             ca = caSecret;
           };

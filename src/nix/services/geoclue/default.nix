@@ -42,11 +42,11 @@
           i18n.defaultLocale = "en_US.UTF-8";
           services.automatic-timezoned.enable = true;
 
-          toh.meta.sops.secrets."geoclue-static-geolocation" = {
+          sops.secrets."geoclue-static-geolocation" = {
             path = "/etc/geolocation";
             owner = "geoclue";
             group = "geoclue";
-            mode = "0440";
+            mode = selfLib.sops.modes.group;
           };
 
           cryl.machineSteps.geoclue = [

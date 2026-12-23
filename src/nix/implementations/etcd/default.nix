@@ -96,12 +96,12 @@
               initialAdvertisePeerUrls = [ "https://${config.toh.meta.network.ip}:${peerPortString}" ];
               initialClusterToken = "toh";
 
-              certFile = config.toh.meta.sops.secrets."etcd-public".path;
-              keyFile = config.toh.meta.sops.secrets."etcd-private".path;
-              trustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
-              peerCertFile = config.toh.meta.sops.secrets."etcd-public".path;
-              peerKeyFile = config.toh.meta.sops.secrets."etcd-private".path;
-              peerTrustedCaFile = config.toh.meta.sops.secrets."etcd-ca-public".path;
+              certFile = config.sops.secrets."etcd-public".path;
+              keyFile = config.sops.secrets."etcd-private".path;
+              trustedCaFile = config.sops.secrets."etcd-ca-public".path;
+              peerCertFile = config.sops.secrets."etcd-public".path;
+              peerKeyFile = config.sops.secrets."etcd-private".path;
+              peerTrustedCaFile = config.sops.secrets."etcd-ca-public".path;
             };
 
             toh.meta.ports.tcp.register = {
@@ -144,7 +144,7 @@
               };
             };
 
-            toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
+            sops.secrets = selfLib.programs.pki.sopsSecrets {
               name = "etcd";
               ca = "etcd-ca-public";
               attrs = {

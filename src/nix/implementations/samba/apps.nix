@@ -27,7 +27,7 @@
           { name, ... }:
           {
             inherit name;
-            password = config.toh.meta.sops.secrets."samba-app-${name}-pass".path;
+            password = config.sops.secrets."samba-app-${name}-pass".path;
           }
         ) clusterApps;
 
@@ -68,7 +68,7 @@
               ${name} = {
                 inherit name;
                 user = name;
-                password = config.toh.meta.sops.secrets."samba-${name}-pass".path;
+                password = config.sops.secrets."samba-${name}-pass".path;
               };
             }
           );
@@ -130,12 +130,12 @@
             script = lib.getExe script;
           };
 
-          toh.meta.sops.secrets = lib.mkMerge [
+          sops.secrets = lib.mkMerge [
             (mergeByClusterApps (
               { name, ... }:
               {
                 "samba-app-${name}-pass" = {
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ))
@@ -145,7 +145,7 @@
                 "samba-${name}-pass" = {
                   owner = app.user;
                   group = app.group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ))

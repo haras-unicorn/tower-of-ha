@@ -40,7 +40,7 @@
             TOH_OPENBAO_MACHINES_KEY = config.toh.capabilities.secrets.keys.machines;
             TOH_OPENBAO_AGE_KEY = config.toh.capabilities.secrets.keys.age;
             TOH_OPENBAO_MACHINE_PASSWORD_PATH =
-              config.toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
+              config.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass".path;
             TOH_OPENBAO_ADDRESS = selfLib.endpoints.endpoint.toUrl config.toh.meta.proxies.secrets.endpoint { };
             TOH_OPENBAO_OFFER_PORT = builtins.toString cfg.secrets.offerPort;
             TOH_OPENBAO_RETRIES = builtins.toJSON cfg.retries;
@@ -122,6 +122,38 @@
             toh.services.openbao.token.enable = true;
           })
 
+          # NOTE: sops needs the age key that the fetch brings, and the shred
+          # takes it away once sops installed the secrets with it; the
+          # secrets count as initialized between the two, and fail with
+          # either
+          (lib.mkIf (cfg.secrets.enable && config.toh.meta.cluster.enable) {
+            systemd.services.sops-install-secrets = selfLib.systemd.dependsOn [
+              "openbao-age-key-fetch.service"
+            ];
+
+            systemd.services.openbao-age-key-shred = {
+              wantedBy = [ "sops-install-secrets.service" ];
+              after = [ "sops-install-secrets.service" ];
+            };
+
+            systemd.targets.toh-secrets-initialized = {
+              wantedBy = [
+                "openbao-age-key-fetch.service"
+                "openbao-age-key-shred.service"
+              ];
+              bindsTo = [
+                "openbao-age-key-fetch.service"
+                "openbao-age-key-shred.service"
+              ];
+              after = [
+                "openbao-age-key-fetch.service"
+              ];
+              before = [
+                "openbao-age-key-shred.service"
+              ];
+            };
+          })
+
           (lib.mkIf cfg.token.enable {
             systemd.services.openbao-fetch-token = {
               description = "Fetch a two hour token from OpenBao";
@@ -147,10 +179,10 @@
               };
             };
 
-            toh.meta.sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass" = {
+            sops.secrets."openbao-machine-${config.toh.meta.machine.name}-pass" = {
               owner = user;
               group = group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             cryl.machineSteps."openbao-${config.toh.meta.machine.name}-password" = [

@@ -2,6 +2,8 @@
 # its machines: the ones about the nix code before it runs, the ones about the
 # running machines after its own commands, when its services are up
 
+{ selfLib, ... }:
+
 {
   self.lib.test.testModules.invariants =
     {
@@ -37,7 +39,7 @@
 
       privateOf =
         machine:
-        lib.filterAttrs (name: _: !(machine.toh.meta.sops.secrets.${name}.public or false)) (
+        lib.filterAttrs (_: secret: !(selfLib.sops.isPublic secret)) (
           machine.sops.secrets // machine.sops.templates
         );
 
@@ -78,9 +80,7 @@
           })
           (
             builtins.attrValues (
-              lib.filterAttrs (
-                name: _: !(machine.toh.meta.sops.secrets.${name}.public or false)
-              ) machine.sops.secrets
+              lib.filterAttrs (_: secret: !(selfLib.sops.isPublic secret)) machine.sops.secrets
             )
           );
 
@@ -95,11 +95,7 @@
       publicKeysOf =
         machine:
         builtins.map (secret: secret.key) (
-          builtins.attrValues (
-            lib.filterAttrs (
-              name: _: machine.toh.meta.sops.secrets.${name}.public or false
-            ) machine.sops.secrets
-          )
+          builtins.attrValues (lib.filterAttrs (_: selfLib.sops.isPublic) machine.sops.secrets)
         );
 
       closure = config.hostPkgs.closureInfo {
@@ -185,10 +181,15 @@
             secrets = lib.mapAttrsToList (name: secret: {
               inherit name;
               inherit (secret) mode;
-            }) (privateOf config);
+            }) (config.sops.secrets // config.sops.templates);
 
-            # NOTE: the last digit of a mode is what every other user may do
-            openToOthers = secret: lib.last (lib.stringToCharacters secret.mode) != "0";
+            # NOTE: the last digit of a mode is what every other user may do;
+            # a file that they may read is public, like a certificate, and
+            # has the mode of a public file, and any other mode that lets
+            # them in is a mistake
+            openToOthers =
+              secret:
+              lib.last (lib.stringToCharacters secret.mode) != "0" && secret.mode != selfLib.sops.modes.public;
           in
           {
             assertions = [
@@ -209,8 +210,9 @@
               {
                 assertion = !cfg.secrets.enable || !(builtins.any openToOthers secrets);
                 message = ''
-                  Secret permissions: other users may read these secrets on
-                  ${config.toh.meta.machine.name}: ${
+                  Secret permissions: other users may use these secrets on
+                  ${config.toh.meta.machine.name}, without the mode of a public
+                  file: ${
                     builtins.concatStringsSep ", " (
                       builtins.map (secret: "${secret.name} (${secret.mode})") (builtins.filter openToOthers secrets)
                     )

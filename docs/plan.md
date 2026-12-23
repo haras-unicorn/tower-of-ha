@@ -75,6 +75,8 @@ These stop the stack from being used at all.
   - the base definitions of the `toh-*-online` targets
     (`src/nix/test/targets.nix`).
 
+  Both moved to `src/nix/cluster/` in step 10, chunk 5, on 2026-12-23.
+
 ### Security
 
 - **The age key fetch trusts the whole LAN (read).** `fetch-age-key` scans the
@@ -1429,6 +1431,38 @@ Changed after the review of chunk 4, on 2026-12-23:
   `textFile` and `outputDir`, and its fakes in `self.lib.programs.cli.previews`;
   its module adds what needs `pkgs` or `config`. `dev preview` gets that list
   from the dev shell, instead of looking for every `cli.nu`.
+
+**Chunk 5 done** on 2026-12-23. What every cluster needs left the tests:
+
+- `src/nix/cluster/secrets/` imports sops-nix, installs the secrets through
+  systemd, defaults `sops.age.keyFile` to `/var/lib/toh/secrets/age.txt`, and
+  orders the CA bundle and `toh-secrets-initialized` after
+  `sops-install-secrets`.
+- The `toh-*` targets moved from `src/nix/test/targets.nix` to
+  `src/nix/cluster/targets/`.
+- `toh.meta.sops` is gone. The modules set `sops.secrets` with the modes of
+  `selfLib.sops.modes`, and `selfLib.sops.isPublic` tells a public one by its
+  mode; the public mode stays `0644`, so no machine changes. The check of the
+  permissions now also fails a secret that others may use without exactly the
+  public mode.
+- `toh.capabilities.secrets.files` has defaults: the age key where sops reads
+  it, and the other files in its folder.
+- cryl comes from its overlay, as `pkgs.crylPackages.cryl`, in the package set
+  of the flake and of the machines.
+- `src/nix/test/secrets.nix` keeps only what sets a test up: the cryl test
+  module, the steps that make the age key and the sops file, and the age key as
+  a secret of its own.
+
+Changed on the way:
+
+- The fetch and shred of the age key are ordered in
+  `src/nix/implementations/openbao/users.nix`, next to their units, and not in
+  the capability, because the units are OpenBao's; the client side of secrets of
+  the to-do list moves them with it.
+- The fetch creates the folder of the age key and of the token, with mode `700`,
+  because a real machine has no folder there, where the tests had one.
+- The account of `toh.meta.user` is still made by the tests only; it may be
+  every cluster's too, but that is a question for the user of a deployment.
 
 ## Step 11: Kubernetes experiment
 

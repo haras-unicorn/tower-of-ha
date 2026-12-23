@@ -86,7 +86,7 @@
 
           services.ddns-updater.enable = true;
           services.ddns-updater.environment = {
-            CONFIG_FILEPATH = config.toh.meta.sops.secrets."ddns-updater-settings".path;
+            CONFIG_FILEPATH = config.sops.secrets."ddns-updater-settings".path;
             LISTENING_ADDRESS = ":${builtins.toString httpPort}";
             HEALTH_SERVER_ADDRESS = ":${builtins.toString healthPort}";
             # NOTE: ddns-updater does not read /etc/resolv.conf and finds no
@@ -126,10 +126,10 @@
             endpoint.http.port = "ddns-updater-http";
           };
 
-          toh.meta.sops.secrets."ddns-updater-settings" = {
+          sops.secrets."ddns-updater-settings" = {
             owner = "ddns-updater";
             group = "ddns-updater";
-            mode = "0400";
+            mode = selfLib.sops.modes.private;
           };
 
           cryl.machineSteps = lib.mkMerge [

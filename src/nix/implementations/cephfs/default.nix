@@ -401,7 +401,7 @@
                           ceph-mon -i "${name}" \
                             --mkfs \
                             --monmap "$monmap" \
-                            --keyring "${config.toh.meta.sops.secrets.${keyring}.path}"
+                            --keyring "${config.sops.secrets.${keyring}.path}"
                         fi
                       '';
                     serviceConfig = {
@@ -425,7 +425,7 @@
                           (
                             otherKeyringPath:
                             let
-                              keyringPath = config.toh.meta.sops.secrets.${keyring}.path;
+                              keyringPath = config.sops.secrets.${keyring}.path;
                             in
                             ''ceph -n mon. -k "${keyringPath}" auth import -i "${otherKeyringPath}"''
                           )
@@ -434,7 +434,7 @@
                               lib.attrsToList (
                                 lib.filterAttrs (
                                   name: _: lib.hasPrefix "cephfs" name && lib.hasSuffix "keyring" name && name != keyring
-                                ) config.toh.meta.sops.secrets
+                                ) config.sops.secrets
                               )
                             )
                           )
@@ -518,7 +518,7 @@
               ) daemons
             );
 
-            toh.meta.sops.secrets = lib.mkMerge (
+            sops.secrets = lib.mkMerge (
               builtins.map (
                 {
                   stateDirectory,
@@ -539,7 +539,7 @@
                         "${stateDirectory}/keyring";
                     owner = user;
                     group = group;
-                    mode = "0400";
+                    mode = selfLib.sops.modes.private;
                   };
                 }
               ) daemons

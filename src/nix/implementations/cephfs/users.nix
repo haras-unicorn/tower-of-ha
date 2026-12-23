@@ -41,9 +41,9 @@
           (lib.mkIf
             (config.toh.programs.cli.enable && selfLib.implementing.provides config "filesystem" "cephfs")
             {
-              toh.meta.sops.secrets."cephfs-admin-key" = {
+              sops.secrets."cephfs-admin-key" = {
                 owner = config.toh.meta.user.user;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
 
               cryl.machineSteps.cephfs-admin-cli = [
@@ -67,11 +67,11 @@
               '';
             };
 
-            toh.meta.sops.secrets."cephfs-admin-keyring" = {
+            sops.secrets."cephfs-admin-keyring" = {
               path = "/etc/ceph/ceph.client.admin.keyring";
               owner = "ceph";
               group = "ceph";
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
           })
           (lib.mkIf cfg.generateAdminKeyring {

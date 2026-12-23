@@ -153,12 +153,12 @@
             )
           );
 
-          toh.meta.sops.secrets = lib.mkMerge [
+          sops.secrets = lib.mkMerge [
             (lib.mkIf servesUsers {
               "valkey-acl" = {
                 owner = valkeyUser;
                 group = valkeyGroup;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
             })
             (mergeByUser (
@@ -189,12 +189,12 @@
                   "valkey-${user}-url" = {
                     inherit owner group;
                     path = url;
-                    mode = "0400";
+                    mode = selfLib.sops.modes.private;
                   };
                   "valkey-${user}-pass" = {
                     inherit owner group;
                     path = lib.mkIf (password != null) password;
-                    mode = "0400";
+                    mode = selfLib.sops.modes.private;
                   };
                 }
               )

@@ -36,7 +36,7 @@ in
     { machines, ... }:
     let
       node = machines.node1;
-      adminPassword = node.toh.meta.sops.secrets."lldap-admin-pass".path;
+      adminPassword = node.sops.secrets."lldap-admin-pass".path;
       address = selfLib.endpoints.endpoint.toUrl node.toh.meta.proxies.secrets.endpoint { };
     in
     {
@@ -77,13 +77,13 @@ in
       node = machines.node1;
       secrets = node.toh.capabilities.secrets;
       address = selfLib.endpoints.endpoint.toUrl node.toh.meta.proxies.secrets.endpoint { };
-      adminPassword = node.toh.meta.sops.secrets."openbao-admin-pass".path;
+      adminPassword = node.sops.secrets."openbao-admin-pass".path;
       bao = "BAO_ADDR=${address} BAO_TOKEN=$(cat /root/token) bao";
       kv = "-mount=${secrets.keys.mount}";
 
       encrypt = name: ''
         ${name}.succeed(
-          "SOPS_AGE_KEY_FILE=${machines.${name}.toh.meta.sops.secrets.${secrets.keys.age}.path}"
+          "SOPS_AGE_KEY_FILE=${machines.${name}.sops.secrets.${secrets.keys.age}.path}"
           " sops decrypt --output-type json ${machines.${name}.sops.defaultSopsFile}"
           " > /root/plain.json",
           f"sops encrypt --age {recipient} --output-type yaml /root/plain.json"
@@ -164,7 +164,7 @@ in
           " BAO_TOKEN=$(cat ${machines.node2.toh.capabilities.secrets.files.token})"
           " bao kv get ${kv} -field=${secrets.keys.age} ${secrets.keys.machines}/node2"
           " | tr -d '\\n')\""
-          " = \"$(tr -d '\\n' < ${machines.node2.toh.meta.sops.secrets.${secrets.keys.age}.path})\" ]"
+          " = \"$(tr -d '\\n' < ${machines.node2.sops.secrets.${secrets.keys.age}.path})\" ]"
         )
       '';
     }
@@ -176,7 +176,7 @@ in
     { machines, ... }:
     let
       savedRoot = machines.node1.toh.capabilities.secrets.files.root;
-      adminPassword = machines.node1.toh.meta.sops.secrets."openbao-admin-pass".path;
+      adminPassword = machines.node1.sops.secrets."openbao-admin-pass".path;
     in
     {
       toh.test.tier = 2;

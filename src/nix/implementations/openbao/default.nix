@@ -87,7 +87,7 @@
               };
               seal."static" = {
                 current_key_id = "openbao-unseal-key";
-                current_key = "file://${config.toh.meta.sops.secrets."openbao-unseal-key".path}";
+                current_key = "file://${config.sops.secrets."openbao-unseal-key".path}";
               };
             };
             services.openbao.extraArgs = [
@@ -167,10 +167,10 @@
               };
             };
 
-            toh.meta.sops.secrets."openbao-unseal-key" = {
+            sops.secrets."openbao-unseal-key" = {
               owner = user;
               group = group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             cryl.machineSteps.openbao = [

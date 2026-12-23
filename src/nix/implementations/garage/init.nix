@@ -101,8 +101,8 @@
               Restart = "on-failure";
             };
             environment = {
-              GARAGE_RPC_SECRET_FILE = config.toh.meta.sops.secrets."garage-rpc-secret".path;
-              GARAGE_ADMIN_TOKEN_FILE = config.toh.meta.sops.secrets."garage-admin-token".path;
+              GARAGE_RPC_SECRET_FILE = config.sops.secrets."garage-rpc-secret".path;
+              GARAGE_ADMIN_TOKEN_FILE = config.sops.secrets."garage-admin-token".path;
             };
           };
 

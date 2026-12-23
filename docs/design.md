@@ -433,8 +433,8 @@ Each capability has a systemd target, like `toh-database-online.target` or
 unit, and services that need it wait for the target. This keeps services from
 knowing about each other.
 
-The base definitions of these targets (what each one waits for) live only in the
-test module `src/nix/test/targets.nix`. A real machine would not have them.
+The base definitions of these targets (what each one waits for) are in
+`src/nix/cluster/targets/`, which every machine of a cluster has.
 
 ### Secrets today
 
@@ -448,11 +448,15 @@ test module `src/nix/test/targets.nix`. A real machine would not have them.
   that must come first, like the CA, use `lib.mkBefore` or `lib.mkOrder`.
 - A deployment imports the NixOS module of cryl and sets `cryl.enable` on its
   machines; the tests get both from `src/nix/test/secrets.nix`.
-- Each module declares the sops secrets it reads in `toh.meta.sops.secrets`.
+- Each module sets the sops secrets it reads in `sops.secrets` of sops-nix, with
+  a mode of `selfLib.sops.modes`; a secret that everyone may read, like a
+  certificate, has the `public` one, and the checks of the tests leave it out.
+  `src/nix/cluster/secrets/` brings sops-nix, has it install the secrets through
+  systemd, and orders `toh-secrets-initialized.target` after it; the secret
+  store orders the fetch and the shred of the age key around it.
 - In tests, `src/nix/test/secrets.nix` adds the steps that make the age key and
-  the sops file from the keys of those declarations, and points sops-nix at the
-  result through the test module of cryl. That is the only place where
-  `toh.meta.sops.secrets` is passed to sops-nix.
+  the sops file from the keys in `sops.secrets`, and the test module of cryl
+  points sops-nix at the result.
 - The age keys are post-quantum (ML-KEM), as cryl makes them. The CA of the
   cluster and the TLS leaves are `ec-p384` by default (`algorithms` of
   `src/nix/programs/pki/lib.nix`), because Envoy, which connects to nearly every

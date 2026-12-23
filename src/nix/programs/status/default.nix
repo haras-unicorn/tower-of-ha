@@ -96,7 +96,7 @@
           (lib.mkIf config.toh.programs.cli.enable {
             toh.programs.pki.installCa = true;
 
-            toh.meta.sops.secrets = selfLib.programs.pki.sopsSecrets {
+            sops.secrets = selfLib.programs.pki.sopsSecrets {
               name = "toh-cli";
               attrs = {
                 owner = config.toh.meta.user.user;

@@ -84,7 +84,7 @@
 
           services.easytier.instances.${instance} = {
             environmentFiles = [
-              config.toh.meta.sops.secrets.${envSecret}.path
+              config.sops.secrets.${envSecret}.path
             ];
             extraArgs = [
               (lib.mkIf hasDomain "--need-p2p")
@@ -156,10 +156,10 @@
             };
           };
 
-          toh.meta.sops.secrets.${envSecret} = {
+          sops.secrets.${envSecret} = {
             owner = user;
             group = group;
-            mode = "0400";
+            mode = selfLib.sops.modes.private;
           };
 
           cryl.machineSteps.easytier = [

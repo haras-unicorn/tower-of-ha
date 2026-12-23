@@ -643,9 +643,9 @@
 
             systemd.services.envoy.serviceConfig = {
               LoadCredential = [
-                "cert:${config.toh.meta.sops.secrets."envoy-public".path}"
-                "key:${config.toh.meta.sops.secrets."envoy-private".path}"
-                "ca:${config.toh.meta.sops.secrets."envoy-ca-public".path}"
+                "cert:${config.sops.secrets."envoy-public".path}"
+                "key:${config.sops.secrets."envoy-private".path}"
+                "ca:${config.sops.secrets."envoy-ca-public".path}"
               ];
               # NOTE: nixpkgs never restarts envoy, and every service of the
               # cluster is behind it
@@ -678,14 +678,14 @@
             ]
             ++ (builtins.map (serviceName: (proxyAttrs serviceName).port) (builtins.attrNames tcpServices));
 
-            toh.meta.sops.secrets."envoy-ca-public" = {
+            sops.secrets."envoy-ca-public" = {
               key = "openssl-ca-public";
               restartUnits = [ "envoy.service" ];
             };
 
-            toh.meta.sops.secrets."envoy-public".restartUnits = [ "envoy.service" ];
+            sops.secrets."envoy-public".restartUnits = [ "envoy.service" ];
 
-            toh.meta.sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
+            sops.secrets."envoy-private".restartUnits = [ "envoy.service" ];
 
             cryl.machineSteps.envoy = [
               (selfLib.programs.pki.tlsLeaf {

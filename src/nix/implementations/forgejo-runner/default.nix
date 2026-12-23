@@ -28,7 +28,7 @@
 
         git = config.toh.capabilities.git;
 
-        secretPath = config.toh.meta.sops.secrets."forgejo-runner-secret".path;
+        secretPath = config.sops.secrets."forgejo-runner-secret".path;
 
         yamlFormat = pkgs.formats.yaml { };
         configTemplate = yamlFormat.generate "forgejo-runner-config" {
@@ -152,9 +152,9 @@
             "forgejo-runner.service"
           ];
 
-          toh.meta.sops.secrets."forgejo-runner-secret" = {
+          sops.secrets."forgejo-runner-secret" = {
             inherit owner group;
-            mode = "0400";
+            mode = selfLib.sops.modes.private;
           };
 
           cryl.machineSteps.forgejo-runner = [

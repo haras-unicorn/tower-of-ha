@@ -34,7 +34,7 @@
           {
             ${name} = {
               clientId = name;
-              clientSecret = config.toh.meta.sops.secrets."authelia-oidc-${name}-secret-plaintext".path;
+              clientSecret = config.sops.secrets."authelia-oidc-${name}-secret-plaintext".path;
               issuerUrl = proxyUrl;
               inherit redirectUris;
             };
@@ -55,9 +55,7 @@
                 {
                   client_id = name;
                   client_name = name;
-                  client_secret = ''{{ secret "${
-                    config.toh.meta.sops.secrets."authelia-oidc-${name}-secret".path
-                  }" }}'';
+                  client_secret = ''{{ secret "${config.sops.secrets."authelia-oidc-${name}-secret".path}" }}'';
                   public = false;
                   redirect_uris = redirectUris;
                   # NOTE: the algorithm of the EC key of Authelia, which is
@@ -85,13 +83,13 @@
           );
         };
 
-        toh.meta.sops.secrets = lib.mkMerge [
+        sops.secrets = lib.mkMerge [
           (mergeByClusterApps (
             { name, ... }:
             {
               "authelia-oidc-${name}-secret" = {
                 inherit owner group;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
             }
           ))
@@ -101,7 +99,7 @@
               "authelia-oidc-${name}-secret-plaintext" = {
                 owner = app.user;
                 group = app.group;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
 
             }

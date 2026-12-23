@@ -143,14 +143,14 @@
                 etcd3 = {
                   host = "${etcdProxyAttrs.host}:${builtins.toString etcdProxyAttrs.port}";
                   protocol = etcdProxyAttrs.protocol;
-                  cacert = config.toh.meta.sops.secrets."patroni-etcd-ca".path;
-                  cert = config.toh.meta.sops.secrets."patroni-etcd-public".path;
-                  key = config.toh.meta.sops.secrets."patroni-etcd-private".path;
+                  cacert = config.sops.secrets."patroni-etcd-ca".path;
+                  cert = config.sops.secrets."patroni-etcd-public".path;
+                  key = config.sops.secrets."patroni-etcd-private".path;
                 };
 
                 restapi = {
-                  certfile = config.toh.meta.sops.secrets."patroni-restapi-public".path;
-                  keyfile = config.toh.meta.sops.secrets."patroni-restapi-private".path;
+                  certfile = config.sops.secrets."patroni-restapi-public".path;
+                  keyfile = config.sops.secrets."patroni-restapi-private".path;
                 };
 
                 postgresql = {
@@ -187,9 +187,9 @@
 
                   parameters = {
                     ssl = "on";
-                    ssl_cert_file = config.toh.meta.sops.secrets."patroni-ssl-public".path;
-                    ssl_key_file = config.toh.meta.sops.secrets."patroni-ssl-private".path;
-                    ssl_ca_file = config.toh.meta.sops.secrets."patroni-ssl-ca".path;
+                    ssl_cert_file = config.sops.secrets."patroni-ssl-public".path;
+                    ssl_key_file = config.sops.secrets."patroni-ssl-private".path;
+                    ssl_ca_file = config.sops.secrets."patroni-ssl-ca".path;
                     log_line_prefix = "%m [%p] %a ";
                   };
 
@@ -258,7 +258,7 @@
               };
             };
 
-            toh.meta.sops.secrets = lib.mkMerge [
+            sops.secrets = lib.mkMerge [
               (selfLib.programs.pki.sopsSecrets {
                 name = "patroni-etcd";
                 ca = "patroni-etcd-ca";

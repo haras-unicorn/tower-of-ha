@@ -49,15 +49,26 @@ let
     wantedBy = [ unit ];
     before = [ unit ];
   };
+
+  dependants = builtins.mapAttrs (_: _: pulledInBy "multi-user.target") targets // {
+    toh-secrets-initialized = pulledInBy "sysinit.target";
+  };
 in
 {
-  self.lib.test.nixosModules.targets = {
-    systemd.targets = targets;
-  };
-
-  self.lib.test.nixosModules.target-dependants = {
-    systemd.targets = builtins.mapAttrs (_: _: pulledInBy "multi-user.target") targets // {
-      toh-secrets-initialized = pulledInBy "sysinit.target";
-    };
+  # NOTE: the targets that the services of a cluster wait on and bind
+  # themselves to, like `toh-database-online.target`, which every machine
+  # has, whatever it serves; the services add what each target waits for
+  self.nixosModules.cluster-targets = {
+    flake = true;
+    value =
+      { lib, config, ... }:
+      {
+        config = lib.mkIf config.toh.meta.cluster.enable {
+          systemd.targets = lib.mkMerge [
+            targets
+            dependants
+          ];
+        };
+      };
   };
 }

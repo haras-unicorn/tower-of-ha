@@ -137,8 +137,8 @@
             };
 
             services.lldap.environment = {
-              LLDAP_KEY_SEED_FILE = config.toh.meta.sops.secrets."lldap-key-seed".path;
-              LLDAP_JWT_SECRET_FILE = config.toh.meta.sops.secrets."lldap-jwt-secret".path;
+              LLDAP_KEY_SEED_FILE = config.sops.secrets."lldap-key-seed".path;
+              LLDAP_JWT_SECRET_FILE = config.sops.secrets."lldap-jwt-secret".path;
               LLDAP_DATABASE_URL_FILE = config.toh.capabilities.database.instances.lldap.url;
               RUST_LOG = "warn";
             };
@@ -185,13 +185,13 @@
               };
             };
 
-            toh.meta.sops.secrets."lldap-jwt-secret" = {
+            sops.secrets."lldap-jwt-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."lldap-key-seed" = {
+            sops.secrets."lldap-key-seed" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             cryl.machineSteps.lldap = [

@@ -106,23 +106,23 @@
             systemd.tmpfiles.rules = [
               "d ${home}/.ssh 0700 ${user} ${user} - -"
             ];
-            toh.meta.sops.secrets."ssh-known-hosts" = {
+            sops.secrets."ssh-known-hosts" = {
               path = "${home}/.ssh/toh_known_hosts";
               owner = user;
               group = user;
-              public = true;
+              mode = selfLib.sops.modes.public;
             };
-            toh.meta.sops.secrets."ssh-public" = {
+            sops.secrets."ssh-public" = {
               path = "${home}/.ssh/toh.pub";
               owner = user;
               group = user;
-              public = true;
+              mode = selfLib.sops.modes.public;
             };
-            toh.meta.sops.secrets."ssh-private" = {
+            sops.secrets."ssh-private" = {
               path = "${home}/.ssh/toh";
               owner = user;
               group = user;
-              mode = "0600";
+              mode = selfLib.sops.modes.privateWritable;
             };
 
             cryl.machineSteps.openssh = [
@@ -171,23 +171,23 @@
             # which write them into the store when the machine is built
             services.openssh.authorizedKeysFiles = [ "%h/.ssh/toh_authorized_keys" ];
 
-            toh.meta.sops.secrets."ssh-authorized-keys" = {
+            sops.secrets."ssh-authorized-keys" = {
               path = "${home}/.ssh/toh_authorized_keys";
               owner = user;
               group = user;
-              public = true;
+              mode = selfLib.sops.modes.public;
             };
-            toh.meta.sops.secrets."ssh-server-public" = {
+            sops.secrets."ssh-server-public" = {
               path = "/etc/ssh/ssh_host_toh.pub";
               owner = "root";
               group = "root";
-              public = true;
+              mode = selfLib.sops.modes.public;
             };
-            toh.meta.sops.secrets."ssh-server-private" = {
+            sops.secrets."ssh-server-private" = {
               path = "/etc/ssh/ssh_host_toh";
               owner = "root";
               group = "root";
-              mode = "0600";
+              mode = selfLib.sops.modes.privateWritable;
             };
 
             cryl.machineSteps.openssh-server = [

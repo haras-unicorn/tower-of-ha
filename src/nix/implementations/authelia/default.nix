@@ -93,16 +93,14 @@
                       jwks:
                         - algorithm: RS256
                           key: |
-                  {{ secret "${config.toh.meta.sops.secrets."authelia-jwks-rsa-key".path}" | indent 10 }}
+                  {{ secret "${config.sops.secrets."authelia-jwks-rsa-key".path}" | indent 10 }}
                           certificate_chain: |
-                  {{ secret "${
-                    config.toh.meta.sops.secrets."authelia-jwks-rsa-certificate-chain".path
-                  }" | indent 10 }}
+                  {{ secret "${config.sops.secrets."authelia-jwks-rsa-certificate-chain".path}" | indent 10 }}
                         - algorithm: ES384
                           key: |
-                  {{ secret "${config.toh.meta.sops.secrets."authelia-jwks-key".path}" | indent 10 }}
+                  {{ secret "${config.sops.secrets."authelia-jwks-key".path}" | indent 10 }}
                           certificate_chain: |
-                  {{ secret "${config.toh.meta.sops.secrets."authelia-jwks-certificate-chain".path}" | indent 10 }}
+                  {{ secret "${config.sops.secrets."authelia-jwks-certificate-chain".path}" | indent 10 }}
                 '')
                 (pkgs.writeText "authelia-config-database.yaml" ''
                   storage:
@@ -227,12 +225,11 @@
                 X_AUTHELIA_CONFIG_FILTERS = "template";
                 AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE = ldapConfig.users.authelia.password;
                 AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE =
-                  config.toh.meta.sops.secrets."authelia-jwt-secret".path;
-                AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE =
-                  config.toh.meta.sops.secrets."authelia-storage-encryption-key".path;
-                AUTHELIA_SESSION_SECRET_FILE = config.toh.meta.sops.secrets."authelia-session-secret".path;
+                  config.sops.secrets."authelia-jwt-secret".path;
+                AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE = config.sops.secrets."authelia-storage-encryption-key".path;
+                AUTHELIA_SESSION_SECRET_FILE = config.sops.secrets."authelia-session-secret".path;
                 AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE =
-                  config.toh.meta.sops.secrets."authelia-oidc-hmac-secret".path;
+                  config.sops.secrets."authelia-oidc-hmac-secret".path;
               };
             };
 
@@ -267,37 +264,37 @@
 
             networking.firewall.allowedTCPPorts = [ port ];
 
-            toh.meta.sops.secrets."authelia-jwt-secret" = {
+            sops.secrets."authelia-jwt-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-session-secret" = {
+            sops.secrets."authelia-session-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-storage-encryption-key" = {
+            sops.secrets."authelia-storage-encryption-key" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-oidc-hmac-secret" = {
+            sops.secrets."authelia-oidc-hmac-secret" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-jwks-key" = {
+            sops.secrets."authelia-jwks-key" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-jwks-certificate-chain" = {
+            sops.secrets."authelia-jwks-certificate-chain" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-jwks-rsa-key" = {
+            sops.secrets."authelia-jwks-rsa-key" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
-            toh.meta.sops.secrets."authelia-jwks-rsa-certificate-chain" = {
+            sops.secrets."authelia-jwks-rsa-certificate-chain" = {
               inherit owner group;
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
             cryl.machineSteps.authelia = [

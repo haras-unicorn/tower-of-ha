@@ -205,7 +205,7 @@
                     replica-serve-stale-data = false;
                     min-replicas-to-write = cfg.minReplicasToWrite;
                     min-replicas-max-lag = cfg.replicaMaxLag;
-                    aclfile = config.toh.meta.sops.secrets."valkey-acl".path;
+                    aclfile = config.sops.secrets."valkey-acl".path;
                   };
                 };
 
@@ -233,7 +233,7 @@
                     tls-ca-cert-file = sentinel.ca;
                     tls-auth-clients = false;
                     tls-replication = true;
-                    aclfile = config.toh.meta.sops.secrets."valkey-acl".path;
+                    aclfile = config.sops.secrets."valkey-acl".path;
                   };
                 };
               };

@@ -31,7 +31,7 @@
           {
             inherit name;
             email = "${name}@${config.toh.capabilities.email.domain}";
-            password = config.toh.meta.sops.secrets."forgejo-app-${name}-pass".path;
+            password = config.sops.secrets."forgejo-app-${name}-pass".path;
           }
         ) clusterApps;
 
@@ -64,7 +64,7 @@
             {
               ${name} = {
                 inherit name;
-                password = config.toh.meta.sops.secrets."forgejo-${name}-pass".path;
+                password = config.sops.secrets."forgejo-${name}-pass".path;
               };
             }
           );
@@ -104,13 +104,13 @@
             }
           );
 
-          toh.meta.sops.secrets = lib.mkMerge [
+          sops.secrets = lib.mkMerge [
             (mergeByClusterApps (
               { name, ... }:
               {
                 "forgejo-app-${name}-pass" = {
                   inherit owner group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ))
@@ -120,7 +120,7 @@
                 "forgejo-${name}-pass" = {
                   owner = app.user;
                   group = app.group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               }
             ))

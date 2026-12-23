@@ -144,12 +144,12 @@
             }:
             lib.mkBefore [
               (lib.mkIf (generateSecrets && !isSuperuser && runsPatroni) {
-                ${user} = config.toh.meta.sops.secrets."patroni-${user}-init".path;
+                ${user} = config.sops.secrets."patroni-${user}-init".path;
               })
             ]
           );
 
-          toh.meta.sops.secrets = mergeByUser (
+          sops.secrets = mergeByUser (
             {
               user,
               installSecrets,
@@ -182,24 +182,24 @@
                 "patroni-${user}-env" = {
                   inherit owner group;
                   path = env;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
                 "patroni-${user}-url" = {
                   inherit owner group;
                   path = url;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
                 "patroni-${user}-pass" = {
                   inherit owner group;
                   path = password;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               })
               (lib.mkIf (generateSecrets && !isSuperuser && runsPatroni) {
                 "patroni-${user}-init" = {
                   owner = config.systemd.services.patroni.serviceConfig.User;
                   group = config.systemd.services.patroni.serviceConfig.Group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               })
             ]

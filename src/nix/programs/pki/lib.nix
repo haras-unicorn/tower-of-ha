@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, selfLib, ... }:
 
 let
   # NOTE: the NSA asks for post-quantum signatures now, but the software
@@ -89,11 +89,11 @@ let
     in
     {
       "${name}-public" = withPath "public" {
-        public = true;
+        mode = selfLib.sops.modes.public;
       };
       "${name}-private" = withPath "private" (
         {
-          mode = "0400";
+          mode = selfLib.sops.modes.private;
         }
         // lib.optionalAttrs seedOnly {
           key = "${name}-private-seed";
@@ -103,7 +103,7 @@ let
     // lib.optionalAttrs (ca != null) {
       ${ca} = withPath "ca" {
         key = "openssl-ca-public";
-        public = true;
+        mode = selfLib.sops.modes.public;
       };
     };
 in
@@ -199,7 +199,7 @@ in
           seedOnly = true;
         })."example-private";
       expected = {
-        mode = "0400";
+        mode = selfLib.sops.modes.private;
         key = "example-private-seed";
       };
     };
@@ -213,16 +213,16 @@ in
       expected = {
         example-public = {
           owner = "example";
-          public = true;
+          mode = selfLib.sops.modes.public;
         };
         example-private = {
           owner = "example";
-          mode = "0400";
+          mode = selfLib.sops.modes.private;
         };
         example-ca = {
           owner = "example";
           key = "openssl-ca-public";
-          public = true;
+          mode = selfLib.sops.modes.public;
         };
       };
     };
@@ -233,9 +233,9 @@ in
         paths.private = "/run/example.key";
       };
       expected = {
-        example-public.public = true;
+        example-public.mode = selfLib.sops.modes.public;
         example-private = {
-          mode = "0400";
+          mode = selfLib.sops.modes.private;
           path = "/run/example.key";
         };
       };

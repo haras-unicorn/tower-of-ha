@@ -20,10 +20,10 @@ flake-parts module.
   cluster.
 - `src/nix/cluster/`: one folder per concern that every machine of a cluster
   has, whatever it serves, behind the one switch `toh.meta.cluster.enable`, like
-  the sops files of a deployment and the commands of the CLI that make them.
-  What talks to a service of the cluster goes with its capability instead, like
-  the commands of the secret store with `secrets`, and the CLI program keeps
-  only its core.
+  the sops files of a deployment and the commands of the CLI that make them, or
+  the readiness targets. What talks to a service of the cluster goes with its
+  capability instead, like the commands of the secret store with `secrets`, and
+  the CLI program keeps only its core.
 - `src/nix/capabilities/`: one file per capability, or a folder when it has
   commands of the CLI, which are in its `cli.nu`, a part it registers in
   `self.lib.programs.cli.parts`; a capability is something other machines or
@@ -148,6 +148,9 @@ source of truth is `src/nix/dev/default.nix`; edit that, not the files.
   has, which brings what it needs from the run with `selfLib.cryl.fromRun`. The
   sops files of a deployment are the source of truth; nothing else may hold a
   secret that is not in them. Never write a secret into Nix code.
+- A module sets the secrets it reads in `sops.secrets` of sops-nix, with a mode
+  of `selfLib.sops.modes`; only a secret that everyone may read, like a
+  certificate, has the `public` one.
 - Services find each other through `toh.meta.*` and `toh.capabilities.*`
   (endpoints, capabilities, readiness targets), not through hard-coded hosts or
   ports.

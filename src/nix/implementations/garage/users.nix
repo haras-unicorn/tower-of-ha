@@ -14,8 +14,8 @@
 
         runsGarage = cfg.enable;
 
-        initKeyId = name: config.toh.meta.sops.secrets."garage-init-key-${name}-id".path;
-        initSecretKey = name: config.toh.meta.sops.secrets."garage-init-key-${name}-secret".path;
+        initKeyId = name: config.sops.secrets."garage-init-key-${name}-id".path;
+        initSecretKey = name: config.sops.secrets."garage-init-key-${name}-secret".path;
 
         inherit (selfLib.users.ofService config { service = "garage"; }) usersList mergeByUser;
       in
@@ -60,7 +60,7 @@
             )
           );
 
-          toh.meta.sops.secrets = mergeByUser (
+          sops.secrets = mergeByUser (
             {
               name,
               installSecrets,
@@ -76,24 +76,24 @@
                 "garage-key-${name}-id" = {
                   inherit owner group;
                   path = keyId;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
                 "garage-key-${name}-secret" = {
                   inherit owner group;
                   path = secretKey;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               })
               (lib.mkIf (generateSecrets && runsGarage) {
                 "garage-init-key-${name}-id" = {
                   owner = selfLib.services.garage.user;
                   group = selfLib.services.garage.group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
                 "garage-init-key-${name}-secret" = {
                   owner = selfLib.services.garage.user;
                   group = selfLib.services.garage.group;
-                  mode = "0400";
+                  mode = selfLib.sops.modes.private;
                 };
               })
             ]

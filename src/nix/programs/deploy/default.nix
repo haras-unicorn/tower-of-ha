@@ -33,7 +33,7 @@
           name = "toh-user-password";
           runtimeInputs = [ pkgs.shadow ];
           text = ''
-            let hash = open --raw ${config.toh.meta.sops.secrets."toh-user-pass-hash".path}
+            let hash = open --raw ${config.sops.secrets."toh-user-pass-hash".path}
             $"${user}:($hash | str trim)\n" | chpasswd --encrypted
           '';
         };
@@ -89,11 +89,11 @@
             # through sops, so nix reads it from that file, which it skips
             # while sops has not installed it yet
             nix.extraOptions = ''
-              !include ${config.toh.meta.sops.secrets."nix-signing-trust".path}
+              !include ${config.sops.secrets."nix-signing-trust".path}
             '';
 
-            toh.meta.sops.secrets."nix-signing-trust" = {
-              public = true;
+            sops.secrets."nix-signing-trust" = {
+              mode = selfLib.sops.modes.public;
               restartUnits = [ "nix-daemon.service" ];
             };
 
@@ -147,16 +147,16 @@
               };
             };
 
-            toh.meta.sops.secrets."toh-user-pass" = {
+            sops.secrets."toh-user-pass" = {
               owner = "root";
               group = "root";
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
             };
 
-            toh.meta.sops.secrets."toh-user-pass-hash" = {
+            sops.secrets."toh-user-pass-hash" = {
               owner = "root";
               group = "root";
-              mode = "0400";
+              mode = selfLib.sops.modes.private;
               restartUnits = [ "toh-user-password.service" ];
             };
 

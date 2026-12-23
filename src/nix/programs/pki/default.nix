@@ -30,13 +30,13 @@
           (lib.mkIf cfg.installCa {
             toh.programs.pki.generateCa = true;
 
-            security.pki.certificatePaths = [ config.toh.meta.sops.secrets."openssl-ca-public".path ];
+            security.pki.certificatePaths = [ config.sops.secrets."openssl-ca-public".path ];
             security.pki.buildWithService = true;
 
-            toh.meta.sops.secrets."openssl-ca-public" = {
+            sops.secrets."openssl-ca-public" = {
               owner = "root";
               group = "root";
-              public = true;
+              mode = selfLib.sops.modes.public;
             };
           })
           (lib.mkIf cfg.generateCa {

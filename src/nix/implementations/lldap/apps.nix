@@ -29,8 +29,8 @@
           {
             ${name} = {
               dn = "uid=${name},ou=people,${config.toh.capabilities.ldap.baseDistinguishedName}";
-              password = config.toh.meta.sops.secrets."lldap-user-${name}-pass".path;
-              passwordKey = config.toh.meta.sops.secrets."lldap-user-${name}-pass".key;
+              password = config.sops.secrets."lldap-user-${name}-pass".path;
+              passwordKey = config.sops.secrets."lldap-user-${name}-pass".key;
             };
           }
         );
@@ -41,7 +41,7 @@
             {
               id = name;
               email = "${name}@${config.toh.capabilities.email.domain}";
-              password_file = config.toh.meta.sops.secrets."lldap-app-${name}-pass".path;
+              password_file = config.sops.secrets."lldap-app-${name}-pass".path;
               displayName = name;
               groups = builtins.filter (permission: permission != null) (
                 builtins.map (
@@ -58,13 +58,13 @@
           ]
         );
 
-        toh.meta.sops.secrets = lib.mkMerge [
+        sops.secrets = lib.mkMerge [
           (mergeByClusterApps (
             { name, ... }:
             {
               "lldap-app-${name}-pass" = {
                 inherit owner group;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
             }
           ))
@@ -74,7 +74,7 @@
               "lldap-user-${name}-pass" = {
                 owner = app.user;
                 group = app.group;
-                mode = "0400";
+                mode = selfLib.sops.modes.private;
               };
 
             }
