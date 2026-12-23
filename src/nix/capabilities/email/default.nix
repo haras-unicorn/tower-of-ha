@@ -154,7 +154,7 @@
 
                     password = lib.mkOption {
                       type = lib.types.str;
-                      example = "lldap-user-alice-pass";
+                      example = "email-alice-pass";
                       description = "The key of the password";
                     };
                   };

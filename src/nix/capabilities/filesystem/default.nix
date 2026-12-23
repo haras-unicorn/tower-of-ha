@@ -66,7 +66,7 @@
                   options = {
                     name = lib.mkOption {
                       type = lib.types.str;
-                      example = "ceph";
+                      example = "filesystem";
                       description = "The name of the filesystem.";
                     };
 
@@ -84,7 +84,7 @@
 
                     key = lib.mkOption {
                       type = lib.types.str;
-                      example = "cephfs-admin-key";
+                      example = "filesystem-admin-key";
                       description = "The key in cryl of the secret of the client.";
                     };
                   };

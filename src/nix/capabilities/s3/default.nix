@@ -145,13 +145,13 @@
                   options = {
                     accessKey = lib.mkOption {
                       type = lib.types.str;
-                      example = "garage-key-alice-id";
+                      example = "s3-alice-id";
                       description = "The key of the id of the access key";
                     };
 
                     secretKey = lib.mkOption {
                       type = lib.types.str;
-                      example = "garage-key-alice-secret";
+                      example = "s3-alice-secret";
                       description = "The key of the secret of the access key";
                     };
                   };

@@ -121,7 +121,7 @@
             };
             adminGroup = lib.mkOption {
               type = lib.types.str;
-              example = "lldap_admin";
+              example = "admin";
               description = ''
                 The group whose members administer the directory, and so
                 decide who is in every other group; what trusts the directory
@@ -228,7 +228,7 @@
                     };
                     passwordKey = lib.mkOption {
                       type = lib.types.str;
-                      example = "lldap-user-alice-pass";
+                      example = "ldap-alice-pass";
                       description = "The key in cryl of the password";
                     };
                   };
@@ -252,7 +252,7 @@
 
                     password = lib.mkOption {
                       type = lib.types.str;
-                      example = "lldap-admin-pass";
+                      example = "ldap-admin-pass";
                       description = "The key of the password";
                     };
                   };

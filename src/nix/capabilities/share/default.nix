@@ -120,7 +120,7 @@
 
                     password = lib.mkOption {
                       type = lib.types.str;
-                      example = "samba-alice-pass";
+                      example = "share-alice-pass";
                       description = "The key of the password of the user";
                     };
                   };

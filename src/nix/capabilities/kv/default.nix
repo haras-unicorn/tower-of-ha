@@ -276,19 +276,19 @@
                     password = lib.mkOption {
                       type = lib.types.nullOr lib.types.str;
                       default = null;
-                      example = "valkey-alice-pass";
+                      example = "kv-alice-pass";
                       description = "The key of the password, or null for none";
                     };
 
                     certificate = lib.mkOption {
                       type = lib.types.str;
-                      example = "valkey-alice-public";
+                      example = "kv-alice-public";
                       description = "The key of the certificate of the user";
                     };
 
                     key = lib.mkOption {
                       type = lib.types.str;
-                      example = "valkey-alice-private";
+                      example = "kv-alice-private";
                       description = "The key of the private key of the user";
                     };
 

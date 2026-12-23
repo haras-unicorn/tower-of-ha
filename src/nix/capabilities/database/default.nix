@@ -260,19 +260,19 @@
 
                     password = lib.mkOption {
                       type = lib.types.str;
-                      example = "patroni-alice-pass";
+                      example = "database-alice-pass";
                       description = "The key of the password";
                     };
 
                     certificate = lib.mkOption {
                       type = lib.types.str;
-                      example = "patroni-alice-public";
+                      example = "database-alice-public";
                       description = "The key of the certificate of the user";
                     };
 
                     key = lib.mkOption {
                       type = lib.types.str;
-                      example = "patroni-alice-private";
+                      example = "database-alice-private";
                       description = "The key of the private key of the user";
                     };
 

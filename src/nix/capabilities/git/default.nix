@@ -149,7 +149,7 @@
                 lib.types.submodule {
                   options.password = lib.mkOption {
                     type = lib.types.str;
-                    example = "forgejo-alice-pass";
+                    example = "git-alice-pass";
                     description = "The key of the password of the user";
                   };
                 }
