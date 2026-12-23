@@ -1480,7 +1480,13 @@ The test code combed through after chunk 5, on 2026-12-23:
 
 A sweep of tiers 1 and 2 after both, on 2026-12-23, passed all 163 tests. Three
 of tier 1, the contracts of alerts-chat, chat and git, ran out of time with six
-jobs and passed alone. The VM tests of tier 3 did not run.
+jobs and passed alone. The three VM tests of tier 3 passed after.
+
+**Step 10 done** on 2026-12-23. Chunk 3 ended with `toh secrets publish`, once
+cryl had what it needed, and chunks 4 and 5 are above. Every test of the three
+tiers passes at `9e10de5`, the first commit where all of them do, so a later
+change that should leave the tests as they are compares against it with
+`dev test --compare 9e10de5`. What is left of the CLI is in the to-do list.
 
 ## Step 11: Kubernetes experiment
 
